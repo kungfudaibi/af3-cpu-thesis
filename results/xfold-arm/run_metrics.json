@@ -1,0 +1,63 @@
+{
+  "37aa_2JO9": {
+    "elapsed_s": 111.50291947601363,
+    "peak_rss_kib": 6178888,
+    "torch": "2.5.1",
+    "validation": {
+      "ranking": {
+        "(1, 0)": 0.7178837461795251,
+        "(1, 1)": 0.6912704261389269,
+        "(1, 2)": 0.6507356837646777,
+        "(1, 3)": 0.7433459567647095,
+        "(1, 4)": 0.7197154279344593
+      },
+      "atom_count": {
+        "(1, 0)": 302,
+        "(1, 1)": 302,
+        "(1, 2)": 302,
+        "(1, 3)": 302,
+        "(1, 4)": 302
+      }
+    },
+    "model_seconds": 105.55,
+    "feature_seconds": 3.26,
+    "postprocessing_runtime_warnings": 3
+  },
+  "1284aa_4XWK": {
+    "elapsed_s": 30293.093857742846,
+    "peak_rss_kib": 80537364,
+    "torch": "2.5.1",
+    "validation": {
+      "ranking": {
+        "(1, 0)": 0.2918227955655546,
+        "(1, 1)": 0.2930929082254647,
+        "(1, 2)": 0.2929239185315548,
+        "(1, 3)": 0.29573542685438425,
+        "(1, 4)": 0.2883056454003693
+      },
+      "atom_count": {
+        "(1, 0)": 9981,
+        "(1, 1)": 9981,
+        "(1, 2)": 9981,
+        "(1, 3)": 9981,
+        "(1, 4)": 9981
+      }
+    },
+    "model_seconds": 30272.48,
+    "feature_seconds": 14.4,
+    "postprocessing_runtime_warnings": 3
+  },
+  "environment": {
+    "architecture": "aarch64",
+    "jax_aux_version": "0.4.34",
+    "xfold_revision": "e53d83183070d7090b5acff4c7c5fce7e8065b9f",
+    "cpu_affinity": "5-9,15-19",
+    "threads": 10,
+    "memory_limit_bytes": 120259084288,
+    "recycles_total": 11,
+    "diffusion_samples": 5,
+    "diffusion_steps": 200,
+    "completed_at_utc": "2026-11-23T18:00:47+00:00",
+    "instance_peak_memory_bytes_observed_after_run": 90407960576
+  }
+}
