@@ -1,0 +1,42 @@
+{
+  "name": "583aa_1CF3",
+  "residues": 583,
+  "sha256": "20c6c8d7bb3b897476299445cf757567b249c3663e9d8848a54acef942617e59",
+  "chunk_rows": 0,
+  "exit_code": 0,
+  "wall_seconds": 4737.827971999068,
+  "observed_process_hwm_kib": 13726768,
+  "observed_instance_peak_bytes": 21428453376,
+  "oom_kills": 0,
+  "artifact_dir": "583aa_1CF3-attempt-01",
+  "status": "complete",
+  "stage_totals_seconds": {
+    "atom_encoder": 506.96544609591365,
+    "target_embedding": 0.9123710319399834,
+    "triangle_multiplication": 556.9684630434494,
+    "triangle_attention": 1647.9478214997798,
+    "pairformer_block": 2353.972842188552,
+    "template_embedding": 239.76529672462493,
+    "msa_block": 254.06106143887155,
+    "msa": 254.8504365722183,
+    "trunk": 2540.3378219532315,
+    "diffusion_conditioning": 703.107667042641,
+    "diffusion_transformer": 640.3588296375237,
+    "atom_decoder": 226.57808237033896,
+    "denoise": 2097.3737010827754,
+    "diffusion_step": 2100.2777648444753,
+    "diffusion": 2101.2103195460513,
+    "confidence": 80.1623041597195,
+    "distogram": 0.04099951311945915,
+    "model": 4723.066577776801
+  },
+  "model_stage_fractions": {
+    "trunk": 0.5378577202163846,
+    "diffusion": 0.44488263820644974,
+    "confidence": 0.016972511998222303
+  },
+  "dominant_stage": "trunk",
+  "elapsed_s": 4735.879275541985,
+  "peak_rss_kib": 13726768,
+  "torch": "2.5.1"
+}

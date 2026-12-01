@@ -1,0 +1,42 @@
+{
+  "name": "740aa_4A5S",
+  "residues": 740,
+  "sha256": "0cab36c5c2b2427ac9d8e1d180d79fe1ae0b77cf80f1019af6a98275361cd2c2",
+  "chunk_rows": 0,
+  "exit_code": 0,
+  "wall_seconds": 7997.556759848958,
+  "observed_process_hwm_kib": 21216492,
+  "observed_instance_peak_bytes": 28246659072,
+  "oom_kills": 0,
+  "artifact_dir": "740aa_4A5S-attempt-01",
+  "status": "complete",
+  "stage_totals_seconds": {
+    "atom_encoder": 760.9763339904603,
+    "target_embedding": 1.3425617720931768,
+    "triangle_multiplication": 930.9479041318409,
+    "triangle_attention": 3170.54998657899,
+    "pairformer_block": 4311.416841569822,
+    "template_embedding": 457.7786163177807,
+    "msa_block": 434.05905394791625,
+    "msa": 435.28195705777034,
+    "trunk": 4622.992872011615,
+    "diffusion_conditioning": 1112.357925461838,
+    "diffusion_transformer": 912.8892245772295,
+    "atom_decoder": 384.161337321857,
+    "denoise": 3208.405669733649,
+    "diffusion_step": 3211.3361351976637,
+    "diffusion": 3212.330832584994,
+    "confidence": 143.17560274573043,
+    "distogram": 0.07373584504239261,
+    "model": 7980.438212407054
+  },
+  "model_stage_fractions": {
+    "trunk": 0.5792906039701334,
+    "diffusion": 0.4025256191559552,
+    "confidence": 0.01794081965613589
+  },
+  "dominant_stage": "trunk",
+  "elapsed_s": 7995.409455772955,
+  "peak_rss_kib": 21216492,
+  "torch": "2.5.1"
+}
