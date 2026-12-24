@@ -1,0 +1,198 @@
+{
+  "agents": [
+    {
+      "role": "math",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "hypothesis": "在固定CPU FP32 GEMM基准中，对K=128/267的onednn路径仅施加rows（按行分块）而不改变累加精度或布局，可通过改善行块局部性与缓存复用降低耗时，同时保持FP32误差门槛；若行分块破坏onednn内部微内核调度或增加边界开销，则耗时回升。",
+        "prediction": "onednn在K=128/267上的耗时较基线下降，gain为正且FP32 max_abs不超过原逐元素门槛；若行分块无效，则gain接近0或为负。",
+        "falsifier": "若rows onednn的FP32 max_abs超过原门槛，或配对计时gain≤0，则假设被证伪。",
+        "program": "rows onednn",
+        "extension": "提出一种基于FP64误差预算的自适应K分段双精度累加算法：在GEMM微内核内按K维动态选择分段长度，使每段部分和的FP64舍入误差上界低于原FP32逐元素门槛的1/4，并在段间用FP64累加、段内保持FP32 FMA；该算法不改变线程数或门槛，仅依据输入范数与K长度在线计算分段，避免固定k32/k64的过细分段开销。"
+      }
+    },
+    {
+      "role": "compiler",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "hypothesis": "在固定CPU FP32 GEMM基准中，对K=128/267的onednn路径仅施加rows（按行分块连续化A矩阵）而不做pack、transpose或分段双精度累加，可减少A矩阵跨步访存并保持微内核原有K步长与FP32累加顺序，从而在FP32误差门槛内降低耗时；若行分块转换成本超过缓存收益或破坏onednn内部布局，则耗时回升。",
+        "prediction": "rows onednn在K=128/267上的max_abs不超过现有FP32误差门槛（约6.1e-5），且相对stock onednn的gain为正（预计0.1至0.7），耗时下降；若转换开销主导则gain为负。",
+        "falsifier": "若rows onednn在任一K上max_abs超过6.1e-5（FP32 mismatch）或gain≤0，则假设被证伪。",
+        "program": "rows onednn",
+        "extension": "新增行分块连续化算法：将A矩阵按行块（如每块64行）复制到连续缓冲区，使微内核沿K维读取A时保持连续步长，避免跨行跨步；不改变B布局、不改变累加精度与K分段，仅通过循环重排改善A侧访存局部性。"
+      }
+    },
+    {
+      "role": "memory",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "hypothesis": "在固定CPU FP32 GEMM基准中，对K=128/267的onednn路径仅施加rows（按行分块）而不做pack、transpose或分段双精度累加，可限制每个线程的B矩阵工作集在L2容量内并减少跨行跨步访存，从而在不改变FP32累加顺序的前提下降低耗时；若行分块过小导致微内核调用与同步开销超过缓存收益，或onednn内部已按行分块，则耗时回升。",
+        "prediction": "rows onednn在K=128与K=267上的配对计时中位耗时低于同后端none基线，且max_abs不超过现有FP32误差门槛（约6.87e-05）；若行分块未命中L2或引入额外同步，则耗时不低于基线。",
+        "falsifier": "若rows onednn的配对计时中位耗时不低于none基线，或max_abs超过6.87e-05，或行分块后工作集仍超出L2且无缓存命中改善，则假设被证伪。",
+        "program": "rows onednn",
+        "extension": "行分块L2驻留调度：按L2容量与微内核MR/NR块大小计算每线程行块上限，将输出行划分为连续块并绑定到固定线程，使每个线程的B面板在K维循环中保持L2驻留；块间不重排B、不改变FP32累加顺序，仅通过行块边界控制工作集与线程竞争。"
+      }
+    },
+    {
+      "role": "profile",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "hypothesis": "在固定CPU FP32 GEMM基准中，对K=128/267的onednn路径仅施加rows（按行分块）而不做pack、transpose或分段双精度累加，可减少大矩阵工作集对缓存的压力并保持微内核原有K步长，从而在FP32误差门槛内降低耗时；若行分块引入额外调度或破坏onednn内部并行划分，则耗时回升。",
+        "prediction": "若rows分块有效，onednn在K=128/267上的耗时相对基线下降且max_abs不超过FP32门槛；若无效，耗时持平或上升，且误差不改善。",
+        "falsifier": "若rows onednn的max_abs超过FP32门槛（如>6.1e-5）或耗时不低于基线，则假设被证伪。",
+        "program": "rows onednn",
+        "extension": "提出一种自适应行分块双精度补偿算法：在FP32 GEMM的K维归约中，按行块动态选择是否对局部小值使用双精度重算，仅当块内部分和绝对值低于阈值时触发，且重算紧邻leaf执行，避免全局分段开销；该算法超出当前指令集，不改变线程数或门槛。"
+      }
+    },
+    {
+      "role": "review",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "program": "rows onednn",
+        "hypothesis": "在固定CPU FP32 GEMM基准中，对K=128/267的onednn路径仅施加rows（按行分块）而不做pack、transpose或分段双精度累加，可减少A矩阵跨步访存并保持微内核原有K步长与FP32累加顺序，从而在FP32误差门槛内降低耗时；若行分块转换成本超过缓存收益或破坏onednn内部布局，则耗时回升。",
+        "lesson": "上一轮pack onednn被拒绝且gain为0.714但FP32 mismatch，说明仅连续化B矩阵仍无法满足误差门槛，且pack转换未带来可接受的质量收益；本轮放弃pack/transpose/k32/k64，仅保留rows行分块，直接检验A侧行块局部性是否能在不改变累加精度的前提下改善访存，并避免与openblas线程行为交互。",
+        "falsifier": "若rows onednn在任一K上max_abs超过现有FP32误差门槛（约6.1e-5至6.87e-5）或配对计时gain≤0，则假设被证伪。"
+      }
+    }
+  ],
+  "history": [
+    {
+      "round": 29,
+      "program": "none",
+      "status": "rejected_quality",
+      "gain": [
+        0.6986197030031975
+      ],
+      "predicted": 8.034065938564545,
+      "full": [],
+      "max_abs": [
+        6.103515625e-05,
+        6.866455078125e-05
+      ],
+      "reason": "FP32 mismatch; timings not eligible",
+      "hypothesis": null,
+      "lesson": null
+    },
+    {
+      "round": 31,
+      "program": "none",
+      "status": "rejected_quality",
+      "gain": [
+        0.693541007571831
+      ],
+      "predicted": 7.975661381976626,
+      "full": [],
+      "max_abs": [
+        5.340576171875e-05,
+        6.866455078125e-05
+      ],
+      "reason": "FP32 mismatch; timings not eligible",
+      "hypothesis": null,
+      "lesson": null
+    },
+    {
+      "round": 34,
+      "program": "none",
+      "status": "rejected_quality",
+      "gain": [
+        0.6577144453574881
+      ],
+      "predicted": 7.563659026553795,
+      "full": [],
+      "max_abs": [
+        6.103515625e-05,
+        6.866455078125e-05
+      ],
+      "reason": "FP32 mismatch; timings not eligible",
+      "hypothesis": null,
+      "lesson": null
+    },
+    {
+      "round": 37,
+      "program": "none",
+      "status": "rejected_quality",
+      "gain": [
+        0.5955969644397524
+      ],
+      "predicted": 6.849313388311283,
+      "full": [],
+      "max_abs": [
+        6.103515625e-05,
+        6.866455078125e-05
+      ],
+      "reason": "FP32 mismatch; timings not eligible",
+      "hypothesis": null,
+      "lesson": null
+    },
+    {
+      "round": 78,
+      "program": "fp64",
+      "status": "diagnosed",
+      "gain": null,
+      "predicted": null,
+      "full": [],
+      "max_abs": [],
+      "reason": null,
+      "hypothesis": "双种子对照FP64并配对计时，区分库间差异与真实误差",
+      "lesson": null
+    },
+    {
+      "round": 79,
+      "program": "k32 pack transpose onednn",
+      "status": "rejected_quality",
+      "gain": [
+        -4.863979381815183
+      ],
+      "predicted": -55.935340657208364,
+      "full": [],
+      "max_abs": [
+        2.86102294921875e-05,
+        3.4332275390625e-05
+      ],
+      "reason": "FP32 mismatch; timings not eligible",
+      "hypothesis": "在固定CPU FP32 GEMM基准中，将K维按32分段并以双精度累加（k32），同时将B矩阵按K块连续打包并转置为列主序微内核布局（pack transpose），可降低onednn在K=128/267上的跨步访存与归约误差；若打包工作集超过L2或分段过细引入额外转换，则误差或耗时可能回升。",
+      "lesson": "上一轮仅用fp64诊断确认了库间差异与真实误差，但未验证分段双精度累加与布局重排的组合效果；本轮选择k32+pack+transpose+onednn，直接针对诊断中onednn的FP32 mismatch与K=267误差放大问题，并避免与openblas线程行为交互。"
+    },
+    {
+      "round": 80,
+      "program": "k64 onednn",
+      "status": "rejected_quality",
+      "gain": [
+        -385.99196192680205
+      ],
+      "predicted": -4438.874054861331,
+      "full": [],
+      "max_abs": [
+        3.4332275390625e-05,
+        3.0517578125e-05
+      ],
+      "reason": "FP32 mismatch; timings not eligible",
+      "hypothesis": "在固定CPU FP32 GEMM基准中，仅对K维做k64分段双精度累加而不改变布局或打包，可在不引入额外转换开销的前提下降低K=128/267的归约误差；若分段边界与微内核K步长不匹配或双精度累加破坏SIMD流水，则误差改善有限且耗时不降。",
+      "lesson": "上一轮k32 pack transpose onednn被拒绝且gain为负，说明过细分段与打包/转置转换开销可能抵消误差收益；本轮改为仅k64分段双精度累加，避免pack/transpose的额外转换，直接检验分段粒度本身对onednn FP32误差与耗时的影响。"
+    },
+    {
+      "round": 81,
+      "program": "pack onednn",
+      "status": "rejected_quality",
+      "gain": [
+        0.7139089637697442
+      ],
+      "predicted": 8.209891110145458,
+      "full": [],
+      "max_abs": [
+        6.103515625e-05,
+        6.866455078125e-05
+      ],
+      "reason": "FP32 mismatch; timings not eligible",
+      "hypothesis": "在固定CPU FP32 GEMM基准中，对K=128/267的onednn路径仅施加pack（按K块连续化B矩阵）而不做transpose或分段双精度累加，可减少跨步访存并保持微内核原有K步长，从而在FP32误差门槛内降低耗时；若pack转换成本超过缓存收益或破坏onednn内部布局，则耗时回升。",
+      "lesson": "上一轮k64 onednn被拒绝且gain为-385.99，说明分段双精度累加在onednn路径上引入的额外转换/流水破坏远大于误差收益；本轮放弃k32/k64与transpose，仅保留pack，直接检验B矩阵连续化能否在不改变累加精度的前提下改善访存。"
+    }
+  ],
+  "choice": {
+    "target": "gemm",
+    "mode": "compose",
+    "threads": 8,
+    "block": 1,
+    "formula": "rows onednn"
+  }
+}

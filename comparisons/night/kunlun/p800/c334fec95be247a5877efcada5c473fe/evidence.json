@@ -1,0 +1,38 @@
+{
+  "hardware": {
+    "mapping": "/dev/xpu0 single card",
+    "card0": "live service",
+    "device_work_submitted": false,
+    "device_open_calls": 0,
+    "identity": "unverified offline",
+    "occupancy": "not probed"
+  },
+  "framework": {
+    "installed_vllm": "0.24.0+flagos",
+    "trace_vllm": "0.32.0",
+    "build_mismatch": true
+  },
+  "sdk": {
+    "compiler": "KUNLUNXIN 4.0.0 / clang 22.1.8",
+    "target": "xpu3-baidu-none-gnu"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather + masked zero"
+  },
+  "reproduction": {
+    "first_observation": "UTC=2026-11-19T23:20:35Z\nTraceback (most recent call last):\n  File \"<stdin>\", line 5, in <module>\nFileNotFoundError: [Errno 2] No such file or directory: '/workspace/jobs/c334fec95be247a5877efcada5c473fe/artifacts/run_checks.log'\n"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "ledger": {
+      "counting_rule": "detail rows and executed assertions are counted separately; the ledger's own row is a row but asserts nothing (0 assertions)"
+    }
+  },
+  "pairs": [],
+  "limitations": [
+    "In progress: rerun in this directory not yet complete."
+  ],
+  "next_direction": "Verify standalone vs in-suite totals agree, then finish compiler probe and evidence."
+}

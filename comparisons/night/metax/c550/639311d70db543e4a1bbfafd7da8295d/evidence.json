@@ -1,0 +1,92 @@
+{
+  "hardware": {
+    "assigned_node": "c550",
+    "vendor": "metax",
+    "gpu": "MetaX C550",
+    "pci": "0000:2b:00.0",
+    "uuid": "GPU-5c38962c-012a-0a94-0488-8a14cbaece1c",
+    "render_node": "/dev/dri/renderD128",
+    "occupancy_at_call1": {
+      "used_mib": 63132,
+      "total_mib": 65536,
+      "used_pct": 96.3,
+      "gpu_util": "0%",
+      "temp_c": 41,
+      "state": "Available",
+      "processes_in_container_pidns": "none ('no process found')"
+    },
+    "device_work_admissible": false,
+    "reason": "96.3% VRAM held by workload outside container PID namespace; device load DEFERRED"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "torch": "2.10.0+metax3.8.1.0",
+    "vllm_plugin_fl": "0.3.0+maca3.8.1.3",
+    "dispatch_VERIFIED": {
+      "reached_backend": "default.flagos -> vllm_fl/.../flaggems/impl/fused_moe.py -> flag_gems.invoke_fused_moe_triton_kernel",
+      "why_vendor_unreachable": "vendor.metax impl's function-local 'from mcoplib...' fails (mcoplib absent); fallback ON by default (VLLM_FL_STRICT=0) -> default.flagos",
+      "mctlass_unreachable": "no .so exports mctlassMoeGemm; prior rounds established; K=192 mctlass patch therefore PAUSED per manager direction",
+      "config_branch_VERIFIED": "call site passes dtype=hidden_states.dtype; W8A8 int8 with bf16 activations -> _get_config_dtype_str returns 'bf16' -> _PLAIN_HALF_CONFIG_DTYPES branch (line 401), which IS where this round's candidate edits",
+      "tuning_table": "flag_gems fused_moe_config.yaml has 18 device keys, none matching MetaX/C550/xcore (checked); has _FALLBACK. So get_moe_configs returns None and get_default_config runs."
+    }
+  },
+  "sdk": {
+    "maca": "3.8.1.3",
+    "driver": "3.8.1",
+    "mx_smi": "2.3.4",
+    "compiler": "mxcc 1.0.0",
+    "headers": "/opt/maca-3.8.1/include/mctlass",
+    "offload_arch": "xcore1500",
+    "device_triple": "mxc-metax-macahca"
+  },
+  "operator": {
+    "name": "fused_moe Triton (flag_gems) K-tile selection",
+    "dtype": "int8 W8A8, bf16 activations",
+    "entry": "get_default_config(M,E,N,K,topk,dtype,block_shape,gemm_stage)",
+    "defect": "block_k = 128 if M<=64 else 64 ; when K%128!=0 the trailing K step is zero-padded.",
+    "affected_real_case": "K=192 decode shapes: 2x128=256 vs K=192 => 33.3% K-loop padding"
+  },
+  "reproduction": {
+    "project": "/workspace/moe_dispatch",
+    "runner": "python3 src/runner_config_compare.py bf16",
+    "baseline_file": "src/flag_gems_fused_moe_baseline.py (verbatim copy of installed file)",
+    "candidate_file": "src/flag_gems_fused_moe_candidate.py (one-line predicate change at line 401)",
+    "patch": "/workspace/jobs/639311d70db543e4a1bbfafd7da8295d/change.patch",
+    "patch_bytes": 167484,
+    "patch_sha256": "c6d6b119ced8e505ab880dfb127a1b9086fd7058cfbbbc290522293dad00d6fa",
+    "hunks": 3
+  },
+  "instruction_evidence": {
+    "status": "NO device instruction evidence for this change",
+    "reason": "the candidate is a Python-side tile selection in a Triton kernel launcher; the Triton kernel is JIT-compiled at runtime on the device, so no AOT IR/disassembly exists offline",
+    "prior_round_note": "earlier mctlass IR/binary evidence came from a STANDALONE probe and is unrelated to this flag_gems path; it is not reused as evidence here",
+    "profile_counters": "none — mcTracer needs a live target + the device, which is occupied"
+  },
+  "correctness": {
+    "method": "execute the REAL installed get_default_config (AST-extracted, not reimplemented) for baseline vs candidate on identical shapes/dtype",
+    "dtype_used": "bf16 (the actual W8A8 activation dtype -> 'bf16' config key)",
+    "shapes_total": 11,
+    "shapes_improved": 5,
+    "shapes_regressed": 0,
+    "assertions": [
+      "REGRESSION==0",
+      "IMPROVED>0",
+      "cand_padK>=K",
+      "cand_BK in {64,128}"
+    ],
+    "negative_control": "replacing the candidate with the baseline makes the runner exit 1 (assert imp>0) — the check is not vacuous",
+    "runner_rc": 0,
+    "verdict": "PASS (tile-selection only)",
+    "NOT_checked": "elementwise numerical equivalence, kernel latency, tokens/s, token/logit quality"
+  },
+  "pairs": [],
+  "limitations": [
+    "C550 GPU#0 held 63132/65536 MiB (96.3%) by a process invisible in this container's PID namespace; device work deferred, pairs empty per offline rule.",
+    "No kernel was launched: no latency, no tokens/s, no numerical equivalence, no token/logit check. No speedup claimed.",
+    "The 33.3% is K-loop padding relative to K for K=192 only, NOT a measured time saving.",
+    "The 200000-byte smem budget was tested and does NOT bind for these shapes (max smem_total observed 147456 < 200000); it is NOT the cause of any difference here. That earlier lead is retired.",
+    "The candidate cannot be evidenced at instruction level offline: Triton JIT-compiles on device.",
+    "Effect is confined to small-M (decode) shapes with K%128!=0; prefill shapes (M>64) use block_k=64 already and are unchanged."
+  ],
+  "next_direction": "On a free card: build the Triton kernel for one K=192 decode shape (e.g. M=32,E=64,N=2816,K=192,bf16) and (a) compare elementwise output vs the baseline config, (b) time both with warmup + synchronize, interleaved, to fill pairs. Only then consider a tokens/s claim on a real model that has moe_intermediate_size=192."
+}

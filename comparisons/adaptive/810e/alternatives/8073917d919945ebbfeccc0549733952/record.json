@@ -1,0 +1,61 @@
+{
+  "id": "8073917d919945ebbfeccc0549733952",
+  "created": "2026-11-20T02:18:41.150193+00:00",
+  "scope": "检查 PPU 的 RoPE 与 KV 写入之间是否存在显式布局复制，以源码或 trace 证明。",
+  "verified": false,
+  "evidence": {
+    "hardware": {
+      "node": "810e",
+      "assigned_device": "/dev/alixpu_ppu0",
+      "device_open": {
+        "open": "error",
+        "errno": 19,
+        "strerror": "No such device"
+      },
+      "identity_status": "UNVERIFIED - see open() result; no device work submitted"
+    },
+    "framework": {
+      "flashinfer": "0.6.8.post1+v0.1.0.ppu2.1.0",
+      "vllm": "0.24.0+empty",
+      "torch": "2.10.0",
+      "triton": null
+    },
+    "operator": {
+      "name": "RoPE -> paged KV-cache write",
+      "status": "surveying RoPE entry points"
+    },
+    "correctness": {
+      "status": "pending"
+    },
+    "pairs": [],
+    "reproduction": {
+      "project": "/workspace/jobs/8073917d919945ebbfeccc0549733952"
+    },
+    "next_direction": [
+      "trace the rope->cache call site and look for .contiguous()/.transpose() between them"
+    ],
+    "instruction_evidence": {
+      "available": false
+    }
+  },
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "99ea32eff54146cbb05d43595fd9d0c4",
+      "completed_utc": "2026-11-20T02:15:07.363637+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "1b08619496314a12a000ecec4ea4cf84",
+      "completed_utc": "2026-11-20T02:17:28.378560+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 8
+    }
+  }
+}

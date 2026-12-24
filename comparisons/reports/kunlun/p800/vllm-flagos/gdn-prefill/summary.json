@@ -1,0 +1,124 @@
+{
+  "phase": {
+    "original": {
+      "prefill": {
+        "n": 2,
+        "step_ms": 772.8757849121093,
+        "device_union_ms": 297.4764619140625,
+        "launches": 6092.0,
+        "gdn_host_ms": 242.95648754882814,
+        "moe_host_ms": 155.41217016601564,
+        "gdn_top_kernels_first_step": {
+          "_index_put_jit_function": 59.831424999999996,
+          "_index_jit_function": 51.556882,
+          "true_div_func_kernel_rank_3": 2.4251829999999996,
+          "l2_dim_tile_kernel": 2.4020589999999986,
+          "xpudnn_xpu3::causal_conv1d_fn_nwc_kl3": 2.150604,
+          "_nznp_count_tail_kernel": 1.483377,
+          "fa_xpu3::gdn_solve_o_fwd_sdnn": 1.1351040000000003,
+          "fa_xpu3::gdn_scaled_dot_kkt_fwd_sdnn": 0.6801809999999999
+        }
+      },
+      "decode": {
+        "n": 8,
+        "step_ms": 605.3717670898437,
+        "device_union_ms": 31.630265869140622,
+        "launches": 5342.0,
+        "gdn_host_ms": 102.98255102539062,
+        "moe_host_ms": 145.64348095703124,
+        "gdn_top_kernels_first_step": {
+          "xpudnn_xpu3::causal_conv1d_update": 0.8947160000000001,
+          "xinfer3::infer_fused_recurrent_gated_delta_rule_fwdv2": 0.360535,
+          "copy_func_kernel_rank_1": 0.3262009999999999,
+          "true_div_func_kernel_rank_4": 0.30968999999999985,
+          "l2_norm_kernel": 0.14760799999999993,
+          "mul_func_kernel_rank_2": 0.13812300000000002,
+          "add_func_kernel_rank_2": 0.135063,
+          "neg_func_kernel_rank_1": 0.125375
+        }
+      }
+    },
+    "candidate": {
+      "prefill": {
+        "n": 2,
+        "step_ms": 631.1559809570313,
+        "device_union_ms": 188.75840063476562,
+        "launches": 5882.0,
+        "gdn_host_ms": 106.65373999023439,
+        "moe_host_ms": 151.6210197753906,
+        "gdn_top_kernels_first_step": {
+          "_gather_or_zero": 4.480988999999999,
+          "true_div_func_kernel_rank_3": 2.4291569999999996,
+          "l2_dim_tile_kernel": 2.392656000000001,
+          "xpudnn_xpu3::causal_conv1d_fn_nwc_kl3": 2.1507419999999997,
+          "fa_xpu3::gdn_solve_o_fwd_sdnn": 1.1339890000000001,
+          "fa_xpu3::gdn_scaled_dot_kkt_fwd_sdnn": 0.6796219999999998,
+          "xpukernel_xpu3::transpose_021_sdnn_bsp": 0.6343510000000002,
+          "fa_xpu3::gdn_recompute_w_u_fwd_sdnn": 0.611921
+        }
+      },
+      "decode": {
+        "n": 8,
+        "step_ms": 605.3285959472656,
+        "device_union_ms": 31.62125830078125,
+        "launches": 5342.0,
+        "gdn_host_ms": 103.03648413085938,
+        "moe_host_ms": 145.026537109375,
+        "gdn_top_kernels_first_step": {
+          "xpudnn_xpu3::causal_conv1d_update": 0.895211,
+          "xinfer3::infer_fused_recurrent_gated_delta_rule_fwdv2": 0.360332,
+          "copy_func_kernel_rank_1": 0.324875,
+          "true_div_func_kernel_rank_4": 0.30606700000000003,
+          "l2_norm_kernel": 0.14718399999999998,
+          "mul_func_kernel_rank_2": 0.13701299999999997,
+          "add_func_kernel_rank_2": 0.136315,
+          "exp_func_kernel_rank_1": 0.12517
+        }
+      }
+    }
+  },
+  "latency": {
+    "original": {
+      "ttft_p50_ms": 737.084,
+      "tpot_p50_ms": 571.86,
+      "e2e_p50_ms": 3596.276,
+      "ttft_range_ms": [
+        735.133,
+        738.535
+      ]
+    },
+    "candidate": {
+      "ttft_p50_ms": 596.881,
+      "tpot_p50_ms": 570.888,
+      "e2e_p50_ms": 3450.717,
+      "ttft_range_ms": [
+        594.508,
+        605.585
+      ]
+    },
+    "reversal": {
+      "ttft_p50_ms": 733.448,
+      "tpot_p50_ms": 570.045,
+      "e2e_p50_ms": 3583.917,
+      "ttft_range_ms": [
+        729.232,
+        735.561
+      ]
+    }
+  },
+  "quality": {
+    "candidate": {
+      "greedy_exact": 5,
+      "comparisons": 8,
+      "max_abs_logprob_delta_on_matching_prefix": 0.6332814693450928,
+      "matching_prefix_tokens": 45
+    },
+    "reversal": {
+      "greedy_exact": 5,
+      "comparisons": 8,
+      "max_abs_logprob_delta_on_matching_prefix": 0.6076070666313171,
+      "matching_prefix_tokens": 45
+    }
+  },
+  "kernel_bit_exact": 24
+}

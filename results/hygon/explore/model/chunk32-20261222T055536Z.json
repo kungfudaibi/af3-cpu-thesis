@@ -1,0 +1,66 @@
+{
+  "job": "chunk32-20261222T055536Z",
+  "program": "chunk32",
+  "pid": 5809,
+  "cases": {
+    "37aa_2JO9": [
+      {
+        "quality_fixture": "/root/private_data/thesis-cpu/xfold-env/full/sdpa-20261222T024010Z/37aa_2JO9-0",
+        "verified": true,
+        "program": "stock"
+      },
+      {
+        "elapsed_s": 281.3034293670207,
+        "peak_rss_kib": 6205328,
+        "torch": "2.5.1+cpu",
+        "program": "chunk32",
+        "calls": 1184,
+        "verified": true,
+        "folder": "37aa_2JO9-1"
+      }
+    ],
+    "583aa_1CF3": [
+      {
+        "elapsed_s": 11864.36344941426,
+        "peak_rss_kib": 14372128,
+        "torch": "2.5.1+cpu",
+        "program": "stock",
+        "calls": 0,
+        "verified": true,
+        "folder": "583aa_1CF3-0"
+      },
+      {
+        "elapsed_s": 12107.048413751647,
+        "peak_rss_kib": 13941180,
+        "torch": "2.5.1+cpu",
+        "program": "chunk32",
+        "calls": 1184,
+        "verified": true,
+        "folder": "583aa_1CF3-1"
+      }
+    ]
+  },
+  "status": "rejected_first_pair",
+  "updated": "2026-12-22T12:40:14.265222+00:00",
+  "cores": [
+    17,
+    19,
+    20,
+    22,
+    24,
+    26,
+    27,
+    28
+  ],
+  "signature": {
+    "xfold-env/instrument.py": "669c74482e403daf89652296d321e3143163a9465898c48fbd762b14bc112191",
+    "xfold-env/requirements-resolved.txt": "c4c051d0eb0f34030f7db1fbcbc017b8590b743c0d61bd5c616ddce129ef47b8",
+    "xfold-env/assets/run_xfold_research.py": "0e18df44141d1ed1d7210d8eb3329fbf24ad6b3a5e7a123196d380b5025f4509",
+    "native_kernel.py": "1fb3340766da378386a58bec5240ca7423025a493261da89028ef6f65bf5b4ed",
+    "xfold-env/processed/37aa_2JO9.json": "8c1d06cf2108c818e785af5e84f2f0a8f46e660b03d5e366f4b292648246c3ce",
+    "xfold-env/processed/583aa_1CF3.json": "20c6c8d7bb3b897476299445cf757567b249c3663e9d8848a54acef942617e59"
+  },
+  "case": "583aa_1CF3",
+  "arm": 1,
+  "active": "chunk32"
+}

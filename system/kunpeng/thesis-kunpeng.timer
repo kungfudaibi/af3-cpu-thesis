@@ -1,0 +1,8 @@
+[Unit]
+Description=Check Kunpeng worker receipts
+[Timer]
+OnActiveSec=3s
+OnUnitInactiveSec=90s
+AccuracySec=2s
+[Install]
+WantedBy=timers.target

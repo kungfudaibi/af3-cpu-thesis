@@ -1,0 +1,138 @@
+{
+  "id": "8dbd88a278a359e5b3cf0a3160d1aa70",
+  "created": "2026-11-20T02:29:30.306172+00:00",
+  "scope": "沐曦 C550 / FlagGems / W8A8 fused MoE / model",
+  "verified": false,
+  "evidence": {
+    "hardware": {
+      "assigned_node": "c550",
+      "vendor": "metax",
+      "gpu": "MetaX C550",
+      "pci": "0000:2b:00.0",
+      "uuid": "GPU-5c38962c-012a-0a94-0488-8a14cbaece1c",
+      "render_node": "/dev/dri/renderD128",
+      "mx_smi_product_string": "MXC550",
+      "occupancy_at_call1": {
+        "used_mib": 858,
+        "total_mib": 65536,
+        "used_pct": 1.3,
+        "gpu_util": "0%",
+        "perf_state": "P0",
+        "state": "Available",
+        "processes": "none ('no process found')"
+      },
+      "device_work_admissible": false,
+      "reason": "Card is IDLE (858/65536 MiB, P0, no process) yet /dev/dri/renderD128 cannot be opened: mode 660 root:video, but this process holds only gid 1000 -> os.getgroups()==[1000], gid 44 absent. So the denial is a DAC group-membership issue, NOT occupancy and NOT container policy: /etc/group lists 'video:x:44:ubuntu', which only takes effect at login. torch reports is_available=False and 'CUDA driver initialization failed'. Supplementing gid 44 needs privilege, which is out of scope. Device trace therefore CANNOT be captured.",
+      "device_block": {
+        "render_node": "/dev/dri/renderD128 crw-rw---- root:video",
+        "os_getgroups": [
+          1000
+        ],
+        "gid44_present": false,
+        "group_db": "video:x:44:ubuntu (login-time, not applied to this process)",
+        "open_rdonly": "PermissionError EACCES",
+        "torch": "is_available False; get_device_name -> RuntimeError CUDA driver initialization failed",
+        "mx_smi": "works because it reads the kernel driver via sysfs, not the render node",
+        "conclusion": "DAC group denial; no privilege escalation attempted or allowed"
+      }
+    },
+    "framework": {
+      "vllm": "0.24.0+flagos",
+      "torch": "2.10.0+metax3.8.1.0",
+      "vllm_plugin_fl": "0.3.0+maca3.8.1.3"
+    },
+    "operator": {
+      "name": "pre-GEMM activation quantization + moe_align_block_size, then expert-grouped GEMM",
+      "gating_result_RUNTIME_VERIFIED": {
+        "triton_version": "3.6.0",
+        "_triton_version_at_least(3,6,0)": true,
+        "DeviceDetector().vendor_name": "metax",
+        "vendor_info_type": "VendorDescriptor",
+        "vendor_info.tle_enabled": false,
+        "is_support_vendor()": false,
+        "module_HAS_TLE": false,
+        "tle_is_None": true,
+        "TLE_CLUSTER_SIZE": 8,
+        "has_triton_tle(3,6,0)": false,
+        "meaning": "The version gate PASSES; the False comes from is_support_vendor() -> vendor_info.tle_enabled which is False for metax. Hence HAS_TLE=False and tle=None in the module, so the branch 'if HAS_TLE and topk_ids.is_cuda and block_expert_tle <= 1024' at line 540 can never be taken on C550: the TLE variants moe_align_block_size_tle_atomic_fused_coop / _tle_cluster_fused are NOT dispatched here. This resolves the parent report's open question from runtime values, not inference."
+      },
+      "import_bug_corrected": "my previous probe used `import flag_gems.fused.moe_align_block_size as M`, which the package attribute shadowed with a FUNCTION, producing AttributeError: 'function' object has no attribute 'HAS_TLE'. Fixed by importlib.import_module(...); the object is now module 'flag_gems.fused.moe_align_block_size'.",
+      "dispatched_align_kernels_non_TLE": [
+        "moe_align_block_size_stage1[grid]",
+        "moe_align_block_size_stage2_vec[grid] (when num_experts == next_power_of_2(num_experts))",
+        "moe_align_block_size_stage2[grid] (otherwise)",
+        "moe_align_block_size_stage3[(1,)]",
+        "moe_align_block_size_stage4[grid]"
+      ],
+      "pre_GEMM_activation_quant": {
+        "entry": "moe_kernel_quantize_input -> _int8_quantize (quant_dtype==torch.int8)",
+        "implementation": "PyTorch EAGER ops, not a fused Triton kernel",
+        "eager_op_chain_per_act_token": [
+          "A.reshape(-1,K)",
+          "abs()",
+          "amax(dim=-1,keepdim=True)",
+          "clamp(min=eps)",
+          "to(float32)",
+          "div(scale)",
+          "round()",
+          "clamp(int8_min,int8_max)",
+          "to(int8)",
+          "reshape(A.shape)"
+        ],
+        "consequence": "this materializes several full-size temporaries before the grouped GEMM and is a plausible redundant-work candidate; it is NOT measured here"
+      },
+      "padding_math": {
+        "formula": "max_num_tokens_padded = topk_ids.numel() + num_experts*(block_size-1)",
+        "example": {
+          "M": 32,
+          "topk": 8,
+          "E": 256,
+          "BLOCK_SIZE_M": 16,
+          "real_slots": 256,
+          "padded": 4096,
+          "slack_slots": 3840,
+          "slack_pct": 93.8
+        }
+      }
+    },
+    "correctness": {
+      "status": "NOT RUN",
+      "why": "no device access; no numerical comparison possible",
+      "what_is_proven": "the TLE branch is unreachable on metax because tle_enabled is False (runtime value)"
+    },
+    "pairs": [],
+    "reproduction": {
+      "artifacts": "/workspace/jobs/8dbd88a278a359e5b3cf0a3160d1aa70",
+      "parent": "88c29dddd711585fa0795d345fb4b9b8",
+      "status": "in progress"
+    },
+    "next_direction": "Two blockers are now specific and separable. (1) Device access: the process needs gid 44 (video) actually present in its supplementary groups; that requires the container to be started with --group-add video or the node to be made world-readable by the operator. Once open() succeeds, run ONE traced fused_experts_impl at a fixed shape (M=32, topk=8, E=256, H=2048, I=512, bf16, int8 W8A8) and collect moe_align_block_size_stage1..4 plus _int8_quantize's eager kernels with device timestamps, then split the time into quant vs align vs grouped-GEMM. (2) Offline, the stronger candidate is not TLE: it is _int8_quantize materialising full-size fp32 temporaries through ~7 eager launches before the GEMM; a fused Triton int8 per-token quantize kernel would remove those intermediates. That needs a device to validate, so it stays a candidate with empty pairs until access is granted.",
+    "instruction_evidence": {
+      "status": "NONE",
+      "why": "no kernel could be launched: device node DAC-denied",
+      "what_was_verified_instead": "runtime gating values (vendor_name, tle_enabled, HAS_TLE) and the static kernel dispatch sequence",
+      "device_timestamps": "NOT AVAILABLE - no trace could be captured",
+      "two_phase_timing": "NOT COMPUTED - requires a trace"
+    }
+  },
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "6c5ae57c73584c1bb821102671d2debc",
+      "completed_utc": "2026-11-20T02:25:19.499167+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "Codex CLI configured GPT",
+      "backend": "gpt-codex",
+      "invocation_id": "bf0ac95b593e42e093950613eda6a330",
+      "completed_utc": "2026-11-20T02:29:30.049774+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 8
+    }
+  }
+}

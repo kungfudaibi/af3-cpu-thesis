@@ -1,0 +1,47 @@
+{
+  "hardware": {
+    "node": "bw1000",
+    "hostname": "ac949e18fe90",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6320",
+    "device_nodes": [
+      "/dev/kfd",
+      "/dev/dri/renderD128"
+    ],
+    "gpu_busy_percent": "0",
+    "mem_busy_percent": "100",
+    "vram_used_bytes": "2207744",
+    "vram_total_bytes": "68702699520",
+    "observation_source": "sysfs /sys/class/drm/renderD128/device + /etc/hostname"
+  },
+  "framework": {
+    "vllm_version": "0.24.0+flagos",
+    "vllm_root": "/flagos/lib/python3.10/site-packages/vllm",
+    "plugin_root": "/flagos/lib/python3.10/site-packages/vllm_fl"
+  },
+  "sdk": {
+    "status": "not_yet_probed"
+  },
+  "operator": {
+    "name": "fused_add_rms_norm",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16"
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1000-rmsnorm-vec8"
+  },
+  "instruction_evidence": {
+    "status": "not_yet_collected"
+  },
+  "correctness": {
+    "status": "not_yet_tested"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only; no device work submitted; occupancy not attributed."
+  ],
+  "next_direction": "Resolve CachedOp('rms_norm') to its concrete backend and record enable/fallback conditions, then re-audit per-thread coverage, accumulation order and effective-address alignment."
+}

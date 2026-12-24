@@ -1,0 +1,675 @@
+{
+  "hardware": {
+    "sdk_product_name": "ZIXIAO C200",
+    "pci_vendor_device": "0x1ea0/0x2a22",
+    "pci_slot": "0000:83:00.0",
+    "hbm_bytes": 45063602176,
+    "kmd": "1.10.6",
+    "container_nodes": [
+      "/dev/gcu0"
+    ],
+    "gcuctl_present": false,
+    "capeff": "0000000000000000",
+    "occupancy_snapshot_1": {
+      "raw": "Total GCU processes count 1  running_count = 0, waiting_count = 0  dev_request_mask = 0x0, dev_running_mask = 0x0"
+    },
+    "occupancy_snapshot_2": {
+      "raw": "Total GCU processes count 0  running_count = 0, waiting_count = 0  dev_request_mask = 0x0, dev_running_mask = 0x0"
+    },
+    "occupancy_note": "the two sysfs samples in this run differ (1 vs 0 processes) while running_count stayed 0 and no device work was submitted; the count alone does not prove the card is free"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "vllm_plugin_fl": "0.3.0",
+    "flag_gems": "5.4.0",
+    "torch": "2.10.0+cpu",
+    "torch_gcu": "2.10.0+3.7.20260408",
+    "triton": "3.6.0",
+    "dispatch": "RMSNormFL.forward_oot -> CachedOp('rms_norm') -> gcu.yaml rms_norm: [flagos, vendor:gcu, reference] -> flag_gems/runtime/backend/_enflame/gcu300/ops/rms_norm.py:rms_norm_forward",
+    "installed_source_sha256": "6fae24d0a7cebb23ed8f287a3c40e942aadbdc74afaac9bc24cb68ab75da15a3",
+    "call_site": "vllm/model_executor/models/qwen3_next.py:355-361 (eager) and :323-329 (fused path)",
+    "fused_width": "qkv_proj is built with total_num_heads*(1+attn_output_gate) and total_num_kv_heads (qwen3_next.py:246-253), so with H=16, kv=2, D=128 the projection emits 4608 floats/token and the eager split view has stride (4608,128,1)",
+    "q_shape": [
+      512,
+      16,
+      128
+    ],
+    "q_stride_derived": [
+      4608,
+      128,
+      1
+    ],
+    "k_shape": [
+      512,
+      2,
+      128
+    ],
+    "k_stride_derived": [
+      4608,
+      128,
+      1
+    ],
+    "dtype": "float32",
+    "stride_sources": {
+      "4608": "derived from the module's own fused width (H*(1+gate)*D + 2*kv*D); not observed in a live run",
+      "4096": "earlier reported framework sample (gate disabled, H=8)",
+      "2560": "constructed padded buffer"
+    },
+    "honesty": "no model config or trace was loaded, so the concrete Q/K stride is derived, not observed"
+  },
+  "sdk": {
+    "topscc": "TOPSCC Version: v1.9.10, Enflame compiler version 5.2.7",
+    "kmd": "1.10.6",
+    "tool_attribution": {
+      "ttir/llir/fatbin": "Triton gcu300 in-process backend (_triton_gcu300.cpython-312-x86_64-linux-gnu.so) during tools/tt_compile_real.py; no external topscc compile was invoked",
+      "gcu300.o": "/opt/tops/llvm11/bin/clang-offload-bundler --unbundle --type=o --targets=tops-dtu-enflame-tops--gcu300",
+      "disassembly": "/opt/tops/llvm11/bin/llvm-objdump -d -mcpu=gcu300 (arch_major_version 3)",
+      "topscc_role": "only `topscc --version` was executed; a version string is not a compilation"
+    },
+    "target_check": "SDK device_ids.h carries 0x1ea0 and DTU_DEVICE_ID_CAPE_SCORPIO_S60 0x2a22, matching the observed PCI id; emitted objects report arch_major_version 3"
+  },
+  "operator": {
+    "name": "FlagGems gcu300 rms_norm_forward row addressing for non-contiguous Q/K-norm views",
+    "defect": "the reviewed candidate's rows_per_outer==1 branch used pid*x_stride_r even when rows live in separate outer blocks",
+    "defect_is_compiler_visible": true,
+    "fix": "row_start = (pid//rows_per_outer)*x_stride_outer + (pid%rows_per_outer)*x_stride_r when rows_per_outer>1; pid*x_stride_outer when rows_per_outer==1 and x_stride_outer!=0; else pid*x_stride_r",
+    "copy_bytes": {
+      "q_512x16x128_f32_MiB": 4.0,
+      "k_512x2x128_f32_MiB": 0.5,
+      "total_MiB": 4.5,
+      "correction": "the earlier 4 MiB figure came from mislabelling M=8192 as a shape dimension; a real (8192,16,128) float32 Q would be 64 MiB"
+    },
+    "copy_is_measured": false
+  },
+  "reproduction": {
+    "project": "/workspace/projects/s60-op-night",
+    "baseline_src_sha256": "6fae24d0a7cebb23ed8f287a3c40e942aadbdc74afaac9bc24cb68ab75da15a3",
+    "candidate_src_sha256": "b6496776bb0b02585e0f2398e072557ca241816d29c9b442589b6fc844c00fe1",
+    "compile_cmd": "RMS_SRC=src/rms_norm_candidate.py PYTHONPATH=/opt/flagtree COMPILE_ARCH=gcu300 python3.12 src/tt_compile_real.py",
+    "compile_rc": 0,
+    "specialisations": {
+      "baseline": {
+        "constexprs": {
+          "y_stride_r": 128,
+          "y_stride_c": 1,
+          "x_stride_r": 128,
+          "x_stride_c": 1,
+          "N": 128,
+          "BLOCK_SIZE": 128,
+          "x_stride_outer": 0,
+          "rows_per_outer": 1
+        },
+        "ttir_len": 4786,
+        "llir_len": 38739,
+        "fatbin_bytes": 72694
+      },
+      "split_3d": {
+        "constexprs": {
+          "y_stride_r": 128,
+          "y_stride_c": 1,
+          "x_stride_r": 128,
+          "x_stride_c": 1,
+          "N": 128,
+          "BLOCK_SIZE": 128,
+          "x_stride_outer": 4096,
+          "rows_per_outer": 16
+        },
+        "ttir_len": 5656,
+        "llir_len": 39645,
+        "fatbin_bytes": 73718
+      },
+      "single_head": {
+        "constexprs": {
+          "y_stride_r": 128,
+          "y_stride_c": 1,
+          "x_stride_r": 128,
+          "x_stride_c": 1,
+          "N": 128,
+          "BLOCK_SIZE": 128,
+          "x_stride_outer": 8199,
+          "rows_per_outer": 1
+        },
+        "ttir_len": 4985,
+        "llir_len": 39064,
+        "fatbin_bytes": 72182
+      }
+    },
+    "checks": [
+      "python3.12 tools/regression_addressing.py --impl after  (rc=0)",
+      "python3.12 tools/regression_addressing.py --impl before (rc=1: shows the old bug)",
+      "python3.12 tools/check_row_addressing.py (rc=0)",
+      "python3.12 tools/run_layout_ab.py (offline_pass=true, status=blocked)"
+    ],
+    "runtime_probe": {
+      "cmd": "topsGetDeviceCount probe",
+      "rc": 134,
+      "cause": "/dev/gcuctl (238,0) not mapped; CapEff=0 so it cannot be created in-container"
+    },
+    "patch_verification": {
+      "applies_cleanly": true,
+      "applied_sha256_equals_candidate": true,
+      "files": 9,
+      "lines": 996
+    }
+  },
+  "instruction_evidence": {
+    "baseline_ir": "%row_start = arith.muli %pid, %c128_i32  (N=128 specialisation)",
+    "candidate_single_head_ir": "%row_start = arith.muli %pid, %c8199_i32  (rows_per_outer=1, x_stride_outer=8199)",
+    "before_fix_single_head_ir": "%row_start = arith.muli %pid, %c128_i32  (same source request, old branch: row 1 would read at 128)",
+    "candidate_split_3d_ir": "%row_start = arith.divsi %pid, %c16_i32 ; %row_start_0 = arith.muli %row_start, %c4096_i32 ; %row_start_1 = arith.remsi %pid, %c16_i32 ; %row_start_2 = arith.muli %row_start_1, %c128_i32 ; %row_start_3 = arith.addi",
+    "static_counts": {
+      "baseline/baseline": {
+        "symbol_bytes": 37728,
+        "n_instr": 6927,
+        "global_ld_w": 44,
+        "global_st_w": 346
+      },
+      "before_fix/baseline": {
+        "symbol_bytes": 37728,
+        "n_instr": 6927,
+        "global_ld_w": 44,
+        "global_st_w": 346
+      },
+      "before_fix/single_head": {
+        "symbol_bytes": 37728,
+        "n_instr": 6927,
+        "global_ld_w": 44,
+        "global_st_w": 346
+      },
+      "before_fix/split_3d": {
+        "symbol_bytes": 38864,
+        "n_instr": 7126,
+        "global_ld_w": 44,
+        "global_st_w": 347
+      },
+      "candidate/baseline": {
+        "symbol_bytes": 37728,
+        "n_instr": 6927,
+        "global_ld_w": 44,
+        "global_st_w": 346
+      },
+      "candidate/single_head": {
+        "symbol_bytes": 37072,
+        "n_instr": 6785,
+        "global_ld_w": 44,
+        "global_st_w": 346
+      },
+      "candidate/split_3d": {
+        "symbol_bytes": 38864,
+        "n_instr": 7126,
+        "global_ld_w": 44,
+        "global_st_w": 347
+      }
+    },
+    "counts_note": "instruction counts and symbol byte sizes are separate properties of one compiled sample (M=8192, N=128, float32); candidate/single_head is smaller than the baseline kernel (6785 vs 6927 instructions, 37072 vs 37728 B) because it drops the segmented div/mod, while candidate/split_3d is larger (7126, 38864 B). None of these are runtime costs.",
+    "provenance": "each variant was compiled and disassembled in its own pass; raw/<variant>.<spec>.{ttir,llir,fatbin,o,s} are kept in the job directory"
+  },
+  "correctness": {
+    "same_input_row_distinguishable_checks": {
+      "impl": "after",
+      "cases": {
+        "framework_4608": {
+          "case": "framework_4608",
+          "shape": [
+            8,
+            16,
+            128
+          ],
+          "stride": [
+            4608,
+            128,
+            1
+          ],
+          "N": 128,
+          "rows": 128,
+          "skips_copy": true,
+          "sr": 128,
+          "so": 4608,
+          "rpo": 16,
+          "row_offsets_first4": [
+            0,
+            128,
+            256,
+            384
+          ],
+          "row1_offset": 128,
+          "row1_correct": true,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "ok": true,
+          "expected_skips_copy": true,
+          "branch_ok": true
+        },
+        "framework_4096": {
+          "case": "framework_4096",
+          "shape": [
+            8,
+            8,
+            128
+          ],
+          "stride": [
+            4096,
+            128,
+            1
+          ],
+          "N": 128,
+          "rows": 64,
+          "skips_copy": true,
+          "sr": 128,
+          "so": 4096,
+          "rpo": 8,
+          "row_offsets_first4": [
+            0,
+            128,
+            256,
+            384
+          ],
+          "row1_offset": 128,
+          "row1_correct": true,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "ok": true,
+          "expected_skips_copy": true,
+          "branch_ok": true
+        },
+        "constructed_2560": {
+          "case": "constructed_2560",
+          "shape": [
+            8,
+            16,
+            128
+          ],
+          "stride": [
+            2560,
+            128,
+            1
+          ],
+          "N": 128,
+          "rows": 128,
+          "skips_copy": true,
+          "sr": 128,
+          "so": 2560,
+          "rpo": 16,
+          "row_offsets_first4": [
+            0,
+            128,
+            256,
+            384
+          ],
+          "row1_offset": 128,
+          "row1_correct": true,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "ok": true,
+          "expected_skips_copy": true,
+          "branch_ok": true
+        },
+        "single_head_8199": {
+          "case": "single_head_8199",
+          "shape": [
+            8,
+            1,
+            128
+          ],
+          "stride": [
+            8199,
+            128,
+            1
+          ],
+          "N": 128,
+          "rows": 8,
+          "skips_copy": true,
+          "sr": 128,
+          "so": 8199,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            8199,
+            16398,
+            24597
+          ],
+          "row1_offset": 8199,
+          "row1_correct": true,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "ok": true,
+          "expected_skips_copy": true,
+          "branch_ok": true
+        },
+        "4d_nonmergeable": {
+          "case": "4d_nonmergeable",
+          "shape": [
+            2,
+            8,
+            4,
+            64
+          ],
+          "stride": [
+            2048,
+            256,
+            64,
+            1
+          ],
+          "N": 64,
+          "rows": 64,
+          "skips_copy": false,
+          "sr": 64,
+          "so": 0,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            64,
+            128,
+            192
+          ],
+          "row1_offset": 64,
+          "row1_correct": true,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 21.0,
+          "max_abs_vs_reference": 1.1920928955078125e-07,
+          "ok": true,
+          "expected_skips_copy": false,
+          "branch_ok": true
+        },
+        "4d_unit_last": {
+          "case": "4d_unit_last",
+          "shape": [
+            2,
+            4,
+            4,
+            64
+          ],
+          "stride": [
+            1024,
+            256,
+            64,
+            1
+          ],
+          "N": 64,
+          "rows": 32,
+          "skips_copy": false,
+          "sr": 64,
+          "so": 0,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            64,
+            128,
+            192
+          ],
+          "row1_offset": 64,
+          "row1_correct": true,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "ok": true,
+          "expected_skips_copy": false,
+          "branch_ok": true
+        }
+      },
+      "pass": true,
+      "row1_offsets": {
+        "framework_4608": 128,
+        "framework_4096": 128,
+        "constructed_2560": 128,
+        "single_head_8199": 8199,
+        "4d_nonmergeable": 64,
+        "4d_unit_last": 64
+      },
+      "tolerance": "2e-5 absolute on the reference; row identity must be exact"
+    },
+    "old_implementation_same_checks": {
+      "impl": "before",
+      "cases": {
+        "framework_4608": {
+          "case": "framework_4608",
+          "shape": [
+            8,
+            16,
+            128
+          ],
+          "stride": [
+            4608,
+            128,
+            1
+          ],
+          "N": 128,
+          "rows": 128,
+          "skips_copy": true,
+          "sr": 128,
+          "so": 4608,
+          "rpo": 16,
+          "row_offsets_first4": [
+            0,
+            128,
+            256,
+            384
+          ],
+          "row1_offset": 128,
+          "row1_correct": true,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "ok": true,
+          "expected_skips_copy": true,
+          "branch_ok": true
+        },
+        "framework_4096": {
+          "case": "framework_4096",
+          "shape": [
+            8,
+            8,
+            128
+          ],
+          "stride": [
+            4096,
+            128,
+            1
+          ],
+          "N": 128,
+          "rows": 64,
+          "skips_copy": true,
+          "sr": 128,
+          "so": 4096,
+          "rpo": 8,
+          "row_offsets_first4": [
+            0,
+            128,
+            256,
+            384
+          ],
+          "row1_offset": 128,
+          "row1_correct": true,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "ok": true,
+          "expected_skips_copy": true,
+          "branch_ok": true
+        },
+        "constructed_2560": {
+          "case": "constructed_2560",
+          "shape": [
+            8,
+            16,
+            128
+          ],
+          "stride": [
+            2560,
+            128,
+            1
+          ],
+          "N": 128,
+          "rows": 128,
+          "skips_copy": true,
+          "sr": 128,
+          "so": 2560,
+          "rpo": 16,
+          "row_offsets_first4": [
+            0,
+            128,
+            256,
+            384
+          ],
+          "row1_offset": 128,
+          "row1_correct": true,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "ok": true,
+          "expected_skips_copy": true,
+          "branch_ok": true
+        },
+        "single_head_8199": {
+          "case": "single_head_8199",
+          "shape": [
+            8,
+            1,
+            128
+          ],
+          "stride": [
+            8199,
+            128,
+            1
+          ],
+          "N": 128,
+          "rows": 8,
+          "skips_copy": true,
+          "sr": 128,
+          "so": 8199,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            128,
+            256,
+            384
+          ],
+          "row1_offset": 128,
+          "row1_correct": false,
+          "all_rows_match_tensor": false,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "ok": false,
+          "expected_skips_copy": true,
+          "branch_ok": true
+        },
+        "4d_nonmergeable": {
+          "case": "4d_nonmergeable",
+          "shape": [
+            2,
+            8,
+            4,
+            64
+          ],
+          "stride": [
+            2048,
+            256,
+            64,
+            1
+          ],
+          "N": 64,
+          "rows": 64,
+          "skips_copy": false,
+          "sr": 64,
+          "so": 0,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            64,
+            128,
+            192
+          ],
+          "row1_offset": 64,
+          "row1_correct": true,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 21.0,
+          "max_abs_vs_reference": 1.1920928955078125e-07,
+          "ok": true,
+          "expected_skips_copy": false,
+          "branch_ok": true
+        },
+        "4d_unit_last": {
+          "case": "4d_unit_last",
+          "shape": [
+            2,
+            4,
+            4,
+            64
+          ],
+          "stride": [
+            1024,
+            256,
+            64,
+            1
+          ],
+          "N": 64,
+          "rows": 32,
+          "skips_copy": false,
+          "sr": 64,
+          "so": 0,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            64,
+            128,
+            192
+          ],
+          "row1_offset": 64,
+          "row1_correct": true,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "ok": true,
+          "expected_skips_copy": false,
+          "branch_ok": true
+        }
+      },
+      "pass": false,
+      "row1_offsets": {
+        "framework_4608": 128,
+        "framework_4096": 128,
+        "constructed_2560": 128,
+        "single_head_8199": 128,
+        "4d_nonmergeable": 64,
+        "4d_unit_last": 64
+      },
+      "tolerance": "2e-5 absolute on the reference; row identity must be exact"
+    },
+    "pass": true,
+    "before_impl_pass": false,
+    "regression_proof": {
+      "single_head_8199": {
+        "before_row1_offset": 128,
+        "after_row1_offset": 8199,
+        "expected": 8199,
+        "before_ok": false,
+        "after_ok": true
+      }
+    },
+    "coverage": {
+      "framework_4608": "derived from attn_output_gate=True fused width",
+      "framework_4096": "earlier framework sample",
+      "constructed_2560": "padded qkv buffer",
+      "single_head_8199": "rows_per_outer=1 regression",
+      "4d_nonmergeable": "(2,4,8,64)->transpose(1,2)->contiguous, stride (2048,256,64,1): leading dims cannot merge, copy is real",
+      "4d_unit_last": "(2,4,4,64) unit-last-stride fallback"
+    },
+    "tolerance": "reference agreement 2e-5 absolute; row identity exact (0.0)",
+    "device_result_verified": false,
+    "scope": "CPU pointer/addressing checks only; no GCU kernel executed"
+  },
+  "pairs": [],
+  "limitations": [
+    "Device blocked: /dev/gcuctl unmapped and CapEff=0, so topsGetDeviceCount aborts rc=134 and nothing can be submitted; tools/run_layout_ab.py records status=blocked and returns before touching torch_gcu.",
+    "pairs is empty: no GCU kernel ran, no TOPS profiler counter, no device trace, no end-to-end vLLM prefill/decode measurement, no token or logit comparison. No copy elimination or speedup is claimed.",
+    "Q/K strides 4608 and 4096 are derived from the module's own fused-projection width and an earlier sample; no model config or live trace was loaded in this run.",
+    "Occupancy differed between two samples in this run (1 vs 0 total processes); only running_count=0 was stable.",
+    "Static instruction counts and symbol bytes are compile artifacts of one sample shape, not runtime cost.",
+    "The 4.5 MiB figure is the payload of a 512-token float32 Q/K materialisation, not a measured copy."
+  ],
+  "next_direction": "Two things are unmeasured and separable: (1) map /dev/gcuctl (238,0), re-check identity/occupancy/running_count, then run tools/run_layout_ab.py in its device branch unchanged and use a TOPS profiler copy counter to confirm the 4.0 MiB Q and 0.5 MiB K materialisations disappear; (2) load the actual Qwen3-Next config (or a saved trace) to replace the derived stride 4608 with an observed one, then measure prefill and decode latency with warmup, synchronisation and interleaved pairs plus a token/logit comparison against the unpatched path. Keep pairs empty until both exist."
+}

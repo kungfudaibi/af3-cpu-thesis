@@ -1,0 +1,162 @@
+{
+  "hardware": {
+    "sdk_reported_product_name": "ZIXIAO C200",
+    "pci_vendor_device": "0x1ea0/0x2a22",
+    "pci_slot": "0000:83:00.0",
+    "hbm_bytes": 45063602176,
+    "dev_id_bytes": [
+      84,
+      83,
+      57,
+      66,
+      51,
+      55,
+      49,
+      50,
+      48,
+      50,
+      48,
+      52,
+      0,
+      0,
+      0,
+      0
+    ],
+    "container_device_nodes": [
+      "/dev/gcu0"
+    ],
+    "gcuctl_node_present": false,
+    "kmd_version": "1.10.6",
+    "occupancy": {
+      "source": "/sys/bus/pci/drivers/enflame/gcu_processes",
+      "raw": "Total GCU processes count 0  running_count = 0, waiting_count = 0  dev_request_mask = 0x0, dev_running_mask = 0x0"
+    },
+    "sysfs_state_all_8_dtu": "healthy/idle",
+    "note": "sysfs exposes gcu0..gcu7 of the host card; only /dev/gcu0 is mapped into this container (1 card)"
+  },
+  "framework": {
+    "path": "vLLM 0.24.0+flagos -> vllm_fl.ops.layernorm.RMSNormFL.forward_oot -> vllm_fl dispatch op 'rms_norm' -> flag_gems runtime backend _enflame/gcu300/ops/rms_norm.py::rms_norm_forward",
+    "vllm": "0.24.0+flagos",
+    "vllm_plugin_fl": "0.3.0",
+    "torch": "2.10.0+cpu",
+    "torch_gcu": "2.10.0+3.7.20260408",
+    "flag_gems": "5.4.0",
+    "triton": "3.6.0",
+    "source_file_sha256": "6fae24d0a7cebb23ed8f287a3c40e942aadbdc74afaac9bc24cb68ab75da15a3"
+  },
+  "sdk": {
+    "topscc": "TOPSCC Version: v1.9.10, Enflame compiler version 5.2.7",
+    "topscc_sha256": "594383913a8fa29f4b84ca2a6e129ab080891c2ab6a6737606bb5c29c863ab5b",
+    "device_compiler_target": "dtu-enflame-tops, -mcpu=gcu300 (arch_major_version 3, wavefront_size 32 in emitted .dtu_kernel_code_t)",
+    "efsmi": "1.9.10"
+  },
+  "operator": {
+    "name": "FlagGems GCU300 rms_norm_forward layout conversion",
+    "finding": "rms_norm_forward calls x = x.contiguous() unconditionally before launching rms_norm_kernel, although the kernel already takes x_stride_r/x_stride_c as tl.constexpr and only reads rows via in_ptr + pid*x_stride_r. For a row-strided 2-D activation the copy is redundant.",
+    "shape": [
+      8,
+      2048
+    ],
+    "dtype": "float32 (torch.float32)",
+    "padded_row_stride": 2112,
+    "baseline_strides_passed_to_kernel": [
+      2048,
+      1
+    ],
+    "candidate_strides_passed_to_kernel": [
+      2112,
+      1
+    ]
+  },
+  "reproduction": {
+    "project": "/workspace/projects/s60-op-night",
+    "baseline_src": "src/rms_norm_baseline.py (byte-identical to the installed file, sha256 6fae24d0...)",
+    "candidate_src": "src/rms_norm_candidate.py",
+    "compile_cmd": "/opt/tops/bin/topscc -O3 -c src/layout.tops -o build/layout.o",
+    "unbundle_cmd": "/opt/tops/llvm11/bin/llvm-objcopy build/layout.o build/layout.bundle --only-section=.tops_fatbin -O binary && /opt/tops/llvm11/bin/clang-offload-bundler --unbundle --type=o --targets=tops-dtu-enflame-tops--gcu300 --inputs build/layout.bundle --outputs build/layout.kernel",
+    "disasm_cmd": "/opt/tops/llvm11/bin/llvm-objdump -d -mcpu=gcu300 build/layout.kernel > asm/layout.gcu300.s",
+    "correctness_cmd": "PYTHONPATH= /workspace/.uv-python/cpython-3.12-linux-x86_64-gnu/bin/python3.12 -c \"import sys;sys.path.append('/flagos/lib/python3.12/site-packages');exec(open('src/check_stride_logic.py').read())\"",
+    "compiled_src_sha256": "832cc9cf14edfef51386d800cbc7ce636e2155367e9a5ebfb92357587f53359f",
+    "probe_rc": 134,
+    "probe_stderr_head": [
+      "EE: [2026-11-19 10:33:40.373] [tid:593] ase/device_enumerator.c:66:efDeviceEnumeratorCreate open gcuctl failed, err info:No such file or directory.",
+      "EE: [2026-11-19 10:33:40.373] [tid:593] topsrt/src/efdrv_api.cpp:64:probeGCUs create device enumerator failed."
+    ]
+  },
+  "instruction_evidence": {
+    "tool": "llvm-objdump -d -mcpu=gcu300 on the unbundled .tops_fatbin (gcu300 ELF64-dtu)",
+    "layout_copy_baseline": {
+      "instructions": 54,
+      "global_mem_ops": 3,
+      "widths": [
+        "ld.w",
+        "st.w"
+      ],
+      "excerpt": [
+        "2eca: 31 42 40 00  l.ld.w r8, [r8]",
+        "2f6a: 71 29 40 00  l.ld.w r5, [r5]",
+        "2f7a: 31 20 c5 00  l.st.w r5, [r4]"
+      ]
+    },
+    "layout_copy_v4_control": {
+      "instructions": 77,
+      "global_mem_ops": 9,
+      "widths": [
+        "ld.w",
+        "st.w"
+      ],
+      "finding": "the gcu300 backend does NOT widen float4 element accesses; emitted widths stay l.ld.w/l.st.w, so a float4 rewrite of the copy does not reduce memory-op width"
+    },
+    "rms_row_strided_candidate": {
+      "instructions": 751,
+      "global_mem_ops": 36,
+      "widths": [
+        "ld.w",
+        "st.w"
+      ],
+      "excerpt": [
+        "31aa: b1 d6 40 00  l.ld.w r26, [r26]",
+        "32ca: 71 ce 40 00  l.ld.w r25, [r25]"
+      ],
+      "note": "strided direct read compiles; the multiply-add by x_stride is folded into address arithmetic (single l.ld.w per element, no vector width)"
+    },
+    "claim": "baseline eliminates one whole device kernel + its global traffic by removing the contiguous copy; NO speedup is claimed because no device timing was possible"
+  },
+  "correctness": {
+    "check": "CPU emulation of the kernel pointer arithmetic (same element addresses) for baseline (contiguous copy, strides N,1) vs candidate (view, strides stride(0),1), both against a torch RMSNorm reference, identical inputs, float32, shape [8,2048], seed 0",
+    "result": {
+      "shape": [
+        8,
+        2048
+      ],
+      "padded_row_stride": 2112,
+      "dtype": "torch.float32",
+      "baseline_strides": [
+        2048,
+        1
+      ],
+      "baseline_materialises_copy": true,
+      "candidate_strides": [
+        2112,
+        1
+      ],
+      "y_base_vs_ref_max_abs": 0.0,
+      "y_cand_vs_ref_max_abs": 0.0,
+      "y_cand_vs_base_max_abs": 0.0,
+      "inv_rms_max_abs": 0.0,
+      "bitwise_identical_candidate_vs_baseline": true,
+      "pass": true
+    },
+    "pass": true,
+    "scope_limit": "Triton kernel itself was NOT executed: GCU runtime cannot initialise in this container (no /dev/gcuctl)."
+  },
+  "pairs": [],
+  "limitations": [
+    "Device work is blocked: only /dev/gcu0 (241:0) is mapped; the control node /dev/gcuctl (238:0) is absent, uid 1000 has no CAP_MKNOD (CapEff=0), so it cannot be created.",
+    "Runtime probes confirm the blocker: efsmi -L -> 'Error, driver not loaded'; a C probe calling topsGetDeviceCount aborts (rc=134) after 'open gcuctl failed, err info:No such file or directory'.",
+    "Therefore no Triton/torch_gcu kernel was executed end-to-end, no profiler counters were collected, and pairs is empty. No operator speedup and no end-to-end inference gain is claimed.",
+    "The installed vLLM/FlagGems RMSNorm path could not be run for the same reason; the patch is validated only at the pointer-arithmetic and offline-codegen level.",
+    "The offline .tops kernels are hand-written analogues of the two code shapes, not the Triton-generated kernel; they establish emitted instruction shape, not Triton codegen identity."
+  ],
+  "next_direction": "Get /dev/gcuctl (238:0) mapped into the container (or run with the device plugin intact), then run tools/run_layout_ab.py on /dev/gcu0 with warmup + interleaved paired timing of the installed rms_norm_forward vs the patched one, and verify logits on a small local model before any model-level claim."
+}

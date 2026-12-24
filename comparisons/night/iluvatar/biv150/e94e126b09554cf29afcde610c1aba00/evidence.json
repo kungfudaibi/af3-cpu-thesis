@@ -1,0 +1,123 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset; one node",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001; cudaGetDeviceCount=1001; /dev/iluvatar0 O_RDWR=EACCES"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05,
+    "call_path": [
+      "ixformer.inference.overlap.* -> F.rms_norm",
+      "ixformer.inference.functions.rms_norm -> torch.ops._ixformer_C.rms_norm(input,weight,output,fused_bias,eps)",
+      "libixformer_kernels.so :: rms_norm_3d<__half> (host wrapper, 0xc40e510)",
+      "-> __device_stub__rms_norm_3d_kernel<__half, 2u, 2u, false>  [hidden=4096]"
+    ],
+    "signature_source": "ixformer/csrc/include/ixformer/kernels/kernels.h:2719 rms_norm_3d(input,weight,fused_bias,out,batch,num_heads,hidden,batch_stride,head_stride,eps,stream)"
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "compiler": "clang 22.1.0git -x ivcore",
+    "nvcc": "stub printing CUDA 10.2 banner",
+    "dump": "ixobjdump --sass (ivcore11)"
+  },
+  "operator": {
+    "name": "RMSNorm (normalization, pre-attention/pre-MLP)",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16 in/out, float32 accumulate",
+    "eps": 1e-05,
+    "eps_source": "ixformer rms_norm default",
+    "threads_per_block": 128,
+    "vendor_target": "rms_norm_3d_kernel<__half,2u,2u,false>"
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "dispatch_cmd": "python3 tools/gen_dispatch_probe.py > /tmp/p.cc && g++ -shared -fPIC -o tools/dispatch_probe.so /tmp/p.cc && python3 tools/dispatch_trace.py 4 1 4096 4096",
+    "compile_cmd": "/usr/local/corex/bin/clang -x ivcore -O3 -c -o build/rmsnorm_{h2,v4}.o kernels/rmsnorm_{h2,v4}.cu",
+    "disasm_cmd": "/usr/local/corex/bin/ixobjdump --sass build/rmsnorm_{h2,v4}.o",
+    "cpu_check": "python3 tools/runner.py --cpu",
+    "device_cmd": "python3 tools/runner.py --rows 256 --iters 20 --warmup 5  (exits 3 here)",
+    "device_execution": "BLOCKED"
+  },
+  "instruction_evidence": {
+    "dispatch_verified": {
+      "method": "stub interposer over 2637 rms_norm* device stubs, one isolated process per case",
+      "signature": "rms_norm_3d(input,weight,fused_bias,out,batch,num_heads,hidden,batch_stride,head_stride,eps,stream) from kernels.h:2719",
+      "results": {
+        "128": "no intercepted stub fired for any tested tuple",
+        "256": "rms_norm_3d_kernel<__half, 1u, 2u, false>",
+        "1024": "rms_norm_3d_kernel<__half, 1u, 2u, false>",
+        "2048": "rms_norm_3d_kernel<__half, 1u, 2u, false>",
+        "4096": "rms_norm_3d_kernel<__half, 2u, 2u, false>",
+        "8192": "rms_norm_3d_kernel<__half, 4u, 2u, false>"
+      },
+      "reproduced_in": "separate processes, one DISPATCH_STUB line each"
+    },
+    "vendor_kernel_sass": {
+      "instructions": 312,
+      "ml_lsa_load_dword": 4,
+      "ml_lsa_store_dword": 2,
+      "shuffle_rtn": 11,
+      "sl_barrier": 1,
+      "ml_rsq_f32": 2,
+      "excerpt": "ml_lsa_load_dword v1, s[4:7], unsigned v4, noreg, #0, cg|mie"
+    },
+    "baseline": {
+      "file": "kernels/rmsnorm_h2.cu",
+      "instructions": 943,
+      "ml_lsa_load_dword": 96,
+      "ml_lsa_load_dwordx4": 0,
+      "ml_lsa_store_dword": 32,
+      "shuffle_rtn": 5,
+      "sl_barrier": 2,
+      "fma_f32": 70
+    },
+    "candidate": {
+      "file": "kernels/rmsnorm_v4.cu",
+      "instructions": 971,
+      "ml_lsa_load_dword": 32,
+      "ml_lsa_load_dwordx4": 8,
+      "ml_lsa_store_dword": 32,
+      "shuffle_rtn": 5,
+      "sl_barrier": 2,
+      "fma_f32": 70
+    },
+    "isolation": "store instruction count and width identical (32x ml_lsa_store_dword); block size, reduction, fp32 accumulate identical; only load width changed",
+    "caveat": "static instruction counts are codegen facts, not a speedup",
+    "dispatch_matrix": {
+      "file": "out/dispatch_matrix.txt",
+      "samples": 20,
+      "rows_heads_invariant": true,
+      "rule": "empirical: W=2,B=false; K=1 for hidden in {256,1024}, 2 for 4096, 4 for 8192",
+      "excerpt": "hidden=128   rows=1   heads=1  -> (no stub fired)\nhidden=128   rows=4   heads=1  -> (no stub fired)\nhidden=128   rows=4   heads=2  -> (no stub fired)\nhidden=128   rows=32  heads=1  -> (no stub fired)"
+    }
+  },
+  "correctness": {
+    "device": "NOT RUN (blocked)",
+    "cpu_contract_rc": 0,
+    "cpu_note": "validates fp32-accumulate + single fp16 cast contract only; fp16 rounding budget ~3.9e-3 abs, tolerance rtol=atol=5e-3",
+    "runner_device_check": "both kernels compared against numpy reference on identical input when a card is available; not executed here"
+  },
+  "pairs": [],
+  "limitations": [
+    "Device compute unavailable: cuInit(0)=1001, cudaGetDeviceCount=1001, /dev/itrctl ENOENT, /dev/iluvatar0 O_RDWR EACCES.",
+    "pairs is empty by contract; no latency, throughput, token or logit data was produced.",
+    "hidden=4096 result is for rows=4,heads=1,contiguous stride; other row/head counts were not exhaustively traced.",
+    "Vectorisation benefit is undemonstrated; the candidate even has more static instructions than the baseline.",
+    "itrctl ENOENT vs rc=1001 causality is unverified (observation only).",
+    "Occupancy was checked only over visible container processes.",
+    "hidden=128 fired no intercepted rms_norm stub for the tested tuples; that specialised path stays unidentified. Non-power-of-two hidden was not swept.",
+    "The K rule is empirical over 20 samples, not a vendor-documented formula."
+  ],
+  "next_direction": "On a confirmed idle assigned card: run tools/runner.py --rows 256 (warmup 5, explicit sync, interleaved) to fill pairs, re-run dispatch_trace to confirm the same stub at runtime, then check token/logit parity in a real vLLM/ixformer serving path before any speedup claim. Distinct offline alternative if the card stays blocked: sweep rows/heads to map the rms_norm_3d_128_kernel trigger condition."
+}

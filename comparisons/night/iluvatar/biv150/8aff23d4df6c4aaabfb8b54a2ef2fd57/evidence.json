@@ -1,0 +1,119 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "clang -x ivcore",
+    "disassembler": "ixobjdump --sass"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16/float16, fp32 accumulate",
+    "eps": 1e-05
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {
+    "disassembly": {
+      "tool": "/usr/local/corex/bin/ixobjdump --sass",
+      "compiler": "/usr/local/corex/bin/clang -x ivcore -O3 -DTHREADS=256",
+      "source_sha256": {
+        "h2": "d5030a9317bddaf183fe705b0b4b267caea5b32c1eb63d27a59387423f9ba52f"
+      },
+      "note": "full per-instruction tables in out/tiles_{h2,v4,u4}.txt, reproduced by tools/tile_table.py"
+    },
+    "per_instruction_table": {
+      "columns": [
+        "tile",
+        "line",
+        "direction",
+        "opcode",
+        "width_B",
+        "base",
+        "parameter",
+        "phase"
+      ],
+      "direction_source": "the opcode itself (ml_lsa_load_* = read, ml_lsa_store_* = write); the earlier 'store' column was a phase label and is now named phase",
+      "parameter_source": "kernarg block s[12:19] = x,w,y,eps; descriptor bindings tracked per line because s[0:3] is rebound from input to output"
+    },
+    "totals_from_tables": {
+      "h2_t256": {
+        "read_x_first": 32,
+        "read_x_reread": 28,
+        "read_w": 32,
+        "write_y": 32,
+        "total_read_B": 92,
+        "resolution": "exact"
+      },
+      "v4_t256": {
+        "read_x_first": 32,
+        "read_w": 32,
+        "read_a64_vectorform": 32,
+        "write_y": 32,
+        "total_read_B": 96,
+        "resolution": "x/w exact; the 8 a64 loads are marked vector-form and attributed to x by source + elimination"
+      },
+      "u4_t256": {
+        "read_x_first": 32,
+        "read_w": 32,
+        "write_y": 32,
+        "total_read_B": 64,
+        "resolution": "exact"
+      }
+    },
+    "v4_a64_resolution": {
+      "count": 8,
+      "width_B_each": 4,
+      "total_B": 32,
+      "direction": "read (ml_lsa_load_a64_dword, dest v1, address v[2:3] or v[4:5])",
+      "tiles": "one per tile, 0..7",
+      "argument": [
+        "kernels/rmsnorm_v4.cu store pass reads exactly x2[i] and w2[i] per tile",
+        "each tile's other global load is a scalar descriptor resolving exactly to parameter w",
+        "so the a64 load is x2[i]"
+      ],
+      "status": "inference from source plus elimination, not a traced base",
+      "tool_gap": "tools/a64_base.py cannot follow ml_addc_i32 v1, 0, v3 (first source is an immediate) back to a kernarg slot"
+    },
+    "h2_92B": {
+      "first_pass": 32,
+      "weight": 32,
+      "reread": 28,
+      "total": 92,
+      "reread_is_7_of_8_tiles": "tile 3 at offset 0xc00 issues no row load; its store operands slice back to its own first-pass load at L19"
+    },
+    "not_claimed": [
+      "measured DRAM traffic",
+      "latency",
+      "speedup",
+      "occupancy effect"
+    ]
+  },
+  "correctness": {},
+  "pairs": [],
+  "limitations": [
+    "Device unavailable (cuInit=1001).",
+    "pairs empty; no timing data."
+  ],
+  "next_direction": "Resolve the a64 base address arithmetic per tile, then verify and report."
+}

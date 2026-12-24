@@ -1,0 +1,10 @@
+{
+  "arch": "aarch64",
+  "working_limit_gib": 22,
+  "cgroup_gib": 25,
+  "changes": "V2 compares softmax in slabs, all elements checked. Retest resource failures using new ids. SiLU now reads strided gate views with no dense packing. Measure activation times gate multiply on 583^2 x 256 and 583 x 768. Prior contiguous-only benefits did not transfer.",
+  "prior_silu_wall_change_pct": [
+    13.5158,
+    0.47265
+  ]
+}

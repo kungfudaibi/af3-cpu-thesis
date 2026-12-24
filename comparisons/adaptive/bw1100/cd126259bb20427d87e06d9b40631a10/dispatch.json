@@ -1,0 +1,7 @@
+{
+  "created": "2026-11-20T01:21:23.230637+00:00",
+  "action": "integrate",
+  "stage": "validated",
+  "reason": "有效配对 24 组，逐对耗时降幅中位数 7.6%，胜率 100%",
+  "assignment": "把已独立重放的候选 1036c6a63f8cc08396b7ef96467e7a8bbfa97751acbb1f242ee4f0cfe4512485 接入实际框架路径。在同一固定负载回放，对齐数值或 token/logits，再复测真实调用的配对耗时。"
+}

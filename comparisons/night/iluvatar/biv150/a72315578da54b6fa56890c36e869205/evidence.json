@@ -1,0 +1,121 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset; single node",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001; cudaGetDeviceCount=1001"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "clang -x ivcore",
+    "disassembler": "ixobjdump --sass (ivcore11)"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16 in/out, float32 accumulate",
+    "eps": 1e-05
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {
+    "superseded": "earlier static counts (992/988 at 256 threads, 1094/1090 at 1024) came from the out-of-bounds PAIRS=32 build and are withdrawn",
+    "baseline": {
+      "file": "kernels/rmsnorm_h2.cu",
+      "t1024": {
+        "instructions": 274,
+        "ml_lsa_load_dword": 4,
+        "ml_lsa_store_dword": 2,
+        "meth_slb_store_b32x1": 2,
+        "shuffle": 5,
+        "barrier": 2
+      },
+      "t256": {
+        "instructions": 339,
+        "ml_lsa_load_dword": 23,
+        "ml_lsa_store_dword": 8,
+        "meth_slb_store_b32x1": 2,
+        "shuffle": 5,
+        "barrier": 2
+      }
+    },
+    "candidate": {
+      "file": "kernels/rmsnorm_v4.cu",
+      "t1024": {
+        "instructions": 274,
+        "ml_lsa_load_dword": 4,
+        "ml_lsa_load_dwordx4": 0,
+        "note": "identical to baseline: at 1024 threads a thread owns 2 halves, so no 128-bit load is possible"
+      },
+      "t256": {
+        "instructions": 346,
+        "ml_lsa_load_dword": 8,
+        "ml_lsa_load_dwordx4": 2,
+        "ml_lsa_store_dword": 8,
+        "note": "ml_lsa_load_a64_dword appears 8x: that is the read-only weight pointer load, not a row read"
+      }
+    },
+    "isolation_verified": {
+      "file": "out/isolation.json",
+      "stores_identical_at_256": true,
+      "stores_identical_at_1024": true,
+      "reduction_identical_at_256": true,
+      "reduction_identical_at_1024": true,
+      "conclusion": "within each block width the store path and the reduction are byte-identical; only the row-load width differs, and only at 256 threads"
+    },
+    "excerpts": {
+      "file": "out/sass_excerpts.txt",
+      "note": "raw ml_lsa_load_dword / dwordx4 / store_dword lines for both widths and both kernels"
+    },
+    "kernel_identity": {
+      "file": "out/kernel_identity.txt",
+      "launch_arg0": "%rdi <- GOT c4c7b30 at 0xc40e852",
+      "got_relocation": "R_X86_64_GLOB_DAT -> __device_stub__rms_norm_3d_128_kernel<__half,8u,false> (the 128-specialised stub) and the template stubs share this slot family; the interposer resolves the runtime choice",
+      "framework_kernel_rows_le_127": "rms_norm_3d_kernel<__half,2u,2u,false> - 312 instr, 4x ml_lsa_load_dword, 2x ml_lsa_store_dword",
+      "framework_kernel_rows_ge_128": "rms_norm_3d_kernel<__half,8u,2u,false> - see out/vendor_k8_w2.sass",
+      "k_vs_rows": {
+        "1..127": 2,
+        "128..512": 8
+      },
+      "relationship_to_custom_pair": "same reduction shape (warp shuffle + shared) and same fp32 accumulate, but the framework kernel carries K halves per thread and its own tiling; the custom pair is a separate implementation, not a recompile of it"
+    }
+  },
+  "correctness": {
+    "block_row_tiling": {
+      "checker": "tools/index_check.py",
+      "result": "PASS",
+      "threads_checked": [
+        128,
+        256,
+        1024
+      ],
+      "detail": "each block touches exactly the 2048 half2 slots of one row, once; max index 2047 == limit"
+    },
+    "regression_found": "an earlier build hard-coded PAIRS=32 regardless of block width, so the 256- and 1024-thread builds read 4x and 16x past the end of the row. Those SASS counts are superseded.",
+    "regression_fix": "PAIRS = HIDDEN/(2*THREADS) with static_assert, plus a host-side runner gate that refuses to launch on a failing tiling check",
+    "device": "NOT RUN - cudaGetDeviceCount rc=1001 at both rows=64 (block 1024) and rows=256 (block 256)",
+    "cpu_contract_rc": 0,
+    "cpu_eps": 1e-05
+  },
+  "pairs": [],
+  "limitations": [
+    "Device compute unavailable (cuInit=1001, /dev/itrctl ENOENT).",
+    "pairs empty; no timing, throughput, token or logit data."
+  ],
+  "next_direction": "Resolve the launch kernel pointer and compare the framework kernel with the self-built baseline."
+}

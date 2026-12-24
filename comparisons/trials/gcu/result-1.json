@@ -1,0 +1,250 @@
+{
+  "scope": "operator launch microbenchmark",
+  "framework": "vLLM 0.24.0+flagos DeepSeek-V4 kernel excerpt",
+  "hardware": "ZIXIAOC200",
+  "target": "GPUTarget(backend='gcu', arch='dtu-enflame-tops--gcu300', warp_size=12)",
+  "torch": "2.10.0+cpu",
+  "torch_gcu": "2.10.0+3.7.20260408",
+  "triton": "3.6.0",
+  "operator": "fused_q_kv_rmsnorm",
+  "seed": 20261120,
+  "dtype": "bfloat16",
+  "tokens": 1,
+  "widths": [
+    3072,
+    512
+  ],
+  "input_row_stride": 3584,
+  "correctness": {
+    "rtol": 0.016,
+    "atol": 0.01,
+    "baseline": [
+      {
+        "max_abs": 0.0,
+        "passed": true
+      },
+      {
+        "max_abs": 0.0,
+        "passed": true
+      }
+    ],
+    "candidate": [
+      {
+        "max_abs": 0.0,
+        "passed": true
+      },
+      {
+        "max_abs": 0.0,
+        "passed": true
+      }
+    ],
+    "candidate_bitwise_equal_baseline": [
+      true,
+      true
+    ],
+    "passed": true
+  },
+  "pairs": [
+    {
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline_us": 147.73711562156677,
+      "candidate_us": 57.720232754945755
+    },
+    {
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate_us": 57.63070285320282,
+      "baseline_us": 147.50109612941742
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline_us": 147.6593017578125,
+      "candidate_us": 57.70687386393547
+    },
+    {
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate_us": 58.151014149188995,
+      "baseline_us": 147.5430428981781
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline_us": 147.67125248908997,
+      "candidate_us": 57.63351544737816
+    },
+    {
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate_us": 57.50250071287155,
+      "baseline_us": 147.56695926189423
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline_us": 147.6595252752304,
+      "candidate_us": 57.65554681420326
+    },
+    {
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate_us": 57.814452797174454,
+      "baseline_us": 147.47577905654907
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline_us": 147.64757454395294,
+      "candidate_us": 57.60234221816063
+    },
+    {
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate_us": 57.534608989953995,
+      "baseline_us": 147.49640226364136
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline_us": 147.7026492357254,
+      "candidate_us": 57.649921625852585
+    },
+    {
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate_us": 57.544685900211334,
+      "baseline_us": 147.51774072647095
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline_us": 147.63258397579193,
+      "candidate_us": 57.66609311103821
+    },
+    {
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate_us": 57.51773342490196,
+      "baseline_us": 147.46664464473724
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline_us": 147.58500456809998,
+      "candidate_us": 57.662345468997955
+    },
+    {
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate_us": 57.487498968839645,
+      "baseline_us": 147.50835299491882
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline_us": 147.63236045837402,
+      "candidate_us": 57.644061744213104
+    },
+    {
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate_us": 57.55827948451042,
+      "baseline_us": 147.4921852350235
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline_us": 147.6229727268219,
+      "candidate_us": 57.685546576976776
+    },
+    {
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate_us": 57.53437429666519,
+      "baseline_us": 147.48163521289825
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline_us": 147.61711657047272,
+      "candidate_us": 57.82265588641167
+    },
+    {
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate_us": 57.510703802108765,
+      "baseline_us": 147.45913445949554
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "baseline_us": 147.82992005348206,
+      "candidate_us": 57.709451764822006
+    },
+    {
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate_us": 57.49664083123207,
+      "baseline_us": 147.55874872207642
+    }
+  ],
+  "repetitions_per_batch": 64,
+  "warmup_launches_per_arm": 20,
+  "timer": "GCU events, same stream, elapsed microseconds per launch in batch, preallocated outputs",
+  "source_sha256": {
+    "baseline.py": "834a2b4bee66904ec518e3cf2b3f36861e4f3659024d8824bd6306968a847ffe",
+    "candidate.py": "4d2be84fad5b738d776e5163ae576ec8bd95a6e0ef32fd82a9f2662a0bcd6d68"
+  },
+  "baseline_median_us": 147.5759819149971,
+  "candidate_median_us": 57.63878859579563
+}

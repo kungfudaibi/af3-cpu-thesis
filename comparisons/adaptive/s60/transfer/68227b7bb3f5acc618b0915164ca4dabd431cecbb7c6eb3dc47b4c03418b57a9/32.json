@@ -1,0 +1,929 @@
+{
+  "id": "52ddea0adf064e5bb9a85776ef04109e",
+  "verified": true,
+  "evidence": {
+    "level": "integration",
+    "scope": "installed vLLM operator wrapper",
+    "hardware": "ZIXIAOC200",
+    "framework": "vLLM 0.24.0+flagos DeepSeek-V4 fused_q_kv_rmsnorm wrapper",
+    "operator": "fused_q_kv_rmsnorm",
+    "candidate_id": "4d2be84fad5b738d776e5163ae576ec8bd95a6e0ef32fd82a9f2662a0bcd6d68",
+    "tokens": 32,
+    "method": "针对 BF16 Q/KV 分支分别使用 4096/512 归约宽度",
+    "reproduction": "python -c 'import replay; print(replay.run_gcu(32, framework=True))'",
+    "correctness": {
+      "passed": true,
+      "reference": "CPU FP32 reference cast to BF16, baseline and candidate Q/KV",
+      "run_on_device": true
+    },
+    "pairs": [
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1610.758703125,
+        "candidate_us": 413.65790625
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 412.06325,
+        "baseline_us": 1610.232640625
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1612.018375,
+        "candidate_us": 413.28853125
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 412.024640625,
+        "baseline_us": 1610.961515625
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1611.130421875,
+        "candidate_us": 413.40478125
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.714203125,
+        "baseline_us": 1609.725765625
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1610.79903125,
+        "candidate_us": 413.13884375
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.858875,
+        "baseline_us": 1609.695921875
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1612.25665625,
+        "candidate_us": 413.43775
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.571546875,
+        "baseline_us": 1610.021859375
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1611.144953125,
+        "candidate_us": 413.097453125
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.673421875,
+        "baseline_us": 1609.686546875
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1611.31590625,
+        "candidate_us": 413.1149375
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 412.916515625,
+        "baseline_us": 1610.035453125
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1611.512296875,
+        "candidate_us": 413.66025
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.92653125,
+        "baseline_us": 1610.50621875
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1611.563390625,
+        "candidate_us": 413.2055625
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.91746875,
+        "baseline_us": 1611.166203125
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1615.79440625,
+        "candidate_us": 413.517765625
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 412.309640625,
+        "baseline_us": 1609.960140625
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1611.510109375,
+        "candidate_us": 413.702421875
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.8891875,
+        "baseline_us": 1612.175703125
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1619.29715625,
+        "candidate_us": 414.542890625
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.712625,
+        "baseline_us": 1610.1179375
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1615.4783125,
+        "candidate_us": 413.26946875
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.529515625,
+        "baseline_us": 1609.744671875
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1610.719796875,
+        "candidate_us": 413.536515625
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.33809375,
+        "baseline_us": 1610.061703125
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1611.209640625,
+        "candidate_us": 412.803546875
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.34996875,
+        "baseline_us": 1609.732328125
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1610.975109375,
+        "candidate_us": 412.732296875
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.342171875,
+        "baseline_us": 1609.547484375
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1611.529015625,
+        "candidate_us": 412.812765625
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.0046875,
+        "baseline_us": 1609.35265625
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1610.9866875,
+        "candidate_us": 412.944484375
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.391703125,
+        "baseline_us": 1609.752171875
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1611.82228125,
+        "candidate_us": 412.620421875
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 413.032765625,
+        "baseline_us": 1609.5196875
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1610.875125,
+        "candidate_us": 412.86090625
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.580125,
+        "baseline_us": 1610.3910625
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1615.189421875,
+        "candidate_us": 413.341984375
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.437328125,
+        "baseline_us": 1610.547
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1611.8405625,
+        "candidate_us": 417.138921875
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.48996875,
+        "baseline_us": 1609.754671875
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1611.476828125,
+        "candidate_us": 412.862609375
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.696375,
+        "baseline_us": 1610.215609375
+      },
+      {
+        "order": [
+          "baseline",
+          "candidate"
+        ],
+        "baseline_us": 1613.62475,
+        "candidate_us": 420.411515625
+      },
+      {
+        "order": [
+          "candidate",
+          "baseline"
+        ],
+        "candidate_us": 411.503421875,
+        "baseline_us": 1610.345296875
+      }
+    ],
+    "independent_repeats": [
+      {
+        "scope": "installed vLLM operator wrapper",
+        "framework": "vLLM 0.24.0+flagos DeepSeek-V4 fused_q_kv_rmsnorm wrapper",
+        "hardware": "ZIXIAOC200",
+        "operator": "fused_q_kv_rmsnorm",
+        "target": "GPUTarget(backend='gcu', arch='dtu-enflame-tops--gcu300', warp_size=12)",
+        "torch": "2.10.0+cpu",
+        "torch_gcu": "2.10.0+3.7.20260408",
+        "triton": "3.6.0",
+        "seed": 20261120,
+        "dtype": "bfloat16",
+        "widths": [
+          3072,
+          512
+        ],
+        "tokens": 32,
+        "input_row_stride": 3584,
+        "correctness": {
+          "rtol": 0.016,
+          "atol": 0.01,
+          "baseline": [
+            {
+              "max_abs": 0.0078125,
+              "passed": true
+            },
+            {
+              "max_abs": 0.0,
+              "passed": true
+            }
+          ],
+          "candidate": [
+            {
+              "max_abs": 0.0078125,
+              "passed": true
+            },
+            {
+              "max_abs": 0.0,
+              "passed": true
+            }
+          ],
+          "candidate_bitwise_equal_baseline": [
+            true,
+            true
+          ],
+          "passed": true
+        },
+        "repetitions_per_batch": 64,
+        "warmup_launches_per_arm": 20,
+        "pairs": [
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1610.758703125,
+            "candidate_us": 413.65790625
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 412.06325,
+            "baseline_us": 1610.232640625
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1612.018375,
+            "candidate_us": 413.28853125
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 412.024640625,
+            "baseline_us": 1610.961515625
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1611.130421875,
+            "candidate_us": 413.40478125
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.714203125,
+            "baseline_us": 1609.725765625
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1610.79903125,
+            "candidate_us": 413.13884375
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.858875,
+            "baseline_us": 1609.695921875
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1612.25665625,
+            "candidate_us": 413.43775
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.571546875,
+            "baseline_us": 1610.021859375
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1611.144953125,
+            "candidate_us": 413.097453125
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.673421875,
+            "baseline_us": 1609.686546875
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1611.31590625,
+            "candidate_us": 413.1149375
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 412.916515625,
+            "baseline_us": 1610.035453125
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1611.512296875,
+            "candidate_us": 413.66025
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.92653125,
+            "baseline_us": 1610.50621875
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1611.563390625,
+            "candidate_us": 413.2055625
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.91746875,
+            "baseline_us": 1611.166203125
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1615.79440625,
+            "candidate_us": 413.517765625
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 412.309640625,
+            "baseline_us": 1609.960140625
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1611.510109375,
+            "candidate_us": 413.702421875
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.8891875,
+            "baseline_us": 1612.175703125
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1619.29715625,
+            "candidate_us": 414.542890625
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.712625,
+            "baseline_us": 1610.1179375
+          }
+        ],
+        "timer": "synchronized wall time per wrapper call in batch, includes output allocation",
+        "installed_module_path": "/flagos/lib/python3.12/site-packages/vllm/models/deepseek_v4/common/ops/fused_qk_rmsnorm.py",
+        "installed_module_sha256": "8ea5fd82ab09db66872be1fbd5e830022bef97f75719a009fef5ed2a9f70fbb8",
+        "candidate_wrapper_sha256": "90776f2892be25c396c281392d1661f19c1de4cf1e6cffef2ba89c09b6c2a504",
+        "source_sha256": {
+          "baseline.py": "834a2b4bee66904ec518e3cf2b3f36861e4f3659024d8824bd6306968a847ffe",
+          "candidate.py": "4d2be84fad5b738d776e5163ae576ec8bd95a6e0ef32fd82a9f2662a0bcd6d68"
+        },
+        "baseline_median_us": 1611.04596875,
+        "candidate_median_us": 413.006984375
+      },
+      {
+        "scope": "installed vLLM operator wrapper",
+        "framework": "vLLM 0.24.0+flagos DeepSeek-V4 fused_q_kv_rmsnorm wrapper",
+        "hardware": "ZIXIAOC200",
+        "operator": "fused_q_kv_rmsnorm",
+        "target": "GPUTarget(backend='gcu', arch='dtu-enflame-tops--gcu300', warp_size=12)",
+        "torch": "2.10.0+cpu",
+        "torch_gcu": "2.10.0+3.7.20260408",
+        "triton": "3.6.0",
+        "seed": 20261120,
+        "dtype": "bfloat16",
+        "widths": [
+          3072,
+          512
+        ],
+        "tokens": 32,
+        "input_row_stride": 3584,
+        "correctness": {
+          "rtol": 0.016,
+          "atol": 0.01,
+          "baseline": [
+            {
+              "max_abs": 0.0078125,
+              "passed": true
+            },
+            {
+              "max_abs": 0.0,
+              "passed": true
+            }
+          ],
+          "candidate": [
+            {
+              "max_abs": 0.0078125,
+              "passed": true
+            },
+            {
+              "max_abs": 0.0,
+              "passed": true
+            }
+          ],
+          "candidate_bitwise_equal_baseline": [
+            true,
+            true
+          ],
+          "passed": true
+        },
+        "repetitions_per_batch": 64,
+        "warmup_launches_per_arm": 20,
+        "pairs": [
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1615.4783125,
+            "candidate_us": 413.26946875
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.529515625,
+            "baseline_us": 1609.744671875
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1610.719796875,
+            "candidate_us": 413.536515625
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.33809375,
+            "baseline_us": 1610.061703125
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1611.209640625,
+            "candidate_us": 412.803546875
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.34996875,
+            "baseline_us": 1609.732328125
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1610.975109375,
+            "candidate_us": 412.732296875
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.342171875,
+            "baseline_us": 1609.547484375
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1611.529015625,
+            "candidate_us": 412.812765625
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.0046875,
+            "baseline_us": 1609.35265625
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1610.9866875,
+            "candidate_us": 412.944484375
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.391703125,
+            "baseline_us": 1609.752171875
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1611.82228125,
+            "candidate_us": 412.620421875
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 413.032765625,
+            "baseline_us": 1609.5196875
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1610.875125,
+            "candidate_us": 412.86090625
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.580125,
+            "baseline_us": 1610.3910625
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1615.189421875,
+            "candidate_us": 413.341984375
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.437328125,
+            "baseline_us": 1610.547
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1611.8405625,
+            "candidate_us": 417.138921875
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.48996875,
+            "baseline_us": 1609.754671875
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1611.476828125,
+            "candidate_us": 412.862609375
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.696375,
+            "baseline_us": 1610.215609375
+          },
+          {
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "baseline_us": 1613.62475,
+            "candidate_us": 420.411515625
+          },
+          {
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "candidate_us": 411.503421875,
+            "baseline_us": 1610.345296875
+          }
+        ],
+        "timer": "synchronized wall time per wrapper call in batch, includes output allocation",
+        "installed_module_path": "/flagos/lib/python3.12/site-packages/vllm/models/deepseek_v4/common/ops/fused_qk_rmsnorm.py",
+        "installed_module_sha256": "8ea5fd82ab09db66872be1fbd5e830022bef97f75719a009fef5ed2a9f70fbb8",
+        "candidate_wrapper_sha256": "90776f2892be25c396c281392d1661f19c1de4cf1e6cffef2ba89c09b6c2a504",
+        "source_sha256": {
+          "baseline.py": "834a2b4bee66904ec518e3cf2b3f36861e4f3659024d8824bd6306968a847ffe",
+          "candidate.py": "4d2be84fad5b738d776e5163ae576ec8bd95a6e0ef32fd82a9f2662a0bcd6d68"
+        },
+        "baseline_median_us": 1610.6333984375,
+        "candidate_median_us": 412.67635937499995
+      }
+    ],
+    "provenance": {
+      "pci": "0000:83:00.0",
+      "image": "sha256:c32ab28ae038c8d0456116b44589fc371f0bcb2a99b9be61a766f8ea990b5062",
+      "container": "run-s60-replay-20261120",
+      "source_sha256": {
+        "baseline.py": "834a2b4bee66904ec518e3cf2b3f36861e4f3659024d8824bd6306968a847ffe",
+        "bench.py": "ee51fcbdc730fa75c1bb5574739fd42d962002d099e05302b68c9cbfa543ce5f",
+        "candidate.py": "4d2be84fad5b738d776e5163ae576ec8bd95a6e0ef32fd82a9f2662a0bcd6d68",
+        "framework_bench.py": "75d58b94764fcefb98d82e9814eaf0dbcf9c531126140d4e3b5564038429058f"
+      },
+      "process_receipts": [
+        "3514db543b9841a681734d5b30bc52dc",
+        "a50863e704f24bbbaf874b2e31c6deef"
+      ]
+    }
+  }
+}

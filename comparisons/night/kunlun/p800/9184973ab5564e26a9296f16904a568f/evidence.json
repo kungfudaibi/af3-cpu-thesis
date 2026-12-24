@@ -1,0 +1,37 @@
+{
+  "hardware": {
+    "mapping": "/dev/xpu0 only; card 0 reported busy with an existing service",
+    "device_work_submitted": false,
+    "occupancy": "not queried by opening the device; treated as busy per assignment",
+    "identity": "not independently confirmed offline; see limitations"
+  },
+  "framework": {
+    "vllm_installed": "0.24.0+flagos",
+    "vllm_trace_reported": "0.32.0",
+    "note": "installed metadata differs from the build that produced the reference traces; recorded, not reconciled"
+  },
+  "sdk": {
+    "status": "probed later in this run"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather + boolean-mask zero",
+    "source": "/flagos/lib/python3.10/site-packages/vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py",
+    "source_sha256": "97faa7eeb0c2a3ea0c51330a45c038d8c644c57da52946692168019585c6cee6",
+    "source_bytes": "68657"
+  },
+  "reproduction": {
+    "first_observation": "UTC=2026-11-19T11:04:29Z\nSRC_SHA256=97faa7eeb0c2a3ea0c51330a45c038d8c644c57da52946692168019585c6cee6\nSRC_BYTES=68657\n--- call site 1510-1516 ---\n            prefill_has_initial_state = attn_metadata.prefill_has_initial_state\n            assert prefill_state_indices is not None\n            assert prefill_has_initial_state is not None\n            initial_state = ssm_state[prefill_state_indices]\n            initial_state[~prefill_has_initial_state, ...] = 0\n            (\n                core_attn_out_non_spec,\n"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only; no trace attribution, patch, or compiler evidence yet.",
+    "Installed vLLM is 0.24.0+flagos while reference traces report 0.32.0; exact parity of source is unverified."
+  ],
+  "next_direction": "Attribute index/index_put kernels in the original traces to this call site, then implement a guarded no-history fast path."
+}

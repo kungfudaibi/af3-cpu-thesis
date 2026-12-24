@@ -1,0 +1,61 @@
+{
+  "id": "faa4bb329edf4c6ba716a79225a071ac",
+  "created": "2026-11-20T02:45:49.068308+00:00",
+  "scope": "在本机识别实际 ISA 与 AITER 二进制，定位 decode GEMV 的单行派发，核对编译目标与可用映射。",
+  "verified": false,
+  "evidence": {
+    "hardware": {
+      "hostname": "ac949e18fe90",
+      "pci": "0x1d94:0x6320",
+      "gpu_busy_percent": "100",
+      "mem_busy_percent": "100",
+      "vram_used_bytes": "4937986048",
+      "vram_total_bytes": "68702699520",
+      "kfd_node": true,
+      "render_node": true
+    },
+    "framework": {
+      "aiter_binaries": [],
+      "import": "probe result pending"
+    },
+    "operator": {
+      "family": "decode GEMV",
+      "target": "single-row dispatch",
+      "status": "to be located"
+    },
+    "method": {
+      "isa": "uname -m + lscpu + hipcc --version inside the assigned container",
+      "aiter": "filesystem search for libaiter*.so / module_*.so plus import probe with the container interpreter",
+      "occupancy": "sysfs renderD128 counters read before any device work",
+      "dispatch": "to be located from the installed library and its host launcher symbols"
+    },
+    "correctness": {
+      "passed": null,
+      "reference": null,
+      "run_on_device": false
+    },
+    "pairs": [],
+    "blocker": null,
+    "next_direction": "Search the installed AITER library for a GEMV kernel and its host launcher, then match the kernel symbol to the gfx target the compiler emitted."
+  },
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "e9fc7e8a4ba94043b9bbca855504a808",
+      "completed_utc": "2026-11-20T02:15:07.812364+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "69d0495d202a4f268b85254b8157dccd",
+      "completed_utc": "2026-11-20T02:18:58.452355+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 8
+    }
+  }
+}

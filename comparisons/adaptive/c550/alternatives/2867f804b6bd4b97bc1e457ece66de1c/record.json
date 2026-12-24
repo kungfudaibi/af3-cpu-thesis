@@ -1,0 +1,72 @@
+{
+  "id": "2867f804b6bd4b97bc1e457ece66de1c",
+  "created": "2026-11-20T02:18:41.152109+00:00",
+  "scope": "检查 C550 expert-grouped GEMM 之前的量化或对齐开销，抓取实际派发证据。",
+  "verified": false,
+  "evidence": {
+    "hardware": {
+      "assigned_node": "c550",
+      "vendor": "metax",
+      "gpu": "MetaX C550",
+      "pci": "0000:2b:00.0",
+      "uuid": "GPU-5c38962c-012a-0a94-0488-8a14cbaece1c",
+      "render_node": "/dev/dri/renderD128",
+      "mx_smi_product_string": "MXC550",
+      "occupancy_at_call1": {
+        "used_mib": 858,
+        "total_mib": 65536,
+        "used_pct": 1.3,
+        "gpu_util": "0%",
+        "temp_c_observed": "40C",
+        "perf_state": "P0",
+        "state": "Available",
+        "processes_in_container_pidns": "none ('no process found')"
+      },
+      "device_work_admissible": null,
+      "note": "occupancy checked first; device-node reachability tested in the same call"
+    },
+    "framework": {
+      "vllm": "0.24.0+flagos",
+      "torch": "2.10.0+metax3.8.1.0",
+      "vllm_plugin_fl": "0.3.0+maca3.8.1.3",
+      "flag_gems": "via /flagos/lib/python3.12/site-packages"
+    },
+    "operator": {
+      "name": "quantization and alignment work executed BEFORE the expert-grouped GEMM",
+      "scope": "flag_gems fused_experts_impl -> moe_align_block_size -> grouped GEMM, int8 W8A8 path on C550",
+      "goal": "enumerate the pre-GEMM quant/alignment ops and capture dispatch evidence for them"
+    },
+    "correctness": {
+      "status": "pending"
+    },
+    "pairs": [],
+    "reproduction": {
+      "artifacts": "/workspace/jobs/2867f804b6bd4b97bc1e457ece66de1c",
+      "status": "in progress"
+    },
+    "next_direction": "Read the pre-GEMM section of flag_gems fused_experts_impl: activation quantization, moe_align_block_size padding, and any separate copy kernels.",
+    "instruction_evidence": {
+      "status": "pending"
+    }
+  },
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "9065f69504b241b28f7f8eb832dd8697",
+      "completed_utc": "2026-11-20T02:15:07.341198+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "5f1b0968f305420b9ac2647dc22b1d33",
+      "completed_utc": "2026-11-20T02:17:24.717564+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 8
+    }
+  }
+}

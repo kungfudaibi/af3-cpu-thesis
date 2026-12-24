@@ -1,0 +1,105 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "visible_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "kmd_version": "4.4.0",
+    "itrctl": "MISSING (/dev/itrctl ENOENT); sysfs itrctl is 506:0",
+    "mapping": "COREX_VISIBLE_DEVICES=all, CUDA_VISIBLE_DEVICES unset; single node only",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "device_state": "unusable for compute: prior cuInit(0)=1001, cudaGetDeviceCount=1001; /dev/iluvatar0 O_RDWR=EACCES, O_RDONLY=OK"
+  },
+  "framework": {
+    "name": "ixformer (Iluvatar inference framework; also the kernel backend for vllm-plugin-FL)",
+    "version": "ixformer 0.7.0+corex.4.5.0",
+    "path": "ixformer.inference.overlap.* -> F.rms_norm / ixff.rms_norm -> libixformer_kernels.so :: rms_norm_3d_128_kernel<half,8,false> (ivcore11)"
+  },
+  "sdk": {
+    "corex_umbrella": "4.5.0",
+    "device_compiler": "clang 22.1.0git (4.5.0.20260707), /usr/local/corex/bin/clang -x ivcore",
+    "kmd": "4.4.0",
+    "nvcc_note": "/usr/local/corex/bin/nvcc is a 194-byte bash stub that only prints a CUDA 10.2 banner; it compiled nothing",
+    "dump_tool": "ixobjdump --sass (fatbin arch reported: ivcore11)"
+  },
+  "operator": {
+    "name": "RMSNorm (pre-attention / pre-MLP)",
+    "shape": "hidden=4096, rows=batch*seq (per-row reduction)",
+    "dtype": "float16 in/out, float32 accumulate",
+    "eps": "1e-6",
+    "vendor_target": "rms_norm_3d_128_kernel<__half,8,false> (128 threads, 8 halves/thread)"
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "offline_build": "./tools/build_offline.sh (clang -x ivcore -O3 -c; ixobjdump --sass)",
+    "device_execution": "BLOCKED: cuInit=1001, /dev/itrctl ENOENT, /dev/iluvatar0 O_RDWR EACCES",
+    "pairs_run": false
+  },
+  "instruction_evidence": {
+    "installed_vendor_kernel": {
+      "file": "libixformer_kernels.so",
+      "arch": "ivcore11",
+      "total_instructions": 143,
+      "mix": {
+        "sl_wait": 9,
+        "ml_xor_b32": 8,
+        "ml_mul_f32": 8,
+        "ml_fma_f32": 8,
+        "ml_slb_shuffle_rtn_b32": 6,
+        "ml_cvt_f32_f16": 4,
+        "ml_rsq_f32": 2
+      },
+      "excerpt": [
+        "ml_lsa_load_dword v1, s[0:3], signed v0, noreg, #0, cg",
+        "ml_slb_shuffle_rtn_b32 v4, v3, v4",
+        "ml_rsq_f32 v1, v1",
+        "ml_cvt_f16_f32  v1, v2",
+        "ml_lsa_store_dword ..."
+      ]
+    },
+    "offline_baseline": {
+      "total": 213,
+      "loads": {
+        "ml_lsa_load_ushort": 7
+      },
+      "stores": {
+        "ml_lsa_store_short": 3
+      },
+      "shuffle": 10,
+      "fma": 7,
+      "barrier": 2,
+      "note": "scalar 16-bit strided loads; two sl_barrier round-trips through shared memory"
+    },
+    "offline_candidate": {
+      "total": 489,
+      "loads": {
+        "ml_lsa_load_dwordx4": 4,
+        "ml_lsa_load_dword": 32
+      },
+      "stores": {
+        "ml_lsa_store_dword": 16
+      },
+      "shuffle": 7,
+      "fma": 38,
+      "cvt": 128,
+      "note": "uint4 16-byte vector loads emitted (dwordx4); no scalar ushort loads; single barrier pair + 4-lane shuffle reduce"
+    },
+    "caveat": "instruction counts are static codegen facts, NOT a speedup. candidate has MORE static instructions (unrolled 8x) but 4x fewer memory transactions per thread."
+  },
+  "correctness": {
+    "device": "not run (device blocked)",
+    "offline": "bytecode-level comparison only; no numerical execution of either kernel on this node",
+    "cpu_reference_plan": "numpy float32 RMSNorm over the same fp16 inputs, tolerance 2e-3 relative"
+  },
+  "pairs": [],
+  "limitations": [
+    "No device execution: cuInit(0)=1001, cudaGetDeviceCount=1001, /dev/itrctl ENOENT, /dev/iluvatar0 not writable.",
+    "pairs is empty by contract for offline work; no latency, throughput, token or logit quality data exists.",
+    "Static instruction counts do not imply runtime speedup; candidate is larger in code size.",
+    "The installed vendor kernel was disassembled read-only; it was not modified or re-linked.",
+    "Causal link between /dev/itrctl ENOENT and API rc=1001 remains unverified (observation only)."
+  ],
+  "next_direction": "With a confirmed idle mapped card: run tools/runner.py (baseline vs candidate, interleaved, warmup+sync, numpy pre-check) and fill pairs; then check token/logit parity on a real model before any perf claim."
+}

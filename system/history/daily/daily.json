@@ -1,0 +1,1720 @@
+{
+  "queue": [],
+  "best": [],
+  "archive": {
+    "2026-12-15": {
+      "date": "2026-12-15",
+      "base": [],
+      "calls": 3,
+      "runs": [
+        {
+          "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+          "mode": "clean",
+          "verified": true,
+          "config": [],
+          "wall": 3502.19181287603,
+          "rss_gib": 12.896671295166016,
+          "torch": "2.5.1+cpu",
+          "side": "A"
+        },
+        {
+          "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+          "mode": "clean",
+          "verified": true,
+          "config": [
+            "pin"
+          ],
+          "wall": 3503.542046712013,
+          "rss_gib": 12.956066131591797,
+          "torch": "2.5.1+cpu",
+          "side": "B"
+        }
+      ],
+      "log": [
+        {
+          "request_id": "2026-12-15-6521ce062494bc44",
+          "mode": "profile",
+          "side": "P",
+          "config": [],
+          "reported": true,
+          "response": {
+            "status": "yielded",
+            "why": "login"
+          }
+        },
+        {
+          "request_id": "2026-12-15-d9962456414bc5d2",
+          "mode": "profile",
+          "side": "P",
+          "config": [],
+          "reported": true,
+          "response": {
+            "status": "ok",
+            "data": {
+              "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+              "mode": "profile",
+              "verified": true,
+              "config": [],
+              "wall": 3468.009430959006,
+              "rss_gib": 12.958686828613281,
+              "torch": "2.5.1+cpu",
+              "profile": {
+                "phase_pct": {
+                  "trunk": 53.14,
+                  "diffusion": 45.13,
+                  "confidence": 1.65
+                },
+                "nested_model_pct": {
+                  "triangle_attention": 33.81,
+                  "triangle_multiplication": 12.66,
+                  "msa": 5.13
+                },
+                "phase": "trunk",
+                "hot": "triangle_attention",
+                "sample_self_pct": {
+                  "aten::bmm": 35.69,
+                  "aten::_softmax": 34.22,
+                  "aten::add_": 12.35,
+                  "aten::mm": 5.27
+                },
+                "seconds": 3447.84
+              }
+            }
+          }
+        },
+        {
+          "request_id": "2026-12-15-4d0140c261f2fb70",
+          "mode": "clean",
+          "side": "A",
+          "config": [],
+          "response": {
+            "status": "busy",
+            "why": "1791149 python3 0.0%"
+          }
+        },
+        {
+          "request_id": "2026-12-15-b686d03d4d40993f",
+          "mode": "clean",
+          "side": "A",
+          "config": [],
+          "reported": true,
+          "response": {
+            "status": "ok",
+            "data": {
+              "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+              "mode": "clean",
+              "verified": true,
+              "config": [],
+              "wall": 3502.19181287603,
+              "rss_gib": 12.896671295166016,
+              "torch": "2.5.1+cpu"
+            }
+          }
+        },
+        {
+          "request_id": "2026-12-15-300c063e5b7778a4",
+          "mode": "clean",
+          "side": "B",
+          "config": [
+            "pin"
+          ],
+          "reported": true,
+          "response": {
+            "status": "ok",
+            "data": {
+              "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+              "mode": "clean",
+              "verified": true,
+              "config": [
+                "pin"
+              ],
+              "wall": 3503.542046712013,
+              "rss_gib": 12.956066131591797,
+              "torch": "2.5.1+cpu"
+            }
+          }
+        },
+        {
+          "request_id": "2026-12-15-8503401e73428704",
+          "mode": "clean",
+          "side": "B",
+          "config": [
+            "pin"
+          ],
+          "reported": true,
+          "response": {
+            "status": "yielded",
+            "why": "login"
+          }
+        }
+      ],
+      "attempt": 3,
+      "case": {
+        "case": "1CF3",
+        "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+        "wall": 3634.1096648209787,
+        "rss_gib": 12.872123718261719,
+        "ready": true,
+        "verified": true,
+        "profile": {
+          "phase_pct": {
+            "trunk": 53.03,
+            "diffusion": 45.23,
+            "confidence": 1.65
+          },
+          "nested_model_pct": {
+            "triangle_attention": 33.54,
+            "triangle_multiplication": 12.68,
+            "msa": 5.07
+          },
+          "phase": "trunk",
+          "hot": "triangle_attention",
+          "sample_self_pct": {
+            "aten::bmm": 35.85,
+            "aten::_softmax": 34.4,
+            "aten::add_": 12.25,
+            "aten::mm": 5.25
+          },
+          "seconds": 3613.69
+        }
+      },
+      "retry_at": 1797364444.197059,
+      "profile": {
+        "phase_pct": {
+          "trunk": 53.14,
+          "diffusion": 45.13,
+          "confidence": 1.65
+        },
+        "nested_model_pct": {
+          "triangle_attention": 33.81,
+          "triangle_multiplication": 12.66,
+          "msa": 5.13
+        },
+        "phase": "trunk",
+        "hot": "triangle_attention",
+        "sample_self_pct": {
+          "aten::bmm": 35.69,
+          "aten::_softmax": 34.22,
+          "aten::add_": 12.35,
+          "aten::mm": 5.27
+        },
+        "seconds": 3447.84
+      },
+      "decisions": {
+        "Profiler: select a measured nested bottleneck": {
+          "choice": "triangle_attention",
+          "reason": "trunk阶段占53.14%，其中triangle_attention嵌套占比33.81%为最高；其算子样本自耗时以bmm 35.69%和_softmax 34.22%为主，是实测最大嵌套瓶颈。",
+          "facts": {
+            "profile": {
+              "phase_pct": {
+                "trunk": 53.14,
+                "diffusion": 45.13,
+                "confidence": 1.65
+              },
+              "nested_model_pct": {
+                "triangle_attention": 33.81,
+                "triangle_multiplication": 12.66,
+                "msa": 5.13
+              },
+              "phase": "trunk",
+              "hot": "triangle_attention",
+              "sample_self_pct": {
+                "aten::bmm": 35.69,
+                "aten::_softmax": 34.22,
+                "aten::add_": 12.35,
+                "aten::mm": 5.27
+              },
+              "seconds": 3447.84
+            },
+            "enabled": [],
+            "mapping": {
+              "pin": "OMP_PROC_BIND=close",
+              "wait": "OMP_WAIT_POLICY=PASSIVE",
+              "arena": "MALLOC_ARENA_MAX=2",
+              "blocktime": "KMP_BLOCKTIME=1"
+            },
+            "history": []
+          },
+          "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+        },
+        "Planner: select a testable CPU runtime hypothesis": {
+          "choice": "pin",
+          "reason": "trunk占53.14%，热点triangle_attention占33.81%，其self样本集中在bmm 35.69%与_softmax 34.22%，属多线程密集计算；当前无任何开关启用，优先测试OMP_PROC_BIND=close以改善线程绑定与缓存局部性。",
+          "facts": {
+            "profile": {
+              "phase_pct": {
+                "trunk": 53.14,
+                "diffusion": 45.13,
+                "confidence": 1.65
+              },
+              "nested_model_pct": {
+                "triangle_attention": 33.81,
+                "triangle_multiplication": 12.66,
+                "msa": 5.13
+              },
+              "phase": "trunk",
+              "hot": "triangle_attention",
+              "sample_self_pct": {
+                "aten::bmm": 35.69,
+                "aten::_softmax": 34.22,
+                "aten::add_": 12.35,
+                "aten::mm": 5.27
+              },
+              "seconds": 3447.84
+            },
+            "enabled": [],
+            "mapping": {
+              "pin": "OMP_PROC_BIND=close",
+              "wait": "OMP_WAIT_POLICY=PASSIVE",
+              "arena": "MALLOC_ARENA_MAX=2",
+              "blocktime": "KMP_BLOCKTIME=1"
+            },
+            "history": [],
+            "focus": "triangle_attention"
+          },
+          "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+        },
+        "Critic: authorize only a testable single change. Reject fabricated evidence.": {
+          "choice": "test",
+          "reason": "trunk占53.14%、triangle_attention占33.81%，self样本bmm 35.69%与_softmax 34.22%为多线程密集计算；当前enabled为空，单测OMP_PROC_BIND=close可验证线程绑定效果，属可测单一变更。",
+          "facts": {
+            "profile": {
+              "phase_pct": {
+                "trunk": 53.14,
+                "diffusion": 45.13,
+                "confidence": 1.65
+              },
+              "nested_model_pct": {
+                "triangle_attention": 33.81,
+                "triangle_multiplication": 12.66,
+                "msa": 5.13
+              },
+              "phase": "trunk",
+              "hot": "triangle_attention",
+              "sample_self_pct": {
+                "aten::bmm": 35.69,
+                "aten::_softmax": 34.22,
+                "aten::add_": 12.35,
+                "aten::mm": 5.27
+              },
+              "seconds": 3447.84
+            },
+            "enabled": [],
+            "mapping": {
+              "pin": "OMP_PROC_BIND=close",
+              "wait": "OMP_WAIT_POLICY=PASSIVE",
+              "arena": "MALLOC_ARENA_MAX=2",
+              "blocktime": "KMP_BLOCKTIME=1"
+            },
+            "history": [],
+            "focus": "triangle_attention",
+            "trial": [
+              "pin"
+            ],
+            "proposal": "trunk占53.14%，热点triangle_attention占33.81%，其self样本集中在bmm 35.69%与_softmax 34.22%，属多线程密集计算；当前无任何开关启用，优先测试OMP_PROC_BIND=close以改善线程绑定与缓存局部性。"
+          },
+          "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+        }
+      },
+      "retry": 0,
+      "toggle": "pin",
+      "trial": [
+        "pin"
+      ],
+      "done": true
+    },
+    "2026-12-16": {
+      "date": "2026-12-16",
+      "base": [],
+      "calls": 4,
+      "runs": [
+        {
+          "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+          "signature": "4cda53dd5be8cf55b110c8fcc03e461d589bd51a533d37659c0d68baab1a8c61",
+          "mode": "clean",
+          "verified": true,
+          "config": [],
+          "wall": 3504.019369837013,
+          "rss_gib": 12.896747589111328,
+          "torch": "2.5.1+cpu",
+          "side": "A",
+          "night": "2026-12-16",
+          "request_id": "2026-12-16-5ec1c9fee58936b0"
+        },
+        {
+          "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+          "signature": "4cda53dd5be8cf55b110c8fcc03e461d589bd51a533d37659c0d68baab1a8c61",
+          "mode": "clean",
+          "verified": true,
+          "config": [
+            "wait"
+          ],
+          "wall": 3591.849977845908,
+          "rss_gib": 12.895576477050781,
+          "torch": "2.5.1+cpu",
+          "side": "B",
+          "night": "2026-12-16",
+          "request_id": "2026-12-16-8d93d4b51c5f4fdb"
+        }
+      ],
+      "log": [
+        {
+          "request_id": "2026-12-16-39b92f7f938910aa",
+          "mode": "profile",
+          "side": "P",
+          "config": [],
+          "submitted": 1797433225.1961603,
+          "reported": true,
+          "response": {
+            "status": "ok",
+            "data": {
+              "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+              "signature": "4cda53dd5be8cf55b110c8fcc03e461d589bd51a533d37659c0d68baab1a8c61",
+              "mode": "profile",
+              "verified": true,
+              "config": [],
+              "wall": 3517.6344648189843,
+              "rss_gib": 12.959205627441406,
+              "torch": "2.5.1+cpu",
+              "profile": {
+                "phase_pct": {
+                  "trunk": 53.21,
+                  "diffusion": 45.04,
+                  "confidence": 1.66
+                },
+                "nested_model_pct": {
+                  "triangle_attention": 33.83,
+                  "triangle_multiplication": 12.68,
+                  "msa": 5.13
+                },
+                "phase": "trunk",
+                "hot": "triangle_attention",
+                "sample_self_pct": {
+                  "aten::bmm": 35.94,
+                  "aten::_softmax": 34.16,
+                  "aten::add_": 12.27,
+                  "aten::mm": 5.26
+                },
+                "seconds": 3497.25
+              }
+            }
+          },
+          "received": 1797437168.116936
+        },
+        {
+          "request_id": "2026-12-16-5ec1c9fee58936b0",
+          "mode": "clean",
+          "side": "A",
+          "config": [],
+          "submitted": 1797437173.7344542,
+          "reported": true,
+          "response": {
+            "status": "ok",
+            "data": {
+              "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+              "signature": "4cda53dd5be8cf55b110c8fcc03e461d589bd51a533d37659c0d68baab1a8c61",
+              "mode": "clean",
+              "verified": true,
+              "config": [],
+              "wall": 3504.019369837013,
+              "rss_gib": 12.896747589111328,
+              "torch": "2.5.1+cpu"
+            }
+          },
+          "received": 1797441125.4074516
+        },
+        {
+          "request_id": "2026-12-16-8d93d4b51c5f4fdb",
+          "mode": "clean",
+          "side": "B",
+          "config": [
+            "wait"
+          ],
+          "submitted": 1797441125.4099379,
+          "reported": true,
+          "response": {
+            "status": "ok",
+            "data": {
+              "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+              "signature": "4cda53dd5be8cf55b110c8fcc03e461d589bd51a533d37659c0d68baab1a8c61",
+              "mode": "clean",
+              "verified": true,
+              "config": [
+                "wait"
+              ],
+              "wall": 3591.849977845908,
+              "rss_gib": 12.895576477050781,
+              "torch": "2.5.1+cpu"
+            }
+          },
+          "received": 1797445083.9696586
+        }
+      ],
+      "attempt": 0,
+      "case": {
+        "case": "1CF3",
+        "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+        "sharing": true,
+        "stop": false,
+        "signature": "4cda53dd5be8cf55b110c8fcc03e461d589bd51a533d37659c0d68baab1a8c61",
+        "wall": 3634.1096648209787,
+        "rss_gib": 12.872123718261719,
+        "ready": true,
+        "verified": true,
+        "profile": {
+          "phase_pct": {
+            "trunk": 53.03,
+            "diffusion": 45.23,
+            "confidence": 1.65
+          },
+          "nested_model_pct": {
+            "triangle_attention": 33.54,
+            "triangle_multiplication": 12.68,
+            "msa": 5.07
+          },
+          "phase": "trunk",
+          "hot": "triangle_attention",
+          "sample_self_pct": {
+            "aten::bmm": 35.85,
+            "aten::_softmax": 34.4,
+            "aten::add_": 12.25,
+            "aten::mm": 5.25
+          },
+          "seconds": 3613.69
+        }
+      },
+      "pool": {
+        "time": "2026-12-16T23:00:20.238212+08:00",
+        "nodes": [
+          {
+            "host": "lab-810e",
+            "cpus": 22,
+            "busy_pct": 2.47,
+            "idle_threads": 22,
+            "free_gib": 217,
+            "arch": "x86_64",
+            "load": 0.18212890625,
+            "torch": true,
+            "gcc": true,
+            "runner": false
+          },
+          {
+            "host": "lab-biv150",
+            "cpus": 128,
+            "busy_pct": 0.03,
+            "idle_threads": 128,
+            "free_gib": 990,
+            "arch": "x86_64",
+            "load": 0.0,
+            "torch": true,
+            "gcc": true,
+            "runner": true
+          },
+          {
+            "host": "lab-910b4",
+            "cpus": 192,
+            "busy_pct": 52.62,
+            "idle_threads": 0,
+            "free_gib": 1335,
+            "arch": "aarch64",
+            "load": 347.47,
+            "torch": false,
+            "gcc": true,
+            "runner": false
+          },
+          {
+            "host": "lab-p800",
+            "cpus": 384,
+            "busy_pct": 0.19,
+            "idle_threads": 384,
+            "free_gib": 1425,
+            "arch": "x86_64",
+            "load": 0.40576171875,
+            "torch": false,
+            "gcc": true,
+            "runner": false
+          },
+          {
+            "host": "lab-bw1000",
+            "cpus": 128,
+            "busy_pct": 0.2,
+            "idle_threads": 128,
+            "free_gib": 391,
+            "arch": "x86_64",
+            "load": 0.2744140625,
+            "torch": false,
+            "gcc": true,
+            "runner": false
+          },
+          {
+            "host": "lab-bw1100",
+            "cpus": 384,
+            "busy_pct": 0.11,
+            "idle_threads": 384,
+            "free_gib": 2198,
+            "arch": "x86_64",
+            "load": 0.2880859375,
+            "torch": false,
+            "gcc": true,
+            "runner": false
+          },
+          {
+            "host": "lab-c550",
+            "cpus": 160,
+            "busy_pct": 0.05,
+            "idle_threads": 160,
+            "free_gib": 980,
+            "arch": "x86_64",
+            "load": 0.40234375,
+            "torch": false,
+            "gcc": true,
+            "runner": false
+          }
+        ],
+        "skipped": [],
+        "probe": {
+          "host": "lab-bw1100",
+          "ms": {
+            "default": [
+              68.247,
+              68.256
+            ],
+            "pin": [
+              68.251,
+              68.279
+            ],
+            "wait": [
+              69.155,
+              68.893
+            ]
+          },
+          "cores": [
+            0,
+            1
+          ],
+          "runtime": "gcc OpenMP",
+          "checksum": true
+        },
+        "cost_s": 18.6
+      },
+      "budget": {
+        "remaining": 13318,
+        "per_run": 4355,
+        "full": 21775,
+        "estimated_remaining": 8710
+      },
+      "profile": {
+        "phase_pct": {
+          "trunk": 53.21,
+          "diffusion": 45.04,
+          "confidence": 1.66
+        },
+        "nested_model_pct": {
+          "triangle_attention": 33.83,
+          "triangle_multiplication": 12.68,
+          "msa": 5.13
+        },
+        "phase": "trunk",
+        "hot": "triangle_attention",
+        "sample_self_pct": {
+          "aten::bmm": 35.94,
+          "aten::_softmax": 34.16,
+          "aten::add_": 12.27,
+          "aten::mm": 5.26
+        },
+        "seconds": 3497.25
+      },
+      "decisions": {
+        "Profiler: select a measured nested bottleneck": {
+          "choice": "triangle_attention",
+          "reason": "嵌套阶段占比中 triangle_attention 为 33.83%，远高于 triangle_multiplication 12.68% 和 msa 5.13%；trunk 阶段占 53.21%，且 hot 标记为 triangle_attention，样本自身热点 bmm 35.94% 与 _softmax 34.16% 也指向该算子。",
+          "facts": {
+            "profile": {
+              "phase_pct": {
+                "trunk": 53.21,
+                "diffusion": 45.04,
+                "confidence": 1.66
+              },
+              "nested_model_pct": {
+                "triangle_attention": 33.83,
+                "triangle_multiplication": 12.68,
+                "msa": 5.13
+              },
+              "phase": "trunk",
+              "hot": "triangle_attention",
+              "sample_self_pct": {
+                "aten::bmm": 35.94,
+                "aten::_softmax": 34.16,
+                "aten::add_": 12.27,
+                "aten::mm": 5.26
+              },
+              "seconds": 3497.25
+            },
+            "enabled": [],
+            "mapping": {
+              "pin": "OMP_PROC_BIND=close",
+              "wait": "OMP_WAIT_POLICY=PASSIVE",
+              "arena": "MALLOC_ARENA_MAX=2",
+              "blocktime": "KMP_BLOCKTIME=1"
+            },
+            "history": [
+              {
+                "date": "2026-12-15",
+                "base": [],
+                "toggle": "pin",
+                "hot": "triangle_attention",
+                "outcome": "first_pair_below_gate",
+                "ratio_AB": 1.0003855396586272,
+                "completed": 2,
+                "interruptions": [
+                  "login",
+                  "process",
+                  "login"
+                ],
+                "eligible_skip": true,
+                "reason": "legacy"
+              }
+            ],
+            "optional_probe": {
+              "host": "lab-bw1100",
+              "ms": {
+                "default": [
+                  68.247,
+                  68.256
+                ],
+                "pin": [
+                  68.251,
+                  68.279
+                ],
+                "wait": [
+                  69.155,
+                  68.893
+                ]
+              },
+              "cores": [
+                0,
+                1
+              ],
+              "runtime": "gcc OpenMP",
+              "checksum": true
+            },
+            "caveat": "Two-thread synthetic GCC OpenMP timings from another host are exploratory only. Do not extrapolate, compare with full task or rank by them alone."
+          },
+          "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+        },
+        "Planner: select a testable CPU runtime hypothesis": {
+          "choice": "wait",
+          "reason": "热点为triangle_attention，bmm+softmax自占比约70%，属OpenMP并行密集；历史pin首对低于门限且ratio_AB≈1.0004无收益。探针中wait(68.9-69.2ms)略慢于default(68.25ms)，但仅两线程异机探索性数据，不可外推；选wait可直接检验PASSIVE等待策略对并行热点的影响。",
+          "facts": {
+            "profile": {
+              "phase_pct": {
+                "trunk": 53.21,
+                "diffusion": 45.04,
+                "confidence": 1.66
+              },
+              "nested_model_pct": {
+                "triangle_attention": 33.83,
+                "triangle_multiplication": 12.68,
+                "msa": 5.13
+              },
+              "phase": "trunk",
+              "hot": "triangle_attention",
+              "sample_self_pct": {
+                "aten::bmm": 35.94,
+                "aten::_softmax": 34.16,
+                "aten::add_": 12.27,
+                "aten::mm": 5.26
+              },
+              "seconds": 3497.25
+            },
+            "enabled": [],
+            "mapping": {
+              "pin": "OMP_PROC_BIND=close",
+              "wait": "OMP_WAIT_POLICY=PASSIVE",
+              "arena": "MALLOC_ARENA_MAX=2",
+              "blocktime": "KMP_BLOCKTIME=1"
+            },
+            "history": [
+              {
+                "date": "2026-12-15",
+                "base": [],
+                "toggle": "pin",
+                "hot": "triangle_attention",
+                "outcome": "first_pair_below_gate",
+                "ratio_AB": 1.0003855396586272,
+                "completed": 2,
+                "interruptions": [
+                  "login",
+                  "process",
+                  "login"
+                ],
+                "eligible_skip": true,
+                "reason": "legacy"
+              }
+            ],
+            "optional_probe": {
+              "host": "lab-bw1100",
+              "ms": {
+                "default": [
+                  68.247,
+                  68.256
+                ],
+                "pin": [
+                  68.251,
+                  68.279
+                ],
+                "wait": [
+                  69.155,
+                  68.893
+                ]
+              },
+              "cores": [
+                0,
+                1
+              ],
+              "runtime": "gcc OpenMP",
+              "checksum": true
+            },
+            "caveat": "Two-thread synthetic GCC OpenMP timings from another host are exploratory only. Do not extrapolate, compare with full task or rank by them alone.",
+            "focus": "triangle_attention"
+          },
+          "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+        },
+        "Forecast: predict signed percent runtime reduction against A. Negative means slower. Estimate only.": {
+          "choice": "-2",
+          "reason": "热点triangle_attention占33.8%，bmm+softmax自占比约70%，属OpenMP并行密集；历史pin的ratio_AB≈1.0004无收益，探针中wait(68.9-69.2ms)略慢于default(68.25ms)，仅异机两线程探索性数据不可外推，故预计wait带来约2%轻微变慢。",
+          "facts": {
+            "profile": {
+              "phase_pct": {
+                "trunk": 53.21,
+                "diffusion": 45.04,
+                "confidence": 1.66
+              },
+              "nested_model_pct": {
+                "triangle_attention": 33.83,
+                "triangle_multiplication": 12.68,
+                "msa": 5.13
+              },
+              "phase": "trunk",
+              "hot": "triangle_attention",
+              "sample_self_pct": {
+                "aten::bmm": 35.94,
+                "aten::_softmax": 34.16,
+                "aten::add_": 12.27,
+                "aten::mm": 5.26
+              },
+              "seconds": 3497.25
+            },
+            "enabled": [],
+            "mapping": {
+              "pin": "OMP_PROC_BIND=close",
+              "wait": "OMP_WAIT_POLICY=PASSIVE",
+              "arena": "MALLOC_ARENA_MAX=2",
+              "blocktime": "KMP_BLOCKTIME=1"
+            },
+            "history": [
+              {
+                "date": "2026-12-15",
+                "base": [],
+                "toggle": "pin",
+                "hot": "triangle_attention",
+                "outcome": "first_pair_below_gate",
+                "ratio_AB": 1.0003855396586272,
+                "completed": 2,
+                "interruptions": [
+                  "login",
+                  "process",
+                  "login"
+                ],
+                "eligible_skip": true,
+                "reason": "legacy"
+              }
+            ],
+            "optional_probe": {
+              "host": "lab-bw1100",
+              "ms": {
+                "default": [
+                  68.247,
+                  68.256
+                ],
+                "pin": [
+                  68.251,
+                  68.279
+                ],
+                "wait": [
+                  69.155,
+                  68.893
+                ]
+              },
+              "cores": [
+                0,
+                1
+              ],
+              "runtime": "gcc OpenMP",
+              "checksum": true
+            },
+            "caveat": "Two-thread synthetic GCC OpenMP timings from another host are exploratory only. Do not extrapolate, compare with full task or rank by them alone.",
+            "focus": "triangle_attention",
+            "trial": [
+              "wait"
+            ],
+            "proposal": "热点为triangle_attention，bmm+softmax自占比约70%，属OpenMP并行密集；历史pin首对低于门限且ratio_AB≈1.0004无收益。探针中wait(68.9-69.2ms)略慢于default(68.25ms)，但仅两线程异机探索性数据，不可外推；选wait可直接检验PASSIVE等待策略对并行热点的影响。"
+          },
+          "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+        },
+        "Critic: authorize only a testable single change. Reject fabricated evidence.": {
+          "choice": "test",
+          "reason": "热点triangle_attention中bmm+softmax自占比约70%，属OpenMP并行密集；历史pin的ratio_AB≈1.0004无收益且首对低于门限。wait探针仅两线程异机数据(68.9-69.2ms vs 68.25ms)不可外推，但作为单一可测变更可直接检验PASSIVE等待策略，故授权测试。",
+          "facts": {
+            "profile": {
+              "phase_pct": {
+                "trunk": 53.21,
+                "diffusion": 45.04,
+                "confidence": 1.66
+              },
+              "nested_model_pct": {
+                "triangle_attention": 33.83,
+                "triangle_multiplication": 12.68,
+                "msa": 5.13
+              },
+              "phase": "trunk",
+              "hot": "triangle_attention",
+              "sample_self_pct": {
+                "aten::bmm": 35.94,
+                "aten::_softmax": 34.16,
+                "aten::add_": 12.27,
+                "aten::mm": 5.26
+              },
+              "seconds": 3497.25
+            },
+            "enabled": [],
+            "mapping": {
+              "pin": "OMP_PROC_BIND=close",
+              "wait": "OMP_WAIT_POLICY=PASSIVE",
+              "arena": "MALLOC_ARENA_MAX=2",
+              "blocktime": "KMP_BLOCKTIME=1"
+            },
+            "history": [
+              {
+                "date": "2026-12-15",
+                "base": [],
+                "toggle": "pin",
+                "hot": "triangle_attention",
+                "outcome": "first_pair_below_gate",
+                "ratio_AB": 1.0003855396586272,
+                "completed": 2,
+                "interruptions": [
+                  "login",
+                  "process",
+                  "login"
+                ],
+                "eligible_skip": true,
+                "reason": "legacy"
+              }
+            ],
+            "optional_probe": {
+              "host": "lab-bw1100",
+              "ms": {
+                "default": [
+                  68.247,
+                  68.256
+                ],
+                "pin": [
+                  68.251,
+                  68.279
+                ],
+                "wait": [
+                  69.155,
+                  68.893
+                ]
+              },
+              "cores": [
+                0,
+                1
+              ],
+              "runtime": "gcc OpenMP",
+              "checksum": true
+            },
+            "caveat": "Two-thread synthetic GCC OpenMP timings from another host are exploratory only. Do not extrapolate, compare with full task or rank by them alone.",
+            "focus": "triangle_attention",
+            "trial": [
+              "wait"
+            ],
+            "proposal": "热点为triangle_attention，bmm+softmax自占比约70%，属OpenMP并行密集；历史pin首对低于门限且ratio_AB≈1.0004无收益。探针中wait(68.9-69.2ms)略慢于default(68.25ms)，但仅两线程异机探索性数据，不可外推；选wait可直接检验PASSIVE等待策略对并行热点的影响。",
+            "prediction_pct": -2
+          },
+          "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+        }
+      },
+      "retry": 0,
+      "prediction": -2,
+      "toggle": "wait",
+      "trial": [
+        "wait"
+      ],
+      "done": true,
+      "stop_reason": "首对无效或未达 2% 门槛，保留证据，不再启动反序实验。",
+      "outcome": "incomplete",
+      "carry": false
+    }
+  },
+  "history": [
+    {
+      "date": "2026-12-15",
+      "base": [],
+      "toggle": "pin",
+      "hot": "triangle_attention",
+      "outcome": "first_pair_below_gate",
+      "ratio_AB": 1.0003855396586272,
+      "completed": 2,
+      "interruptions": [
+        "login",
+        "process",
+        "login"
+      ],
+      "eligible_skip": true,
+      "reason": "legacy"
+    },
+    {
+      "date": "2026-12-16",
+      "base": [],
+      "toggle": "wait",
+      "hot": "triangle_attention",
+      "outcome": "first_pair_below_gate",
+      "ratio_AB": 1.0250656742268467,
+      "completed": 2,
+      "interruptions": [],
+      "eligible_skip": true,
+      "reason": "首对无效或未达 2% 门槛，保留证据，不再启动反序实验。",
+      "prediction": -2,
+      "error_pp": 0.507
+    },
+    {
+      "date": "2026-12-17",
+      "round_no": 1,
+      "source_id": "2026-12-17/1",
+      "base": [],
+      "toggle": null,
+      "hot": "triangle_attention",
+      "outcome": "no_gain",
+      "ratio_AB": null,
+      "completed": 0,
+      "interruptions": [],
+      "eligible_skip": false,
+      "reason": "没有预测收益为正的剩余候选，本晚结束。"
+    }
+  ],
+  "day": {
+    "date": "2026-12-17",
+    "base": [],
+    "calls": 4,
+    "runs": [],
+    "log": [
+      {
+        "request_id": "2026-12-17-d29b50d7fcc44c64",
+        "mode": "profile",
+        "side": "P",
+        "config": [],
+        "submitted": 1797519624.6667686,
+        "reported": true,
+        "response": {
+          "status": "ok",
+          "data": {
+            "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+            "signature": "4cda53dd5be8cf55b110c8fcc03e461d589bd51a533d37659c0d68baab1a8c61",
+            "mode": "profile",
+            "verified": true,
+            "config": [],
+            "wall": 3518.804279931006,
+            "rss_gib": 12.894622802734375,
+            "torch": "2.5.1+cpu",
+            "profile": {
+              "phase_pct": {
+                "trunk": 53.42,
+                "diffusion": 44.85,
+                "confidence": 1.65
+              },
+              "nested_model_pct": {
+                "triangle_attention": 34.01,
+                "triangle_multiplication": 12.67,
+                "msa": 5.14
+              },
+              "phase": "trunk",
+              "hot": "triangle_attention",
+              "sample_self_pct": {
+                "aten::bmm": 36.17,
+                "aten::_softmax": 34.23,
+                "aten::add_": 12.08,
+                "aten::mm": 5.29
+              },
+              "seconds": 3498.46
+            }
+          }
+        },
+        "received": 1797523567.3032742
+      }
+    ],
+    "attempt": 0,
+    "policy": "v5-p0.1",
+    "case": {
+      "case": "1CF3",
+      "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+      "sharing": true,
+      "stop": false,
+      "signature": "4cda53dd5be8cf55b110c8fcc03e461d589bd51a533d37659c0d68baab1a8c61",
+      "wall": 3634.1096648209787,
+      "rss_gib": 12.872123718261719,
+      "ready": true,
+      "verified": true,
+      "profile": {
+        "phase_pct": {
+          "trunk": 53.03,
+          "diffusion": 45.23,
+          "confidence": 1.65
+        },
+        "nested_model_pct": {
+          "triangle_attention": 33.54,
+          "triangle_multiplication": 12.68,
+          "msa": 5.07
+        },
+        "phase": "trunk",
+        "hot": "triangle_attention",
+        "sample_self_pct": {
+          "aten::bmm": 35.85,
+          "aten::_softmax": 34.4,
+          "aten::add_": 12.25,
+          "aten::mm": 5.25
+        },
+        "seconds": 3613.69
+      }
+    },
+    "pool": {
+      "time": "2026-12-17T23:00:19.410239+08:00",
+      "nodes": [
+        {
+          "host": "lab-810e",
+          "cpus": 22,
+          "busy_pct": 2.46,
+          "idle_threads": 22,
+          "free_gib": 217,
+          "arch": "x86_64",
+          "load": 0.11279296875,
+          "torch": true,
+          "gcc": true,
+          "runner": false
+        },
+        {
+          "host": "lab-biv150",
+          "cpus": 128,
+          "busy_pct": 0.13,
+          "idle_threads": 128,
+          "free_gib": 990,
+          "arch": "x86_64",
+          "load": 0.080078125,
+          "torch": true,
+          "gcc": true,
+          "runner": true
+        },
+        {
+          "host": "lab-910b4",
+          "cpus": 192,
+          "busy_pct": 3.85,
+          "idle_threads": 178,
+          "free_gib": 1386,
+          "arch": "aarch64",
+          "load": 16.1,
+          "torch": false,
+          "gcc": true,
+          "runner": false
+        },
+        {
+          "host": "lab-p800",
+          "cpus": 384,
+          "busy_pct": 0.24,
+          "idle_threads": 383,
+          "free_gib": 1425,
+          "arch": "x86_64",
+          "load": 0.232421875,
+          "torch": false,
+          "gcc": true,
+          "runner": false
+        },
+        {
+          "host": "lab-bw1000",
+          "cpus": 128,
+          "busy_pct": 0.23,
+          "idle_threads": 128,
+          "free_gib": 382,
+          "arch": "x86_64",
+          "load": 0.41748046875,
+          "torch": false,
+          "gcc": true,
+          "runner": false
+        },
+        {
+          "host": "lab-bw1100",
+          "cpus": 384,
+          "busy_pct": 0.33,
+          "idle_threads": 384,
+          "free_gib": 2200,
+          "arch": "x86_64",
+          "load": 0.47314453125,
+          "torch": false,
+          "gcc": true,
+          "runner": false
+        },
+        {
+          "host": "lab-c550",
+          "cpus": 160,
+          "busy_pct": 1.97,
+          "idle_threads": 157,
+          "free_gib": 939,
+          "arch": "x86_64",
+          "load": 3.4560546875,
+          "torch": false,
+          "gcc": true,
+          "runner": false
+        }
+      ],
+      "skipped": [],
+      "probe": {
+        "host": "lab-bw1100",
+        "ms": {
+          "default": [
+            68.252,
+            68.128
+          ],
+          "pin": [
+            68.122,
+            68.126
+          ],
+          "wait": [
+            68.944,
+            68.838
+          ]
+        },
+        "cores": [
+          0,
+          1
+        ],
+        "runtime": "gcc OpenMP",
+        "checksum": true
+      },
+      "cost_s": 20.33
+    },
+    "budget": {
+      "remaining": 21238,
+      "per_run": 4355,
+      "full": 21775,
+      "estimated_remaining": 17420
+    },
+    "profile": {
+      "phase_pct": {
+        "trunk": 53.42,
+        "diffusion": 44.85,
+        "confidence": 1.65
+      },
+      "nested_model_pct": {
+        "triangle_attention": 34.01,
+        "triangle_multiplication": 12.67,
+        "msa": 5.14
+      },
+      "phase": "trunk",
+      "hot": "triangle_attention",
+      "sample_self_pct": {
+        "aten::bmm": 36.17,
+        "aten::_softmax": 34.23,
+        "aten::add_": 12.08,
+        "aten::mm": 5.29
+      },
+      "seconds": 3498.46
+    },
+    "excluded": {
+      "pin": "legacy_cooldown",
+      "wait": "cooldown"
+    },
+    "pool_order": [
+      "blocktime",
+      "arena"
+    ],
+    "decisions": {
+      "Profiler: select a measured nested bottleneck": {
+        "choice": "triangle_attention",
+        "reason": "trunk 阶段占 53.42%，其中 triangle_attention 嵌套占比最高 34.01%，且热点样本自耗集中在 bmm 36.17% 与 _softmax 34.23%，是当前最明确的嵌套瓶颈。",
+        "facts": {
+          "profile": {
+            "phase_pct": {
+              "trunk": 53.42,
+              "diffusion": 44.85,
+              "confidence": 1.65
+            },
+            "nested_model_pct": {
+              "triangle_attention": 34.01,
+              "triangle_multiplication": 12.67,
+              "msa": 5.14
+            },
+            "phase": "trunk",
+            "hot": "triangle_attention",
+            "sample_self_pct": {
+              "aten::bmm": 36.17,
+              "aten::_softmax": 34.23,
+              "aten::add_": 12.08,
+              "aten::mm": 5.29
+            },
+            "seconds": 3498.46
+          },
+          "enabled": [],
+          "mapping": {
+            "pin": "OMP_PROC_BIND=close",
+            "wait": "OMP_WAIT_POLICY=PASSIVE",
+            "arena": "MALLOC_ARENA_MAX=2",
+            "blocktime": "KMP_BLOCKTIME=1"
+          },
+          "history": [
+            {
+              "date": "2026-12-15",
+              "base": [],
+              "toggle": "pin",
+              "hot": "triangle_attention",
+              "outcome": "first_pair_below_gate",
+              "ratio_AB": 1.0003855396586272,
+              "completed": 2,
+              "interruptions": [
+                "login",
+                "process",
+                "login"
+              ],
+              "eligible_skip": true,
+              "reason": "legacy"
+            },
+            {
+              "date": "2026-12-16",
+              "base": [],
+              "toggle": "wait",
+              "hot": "triangle_attention",
+              "outcome": "first_pair_below_gate",
+              "ratio_AB": 1.0250656742268467,
+              "completed": 2,
+              "interruptions": [],
+              "eligible_skip": true,
+              "reason": "首对无效或未达 2% 门槛，保留证据，不再启动反序实验。",
+              "prediction": -2,
+              "error_pp": 0.507
+            }
+          ],
+          "lessons": [],
+          "excluded": {
+            "pin": "legacy_cooldown",
+            "wait": "cooldown"
+          },
+          "optional_probe": {
+            "host": "lab-bw1100",
+            "ms": {
+              "default": [
+                68.252,
+                68.128
+              ],
+              "pin": [
+                68.122,
+                68.126
+              ],
+              "wait": [
+                68.944,
+                68.838
+              ]
+            },
+            "cores": [
+              0,
+              1
+            ],
+            "runtime": "gcc OpenMP",
+            "checksum": true
+          },
+          "caveat": "Two-thread synthetic GCC OpenMP timings from another host are exploratory only. Do not extrapolate, compare with full task or rank by them alone."
+        },
+        "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      },
+      "Forecast: blocktime. Estimate percent reduction of full runtime vs A. Negative means slower. Explain a testable hypothesis and uncertainty.": {
+        "choice": "0",
+        "reason": "KMP_BLOCKTIME=1 仅影响 Intel OpenMP 线程自旋等待，而热点 triangle_attention 的样本自占比集中在 aten::bmm(36.17%) 与 _softmax(34.23%)，属计算密集；且当前 enabled 为空、无实测 blocktime 数据，历史 pin/wait 首对均低于 2% 门槛（ratio 1.0004/1.0251），故预测 0% 变化，不确定性高。",
+        "facts": {
+          "profile": {
+            "phase_pct": {
+              "trunk": 53.42,
+              "diffusion": 44.85,
+              "confidence": 1.65
+            },
+            "nested_model_pct": {
+              "triangle_attention": 34.01,
+              "triangle_multiplication": 12.67,
+              "msa": 5.14
+            },
+            "phase": "trunk",
+            "hot": "triangle_attention",
+            "sample_self_pct": {
+              "aten::bmm": 36.17,
+              "aten::_softmax": 34.23,
+              "aten::add_": 12.08,
+              "aten::mm": 5.29
+            },
+            "seconds": 3498.46
+          },
+          "enabled": [],
+          "mapping": {
+            "pin": "OMP_PROC_BIND=close",
+            "wait": "OMP_WAIT_POLICY=PASSIVE",
+            "arena": "MALLOC_ARENA_MAX=2",
+            "blocktime": "KMP_BLOCKTIME=1"
+          },
+          "history": [
+            {
+              "date": "2026-12-15",
+              "base": [],
+              "toggle": "pin",
+              "hot": "triangle_attention",
+              "outcome": "first_pair_below_gate",
+              "ratio_AB": 1.0003855396586272,
+              "completed": 2,
+              "interruptions": [
+                "login",
+                "process",
+                "login"
+              ],
+              "eligible_skip": true,
+              "reason": "legacy"
+            },
+            {
+              "date": "2026-12-16",
+              "base": [],
+              "toggle": "wait",
+              "hot": "triangle_attention",
+              "outcome": "first_pair_below_gate",
+              "ratio_AB": 1.0250656742268467,
+              "completed": 2,
+              "interruptions": [],
+              "eligible_skip": true,
+              "reason": "首对无效或未达 2% 门槛，保留证据，不再启动反序实验。",
+              "prediction": -2,
+              "error_pp": 0.507
+            }
+          ],
+          "lessons": [],
+          "excluded": {
+            "pin": "legacy_cooldown",
+            "wait": "cooldown"
+          },
+          "optional_probe": {
+            "host": "lab-bw1100",
+            "ms": {
+              "default": [
+                68.252,
+                68.128
+              ],
+              "pin": [
+                68.122,
+                68.126
+              ],
+              "wait": [
+                68.944,
+                68.838
+              ]
+            },
+            "cores": [
+              0,
+              1
+            ],
+            "runtime": "gcc OpenMP",
+            "checksum": true
+          },
+          "caveat": "Two-thread synthetic GCC OpenMP timings from another host are exploratory only. Do not extrapolate, compare with full task or rank by them alone.",
+          "focus": "triangle_attention",
+          "trial": [
+            "blocktime"
+          ]
+        },
+        "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      },
+      "Forecast: arena. Estimate percent reduction of full runtime vs A. Negative means slower. Explain a testable hypothesis and uncertainty.": {
+        "choice": "0",
+        "reason": "当前启用为空，trial 仅 arena(MALLOC_ARENA_MAX=2)。热点为 trunk 的 triangle_attention，自采样集中在 bmm 36.17% 与 _softmax 34.23%，属计算密集而非分配密集；限制 malloc arena 对这类负载预期无显著收益。历史 wait 实测 ratio_AB=1.025（约慢2.5%），说明环境变量类开关在此负载上易反向或无效。故预测相对 A 变化 0%，不确定性中等：若存在多线程分配竞争可能小幅正向，但缺乏本负载证据。",
+        "facts": {
+          "profile": {
+            "phase_pct": {
+              "trunk": 53.42,
+              "diffusion": 44.85,
+              "confidence": 1.65
+            },
+            "nested_model_pct": {
+              "triangle_attention": 34.01,
+              "triangle_multiplication": 12.67,
+              "msa": 5.14
+            },
+            "phase": "trunk",
+            "hot": "triangle_attention",
+            "sample_self_pct": {
+              "aten::bmm": 36.17,
+              "aten::_softmax": 34.23,
+              "aten::add_": 12.08,
+              "aten::mm": 5.29
+            },
+            "seconds": 3498.46
+          },
+          "enabled": [],
+          "mapping": {
+            "pin": "OMP_PROC_BIND=close",
+            "wait": "OMP_WAIT_POLICY=PASSIVE",
+            "arena": "MALLOC_ARENA_MAX=2",
+            "blocktime": "KMP_BLOCKTIME=1"
+          },
+          "history": [
+            {
+              "date": "2026-12-15",
+              "base": [],
+              "toggle": "pin",
+              "hot": "triangle_attention",
+              "outcome": "first_pair_below_gate",
+              "ratio_AB": 1.0003855396586272,
+              "completed": 2,
+              "interruptions": [
+                "login",
+                "process",
+                "login"
+              ],
+              "eligible_skip": true,
+              "reason": "legacy"
+            },
+            {
+              "date": "2026-12-16",
+              "base": [],
+              "toggle": "wait",
+              "hot": "triangle_attention",
+              "outcome": "first_pair_below_gate",
+              "ratio_AB": 1.0250656742268467,
+              "completed": 2,
+              "interruptions": [],
+              "eligible_skip": true,
+              "reason": "首对无效或未达 2% 门槛，保留证据，不再启动反序实验。",
+              "prediction": -2,
+              "error_pp": 0.507
+            }
+          ],
+          "lessons": [],
+          "excluded": {
+            "pin": "legacy_cooldown",
+            "wait": "cooldown"
+          },
+          "optional_probe": {
+            "host": "lab-bw1100",
+            "ms": {
+              "default": [
+                68.252,
+                68.128
+              ],
+              "pin": [
+                68.122,
+                68.126
+              ],
+              "wait": [
+                68.944,
+                68.838
+              ]
+            },
+            "cores": [
+              0,
+              1
+            ],
+            "runtime": "gcc OpenMP",
+            "checksum": true
+          },
+          "caveat": "Two-thread synthetic GCC OpenMP timings from another host are exploratory only. Do not extrapolate, compare with full task or rank by them alone.",
+          "focus": "triangle_attention",
+          "trial": [
+            "arena"
+          ]
+        },
+        "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      },
+      "Reflection Agent: diagnose the dominant issue. Reason must be ONLY a tentative hypothesis and a falsifiable offline test with rejection criterion in Chinese. Do not restate measurements or infer causality. Do not output commands or code. Prediction is not an observation.": {
+        "choice": "coverage",
+        "reason": "假设：当前固定工作负载下，嵌套阶段重叠导致自百分比采样覆盖不足，使主导问题被低估。可离线复现同一算子采样，比较覆盖完整与裁剪两种统计口径；若两者主导项排序一致（差异小于预设阈值），则拒绝该假设。",
+        "facts": {
+          "records": [
+            {
+              "id": "2026-12-17/1",
+              "kind": "exhausted",
+              "toggle": null,
+              "observed_gain_pct": null,
+              "absolute_error_pp": null,
+              "predicted": null,
+              "interruptions": []
+            }
+          ],
+          "excluded": {
+            "pin": "legacy_cooldown",
+            "wait": "cooldown"
+          },
+          "exhausted": true,
+          "events": [
+            "ok"
+          ]
+        },
+        "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      }
+    },
+    "retry": 0,
+    "scores": {
+      "blocktime": {
+        "raw": 0,
+        "adjustment": 0,
+        "gain": 0,
+        "evidence": [],
+        "confidence": "limited",
+        "reason": "KMP_BLOCKTIME=1 仅影响 Intel OpenMP 线程自旋等待，而热点 triangle_attention 的样本自占比集中在 aten::bmm(36.17%) 与 _softmax(34.23%)，属计算密集；且当前 enabled 为空、无实测 blocktime 数据，历史 pin/wait 首对均低于 2% 门槛（ratio 1.0004/1.0251），故预测 0% 变化，不确定性高。"
+      },
+      "arena": {
+        "raw": 0,
+        "adjustment": 0,
+        "gain": 0,
+        "evidence": [],
+        "confidence": "limited",
+        "reason": "当前启用为空，trial 仅 arena(MALLOC_ARENA_MAX=2)。热点为 trunk 的 triangle_attention，自采样集中在 bmm 36.17% 与 _softmax 34.23%，属计算密集而非分配密集；限制 malloc arena 对这类负载预期无显著收益。历史 wait 实测 ratio_AB=1.025（约慢2.5%），说明环境变量类开关在此负载上易反向或无效。故预测相对 A 变化 0%，不确定性中等：若存在多线程分配竞争可能小幅正向，但缺乏本负载证据。"
+      }
+    },
+    "focus": "triangle_attention",
+    "ranking": [
+      "blocktime",
+      "arena"
+    ],
+    "done": true,
+    "stop_reason": "没有预测收益为正的剩余候选，本晚结束。",
+    "outcome": "no_gain",
+    "carry": false,
+    "reflection_attempts": 1
+  },
+  "last": "2026-12-17 迭代复盘 coverage。。已生成待审假设。模型解释仅归档待核查。",
+  "experience": {
+    "2026-12-15/1": {
+      "id": "2026-12-15/1",
+      "date": "2026-12-15",
+      "env": [
+        "1CF3",
+        "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+        null,
+        "BI-V150/0-9/10/clean",
+        [],
+        "triangle_attention"
+      ],
+      "toggle": "pin",
+      "observed_gain_pct": -0.0386,
+      "absolute_error_pp": null,
+      "kind": "screen_miss",
+      "full_gain": null,
+      "ratio": 1.0003855396586272,
+      "raw": null,
+      "predicted": null,
+      "interruptions": [
+        "login",
+        "process",
+        "login"
+      ],
+      "tokens": [
+        null,
+        null
+      ],
+      "runtime": "2.5.1+cpu",
+      "cross_night": false,
+      "policy": "legacy"
+    },
+    "2026-12-16/1": {
+      "id": "2026-12-16/1",
+      "date": "2026-12-16",
+      "env": [
+        "1CF3",
+        "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+        "4cda53dd5be8cf55b110c8fcc03e461d589bd51a533d37659c0d68baab1a8c61",
+        "BI-V150/0-9/10/clean",
+        [],
+        "triangle_attention"
+      ],
+      "toggle": "wait",
+      "observed_gain_pct": -2.5066,
+      "absolute_error_pp": 0.5066,
+      "kind": "screen_miss",
+      "full_gain": null,
+      "ratio": 1.0250656742268467,
+      "raw": -2,
+      "predicted": -2,
+      "interruptions": [],
+      "tokens": [
+        "2026-12-16-5ec1c9fee58936b0",
+        "2026-12-16-8d93d4b51c5f4fdb"
+      ],
+      "runtime": "2.5.1+cpu",
+      "cross_night": false,
+      "policy": "legacy"
+    },
+    "2026-12-17/1": {
+      "id": "2026-12-17/1",
+      "date": "2026-12-17",
+      "env": [
+        "1CF3",
+        "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+        "4cda53dd5be8cf55b110c8fcc03e461d589bd51a533d37659c0d68baab1a8c61",
+        "BI-V150/0-9/10/clean",
+        [],
+        "triangle_attention"
+      ],
+      "toggle": null,
+      "observed_gain_pct": null,
+      "absolute_error_pp": null,
+      "kind": "exhausted",
+      "full_gain": null,
+      "ratio": null,
+      "raw": null,
+      "predicted": null,
+      "interruptions": [],
+      "tokens": [],
+      "runtime": null,
+      "cross_night": false,
+      "policy": "v5-p0.1"
+    }
+  },
+  "reflections": {
+    "2026-12-17": {
+      "category": "coverage",
+      "lesson": "假设：当前固定工作负载下，嵌套阶段重叠导致自百分比采样覆盖不足，使主导问题被低估。可离线复现同一算子采样，比较覆盖完整与裁剪两种统计口径；若两者主导项排序一致（差异小于预设阈值），则拒绝该假设。",
+      "evidence": [
+        "2026-12-17/1"
+      ],
+      "observed": [
+        {
+          "id": "2026-12-17/1",
+          "kind": "exhausted",
+          "toggle": null,
+          "observed_gain_pct": null,
+          "absolute_error_pp": null,
+          "predicted": null,
+          "interruptions": []
+        }
+      ]
+    }
+  },
+  "hypotheses": {
+    "2026-12-17": {
+      "status": "pending_review",
+      "text": "假设：当前固定工作负载下，嵌套阶段重叠导致自百分比采样覆盖不足，使主导问题被低估。可离线复现同一算子采样，比较覆盖完整与裁剪两种统计口径；若两者主导项排序一致（差异小于预设阈值），则拒绝该假设。",
+      "metric": "paired wall time and validity",
+      "evidence": [
+        "2026-12-17/1"
+      ],
+      "context": [
+        "1CF3",
+        "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+        "4cda53dd5be8cf55b110c8fcc03e461d589bd51a533d37659c0d68baab1a8c61",
+        "BI-V150/0-9/10/clean",
+        [],
+        "triangle_attention"
+      ]
+    }
+  }
+}

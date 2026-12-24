@@ -1,0 +1,17 @@
+{
+  "scope": "DeepSeek-V4 full-model replay feasibility",
+  "checked_on": "2026-11-20",
+  "container": "run-dsh-s60",
+  "uid": 1000,
+  "mounted_destinations": [
+    "/bus",
+    "/opt/deepseek",
+    "/workspace",
+    "/opt/worker-python"
+  ],
+  "method": "Scanned readable container paths and /workspace for a config.json with model_type alongside .safetensors, .bin, .gguf, .pt or .pth files. Excluded device and virtual filesystems, tool installations, Git and Harness session internals.",
+  "matching_directories": 0,
+  "directory_read_errors": 4,
+  "limitations": "Applies to this container view and checkpoint layout. The scan did not enumerate host storage or download weights.",
+  "next_condition": "An accessible deployable checkpoint and a real model dispatch on the assigned hardware are required for a model-level comparison."
+}

@@ -1,0 +1,11 @@
+{
+  "parent": "ed1084ec58fc596b8e395d83b7836fff",
+  "node": "c550",
+  "reviewed": "2026-11-20T02:20:54.667957+00:00",
+  "handled": "2026-11-20T02:20:55.255407+00:00",
+  "reviewer": "Codex CLI configured GPT",
+  "action": "follow_up",
+  "next_direction": "核对 C550 设备空闲后，在单张空闲卡上用同一固定 MoE 输入抓取一次包含 expert-grouped GEMM 的设备 trace，记录输入形状、GEMM 前实际派发的激活量化与对齐 kernel 名称及设备时间戳，用于确认是否命中 TLE 变体并分别计算两个阶段的硬件算子耗时。",
+  "outcome": "queued",
+  "child": "88c29dddd711585fa0795d345fb4b9b8"
+}

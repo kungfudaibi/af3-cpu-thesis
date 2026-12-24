@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/home/researcher/af3-cpu-experiment/.venv/bin/python",
+    "run_alphafold.py",
+    "--json_path=/home/researcher/af3-cpu-experiment/inputs/37aa_2JO9.json",
+    "--model_dir=/home/researcher/af3-cpu-experiment/weights",
+    "--norun_data_pipeline",
+    "--output_dir=/home/researcher/af3-cpu-experiment/output",
+    "--fastnn=False"
+  ],
+  "returncode": 1,
+  "timed_out": false,
+  "wall_seconds": 0.7664125617593527,
+  "peak_rss_kib": 245216,
+  "user_seconds": 0.8792709999999999,
+  "system_seconds": 0.078858
+}

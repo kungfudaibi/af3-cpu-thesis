@@ -1,0 +1,179 @@
+{
+  "hardware": {
+    "node": "bw1100",
+    "pci_id": "1d94:6430",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6430",
+    "driver": "hycu",
+    "device_nodes": [
+      "/dev/kfd",
+      "/dev/dri/renderD128"
+    ],
+    "device_sysfs": "/sys/class/drm/renderD128/device",
+    "vram_total_bytes": 154602045440,
+    "observed_occupancy": {
+      "gpu_busy_percent": 0,
+      "mem_busy_percent": 100,
+      "vram_used_bytes": 2150400,
+      "timestamp_note": "read immediately before and after the blocked device gate; unchanged",
+      "per_process_breakdown": "unavailable: hy-smi cannot load librocm_smi64.so.2; no KFD PID list obtained"
+    },
+    "identity_source": "sysfs vendor/device/driver + DTK hipcc target + KFD topology node0",
+    "hy_smi": "unavailable in this container (librocm_smi64.so.2 missing); no identity or PID data taken from it"
+  },
+  "framework": {
+    "name": "vLLM",
+    "version": "0.24.0+empty",
+    "install_root": "/usr/local/lib/python3.10/dist-packages/vllm",
+    "metadata_file": "/usr/local/lib/python3.10/dist-packages/vllm-0.24.0+empty.dist-info/METADATA",
+    "python": "/usr/bin/python3 (3.10.12)",
+    "torch_dist_info": "torch-2.10.0+das.opt1.dtk2604.20260325.g6b060a",
+    "real_path": "vllm/ir/ops/layernorm.py::fused_add_rms_norm (decode residual fusion), dispatched from vllm/model_executor/layers/layernorm.py::RMSNorm.forward_native and vllm/_custom_ops.py::fused_add_rms_norm",
+    "import_status": "torch import fails in this container: ImportError librocm_smi64.so.2; vLLM metadata readable, vLLM not executed",
+    "priority_order_observed": "vllm/platforms/rocm.py selects [\"vllm_c\",\"native\"] by default, [\"aiter\"]+default for rms_norm only when aiter and CUDA graphs are enabled"
+  },
+  "sdk": {
+    "name": "DTK",
+    "root": "/opt/dtk-26.04",
+    "version_file": "26.04",
+    "hipcc_banner": "dcc version: 26.02.0-0, clang 17.0.0, InstalledDir /opt/dtk-26.04-DCC2602-0317/llvm/bin",
+    "offload_target": "gfx936 (wave64)",
+    "target_evidence": ".amdgcn_target \"amdgcn-amd-amdhsa--gfx936:sramecc+\" in build/kernel.s"
+  },
+  "operator": {
+    "name": "fused_add_rms_norm (decode residual fusion, RMSNorm)",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16 in/out, float32 accumulation",
+    "semantics": "x32=x.f32+residual.f32; residual=x32.to(f16); y=(x32*rsqrt(mean(x32^2)+eps)*w).to(f16)",
+    "baseline": "one __half2 (2 FP16) per global load, 32-bit LDG/STG",
+    "candidate": "one uint4 (8 FP16) per global load, 128-bit LDG/STG",
+    "change_scope": "global access width only; block size, wave reduction, accumulation order and math unchanged"
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1100-decode-rmsnorm",
+    "patch": "/workspace/jobs/ba7786f2b766470d94c243c6b52162cb/change.patch",
+    "commands": [
+      "/opt/dtk/bin/hipcc --offload-arch=gfx936 -O3 -std=c++17 --cuda-device-only -S src/fused_add_rmsnorm.hip -o build/kernel.s",
+      "/opt/worker-python/bin/python3 tools/parse_asm.py build/kernel.s --json build/asm_summary.json",
+      "/opt/dtk/bin/hipcc --offload-arch=gfx936 -O3 -std=c++17 src/fused_add_rmsnorm.hip -o build/runner",
+      "./build/runner --cpu-check --batch 1 --hidden 4096",
+      "HIP_VISIBLE_DEVICES=0 ./build/runner --batch 1 --hidden 4096 --pairs 15 --reps 100"
+    ],
+    "runner_script": "tools/run.sh",
+    "device_gate_result": {
+      "mode": "blocked",
+      "hipGetDeviceCount": "no ROCm-capable device is detected",
+      "count": 0,
+      "exit_code": 3,
+      "pairs": []
+    },
+    "device_gate_reason": "HIP runtime cannot initialise: libhsa-runtime64.so and libhydmi.so unresolved (the /opt/dtk/hsa/lib/libhsa-runtime64.so.1 symlink points at a missing /opt/hyhal path); /dev nodes are present and openable but no agent enumerates"
+  },
+  "instruction_evidence": {
+    "source": "DTK 26.04 dcc/clang 17 offline device assembly, gfx936, -O3",
+    "assembly_file": "build/kernel.s",
+    "summary_file": "build/asm_summary.json",
+    "baseline": {
+      "symbol": "_Z12far_baselinePK6__halfS1_S1_PS_S2_if",
+      "emitted_variants": 1,
+      "total_instructions": 218,
+      "watched_opcodes": {
+        "global_load_dword": 4,
+        "global_store_dword": 2,
+        "ds_bpermute_b32": 12,
+        "v_fma_f32": 3,
+        "s_barrier": 2,
+        "s_waitcnt": 24
+      },
+      "global_memory_ops": [
+        "global_load_dword v9, v[3:4], off",
+        "global_load_dword v10, v[1:2], off",
+        "global_store_dword v[5:6], v9, off",
+        "global_load_dword v9, v[3:4], off",
+        "global_load_dword v11, v[1:2], off",
+        "global_store_dword v[5:6], v9, off"
+      ]
+    },
+    "candidate": {
+      "symbol": "_Z8far_vec8PK6__halfS1_S1_PS_S2_if",
+      "emitted_variants": 1,
+      "total_instructions": 278,
+      "watched_opcodes": {
+        "global_load_dwordx4": 4,
+        "global_store_dwordx4": 2,
+        "ds_bpermute_b32": 12,
+        "v_fma_f32": 3,
+        "s_barrier": 2,
+        "s_waitcnt": 24
+      },
+      "global_memory_ops": [
+        "global_load_dwordx4 v[4:7], v[12:13], off",
+        "global_load_dwordx4 v[8:11], v[14:15], off",
+        "global_store_dwordx4 v[8:9], v[4:7], off",
+        "global_load_dwordx4 v[4:7], v[14:15], off",
+        "global_load_dwordx4 v[8:11], v[12:13], off",
+        "global_store_dwordx4 v[16:17], v[4:7], off"
+      ]
+    },
+    "observed_delta": "baseline: 4x global_load_dword (32-bit) + 2x global_store_dword; candidate: 4x global_load_dwordx4 (128-bit) + 2x global_store_dwordx4; both emit 12x ds_bpermute_b32 for the two wave64 reductions",
+    "reduction_lowering": "the __shfl_down wave reduction lowers to ds_bpermute_b32 (12 per kernel: 6 + 6), observed in both variants",
+    "excerpt": "[far_baseline] _Z12far_baselinePK6__halfS1_S1_PS_S2_if total_instructions=218\n  global_load_dword x4\n  global_store_dword x2\n  ds_bpermute_b32 x12\n  v_fma_f32 x3\n  s_barrier x2\n  s_waitcnt x24\n  memory ops:\n    global_load_dword v9, v[3:4], off\n    global_load_dword v10, v[1:2], off\n    global_store_dword v[5:6], v9, off\n    global_load_dword v9, v[3:4], off\n    global_load_dword v11, v[1:2], off\n    global_store_dword v[5:6], v9, off\n[far_vec8] _Z8far_vec8PK6__halfS1_S1_PS_S2_if total_instructions=278\n  global_load_dwordx4 x4\n  global_store_dwordx4 x2\n  ds_bpermute_b32 x12\n  v_fma_f32 x3\n  s_barrier x2\n  s_waitcnt x24\n  memory ops:\n    global_load_dwordx4 v[4:7], v[12:13], off\n    global_load_dwordx4 v[8:11], v[14:15], off\n    global_store_dwordx4 v[8:9], v[4:7], off\n    global_load_dwordx4 v[4:7], v[14:15], off\n    global_load_dwordx4 v[8:11], v[12:13], off\n    global_store_dwordx4 v[16:17], v[4:7], off\n",
+    "counter_evidence": "none: no rocprof/rocprofv3 in the container; no hardware counters were collected"
+  },
+  "correctness": {
+    "scope": "host emulation of the exact per-thread arithmetic order and wave64 reduction tree; NOT device execution",
+    "shape": {
+      "batch": 1,
+      "hidden": 4096
+    },
+    "dtype": "float16",
+    "reference": "float64 accumulation, quantized to float16",
+    "tolerance": {
+      "atol": 0.01,
+      "rtol": 0.002,
+      "source": "vLLM IR RMSNorm FP16 tolerance"
+    },
+    "result": {
+      "mode": "cpu_emulation",
+      "shape": {
+        "batch": 1,
+        "hidden": 4096
+      },
+      "dtype": "float16",
+      "atol": 0.01,
+      "rtol": 0.002,
+      "baseline": {
+        "max_abs": 0,
+        "bad": 0
+      },
+      "candidate": {
+        "max_abs": 0,
+        "bad": 0
+      },
+      "baseline_residual": {
+        "max_abs": 0,
+        "bad": 0
+      },
+      "candidate_residual": {
+        "max_abs": 0,
+        "bad": 0
+      },
+      "passed": true
+    },
+    "device_correctness": "not executed: no usable HIP device; device path is gated behind hipGetDeviceCount and exits before allocating",
+    "emulation_caveats": "host uses accurate 1/sqrt, device uses rsqrtf (v_rsq_f32); host emulation cannot catch GPU-specific memory-layout or codegen faults"
+  },
+  "pairs": [],
+  "limitations": [
+    "No device timing: HIP runtime cannot enumerate an agent in this container, so pairs is empty by design and no speedup is claimed.",
+    "Instruction evidence is compile-time only; it shows emitted widths, not achieved bandwidth.",
+    "Correctness was verified on a host emulation; the GPU kernels were compiled but never executed.",
+    "Occupancy is coarse sysfs only (gpu_busy_percent=0, mem_busy_percent=100, 2.1 MB VRAM used); no per-process attribution because hy-smi/rocm-smi are unusable here.",
+    "torch/vLLM cannot be imported (librocm_smi64.so.2 missing), so no real model decode trace was captured.",
+    "Only bw1100 data used; no BW1101 data consulted or mixed in."
+  ],
+  "next_direction": "Restore the DTK runtime libraries (libhsa-runtime64.so.1 target and libhydmi.so) or launch under the vendor env.sh with /opt/hyhal mounted, confirm rocm-smi/rocprof work, then rerun tools/run.sh device stage on one card to obtain interleaved baseline_us/candidate_us pairs plus device correctness; afterwards capture a real vLLM decode trace of fused_add_rms_norm (batch 1, hidden 4096, fp16) and profile with the DTK profiler to replace the offline codegen evidence with hardware counters."
+}

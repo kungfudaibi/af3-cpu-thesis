@@ -1,0 +1,75 @@
+{
+  "batch": "20261122_194144",
+  "input": "37aa_2JO9",
+  "cpu_set": "10-19",
+  "stages": {
+    "atom_encoder": {
+      "calls": 1001,
+      "total_s": 30.417294293409213,
+      "diffusion_only_s": 27.91387908346951
+    },
+    "target_embedding": {
+      "calls": 1,
+      "total_s": 2.5037513128481805
+    },
+    "pairformer_block": {
+      "calls": 636,
+      "total_s": 8.225898319855332
+    },
+    "template_embedding": {
+      "calls": 11,
+      "total_s": 0.6803418933413923
+    },
+    "msa_block": {
+      "calls": 44,
+      "total_s": 2.450215793447569
+    },
+    "msa": {
+      "calls": 11,
+      "total_s": 2.493764170911163
+    },
+    "trunk": {
+      "calls": 11,
+      "total_s": 10.548928709700704
+    },
+    "diffusion_conditioning": {
+      "calls": 1000,
+      "total_s": 3.951934025855735
+    },
+    "diffusion_transformer": {
+      "calls": 1000,
+      "total_s": 86.66391725861467
+    },
+    "atom_decoder": {
+      "calls": 1000,
+      "total_s": 14.838101900881156
+    },
+    "denoise": {
+      "calls": 1000,
+      "total_s": 133.72615289711393
+    },
+    "diffusion_step": {
+      "calls": 1000,
+      "total_s": 134.07440767181106
+    },
+    "diffusion": {
+      "calls": 1,
+      "total_s": 134.0921431959141
+    },
+    "confidence": {
+      "calls": 5,
+      "total_s": 0.2844175093341619
+    },
+    "distogram": {
+      "calls": 1,
+      "total_s": 0.0002814240287989378
+    },
+    "model": {
+      "calls": 1,
+      "total_s": 147.43017081706785
+    }
+  },
+  "elapsed_s": 162.47178526385687,
+  "peak_rss_kib": 6164300,
+  "same_written_coordinates_and_ranking": true
+}

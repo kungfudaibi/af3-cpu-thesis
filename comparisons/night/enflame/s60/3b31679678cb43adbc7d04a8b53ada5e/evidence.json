@@ -1,0 +1,42 @@
+{
+  "hardware": {
+    "sdk_product_name": "ZIXIAO C200",
+    "pci_vendor_device": "0x1ea0/0x2a22",
+    "pci_slot": "0000:83:00.0",
+    "hbm_bytes": "0xa7e000000",
+    "kmd": "1.10.6",
+    "container_nodes": [
+      "/dev/gcu0"
+    ],
+    "gcuctl_present": false,
+    "occupancy_total": 0,
+    "occupancy_raw": "Total GCU processes count 0 \n\t running_count = 0, waiting_count = 0 \n\t dev_request_mask = 0x0, dev_running_mask = 0x0"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "flag_gems": "5.4.0",
+    "torch_gcu": "2.10.0+3.7.20260408",
+    "triton": "3.6.0",
+    "dispatch_status": "pending"
+  },
+  "sdk": {
+    "topscc": "TOPSCC Version: v1.9.10 Enflame compiler version 5.2.7 "
+  },
+  "operator": {
+    "status": "pending"
+  },
+  "reproduction": {
+    "probe": "topsGetDeviceCount rc=134; /dev/gcuctl absent; CapEff=0000000000000000"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "device runtime blocked: /dev/gcuctl (238,0) unmapped and CapEff=0"
+  ],
+  "next_direction": "extend the guard to 3-D split views with segmented row addressing (t*s0 + h*s1)"
+}

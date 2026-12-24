@@ -1,0 +1,44 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "clang -x ivcore",
+    "disassembler": "ixobjdump --sass"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16/float16, fp32 accumulate",
+    "eps": 1e-05
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {},
+  "correctness": {},
+  "pairs": [],
+  "limitations": [
+    "Device unavailable (cuInit=1001).",
+    "pairs empty; no timing data."
+  ],
+  "next_direction": "Pin the v4 vector base to a parameter, then verify and report."
+}

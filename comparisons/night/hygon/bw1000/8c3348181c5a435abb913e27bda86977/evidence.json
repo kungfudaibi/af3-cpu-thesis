@@ -1,0 +1,761 @@
+{
+  "hardware": {
+    "node": "bw1000",
+    "hostname": "ac949e18fe90",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6320",
+    "device_nodes": [
+      "/dev/kfd",
+      "/dev/dri/renderD128"
+    ],
+    "gpu_busy_percent": "0",
+    "mem_busy_percent": "100",
+    "vram_used_bytes": "2207744",
+    "vram_total_bytes": "68702699520",
+    "observation_source": "sysfs /sys/class/drm/renderD128/device + /etc/hostname"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "flag_gems": "5.4.0",
+    "vllm_plugin_fl": "0.3.0+dtk26.4",
+    "aiter_present": false
+  },
+  "sdk": {
+    "name": "DTK",
+    "root": "/opt/dtk-26.04",
+    "version": "26.04",
+    "hipcc_first_line": "dcc version: 25.10.0-0",
+    "offload_target": "gfx936 (wave64)"
+  },
+  "operator": {
+    "name": "fused_add_rms_norm",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16 in/out, float32 accumulation",
+    "strides": "contiguous, row stride 4096 halves = 8192 B",
+    "geometry": {
+      "threads": 256,
+      "waves": 4,
+      "per_thread_halves": 16,
+      "bytes_per_thread_per_buffer": 32,
+      "passes_per_row": 1,
+      "blocks_per_row": 1,
+      "thread_owns_columns": "[16t,16t+16)"
+    },
+    "baseline": "8 x global_load_dword at offsets 0,4,...,28 per buffer (32 B), same for stores",
+    "candidate": "2 x global_load_dwordx4 at offsets 0,16 per buffer (32 B), same for stores",
+    "unchanged": "column ownership, add order, FP32 accumulation order, rsqrtf epilogue, residual-in-place destination, one noinline reduction shared by both",
+    "alignment": "the 32 B window starts at column 16t halves = 32 B and rows are 8192 B, so both 16 B halves sit inside a 32 B-aligned block; the runner measures the real hipMalloc pointers and returns 4 before launching if they are not 16 B aligned",
+    "why_explicit_offsets": "the previous round summed instruction widths into a byte total, which cannot distinguish reading the right 96 B from the wrong 96 B; every access now carries a literal offset in the operand so coverage is read out of the assembly"
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1000-rmsnorm-vec8",
+    "patch": "/workspace/jobs/8c3348181c5a435abb913e27bda86977/change.patch",
+    "entry_point": "tools/run.sh",
+    "compiler_command": "/opt/dtk/bin/hipcc --offload-arch=gfx936 -O3 -std=c++17 --cuda-device-only -S src/fixed_mapping_width.hip -o build/fixed_width.s",
+    "address_proof_command": "/opt/worker-python/bin/python3 tools/addr_proof.py build/fixed_width.s --json build/fixed_addr.json",
+    "coverage_command": "/opt/worker-python/bin/python3 tools/coverage_bytes.py build/fixed_width.s --json build/fixed_coverage.json",
+    "binary_command": "/opt/dtk/bin/hipcc --offload-arch=gfx936 -O3 -std=c++17 src/fixed_mapping_width.hip -o build/fixed_width_runner",
+    "cpu_check_command": "./build/fixed_width_runner --cpu-check --hidden 4096 --seeds 4",
+    "device_command": "HIP_VISIBLE_DEVICES=0 ./build/fixed_width_runner --pairs 15 --reps 100",
+    "replay": "applied change.patch into an empty git tree: git apply --check passed, tools/run.sh rebuilt everything, the address proof and byte check reproduced field-for-field, host check passed, device stage exited 3",
+    "device_gate": {
+      "mode": "blocked",
+      "hipGetDeviceCount": "no ROCm-capable device is detected",
+      "count": 0,
+      "exit_code": 3,
+      "pairs": []
+    }
+  },
+  "instruction_evidence": {
+    "source": "DTK 26.04 offline device assembly from the exact file shipped in change.patch",
+    "address_proof": {
+      "checks": {
+        "baseline_2x32B_stores": true,
+        "baseline_3x32B_loads": true,
+        "baseline_no_unparsed": true,
+        "baseline_store_uses_vector_base": true,
+        "candidate_2x32B_stores": true,
+        "candidate_3x32B_loads": true,
+        "candidate_load_slots": [
+          2,
+          2,
+          2
+        ],
+        "candidate_load_widths": [
+          16
+        ],
+        "candidate_no_unparsed": true,
+        "candidate_store_slots": [
+          2,
+          2
+        ],
+        "candidate_store_uses_scalar_descriptor": true,
+        "candidate_store_widths": [
+          16
+        ],
+        "load_slots": [
+          8,
+          8,
+          8
+        ],
+        "load_widths": [
+          4
+        ],
+        "no_leftover_accesses": true,
+        "residual_inplace_baseline": true,
+        "same_load_union_span": true,
+        "same_store_union_span": true,
+        "store_slots": [
+          8,
+          8
+        ],
+        "store_widths": [
+          4
+        ]
+      },
+      "passed": true,
+      "thread_bytes_expected": 32,
+      "variants": {
+        "baseline": {
+          "checks": {
+            "no_leftover_accesses": true,
+            "no_unparsed": true,
+            "three_32B_load_runs": true,
+            "two_32B_store_runs": true
+          },
+          "leftover_loads": [],
+          "leftover_stores": [],
+          "load_runs": [
+            {
+              "addr_last_write": {},
+              "addrs": [
+                "v[1:2]"
+              ],
+              "bytes": 32,
+              "first_insn": 27,
+              "intervals": [
+                [
+                  0,
+                  4
+                ],
+                [
+                  4,
+                  8
+                ],
+                [
+                  8,
+                  12
+                ],
+                [
+                  12,
+                  16
+                ],
+                [
+                  16,
+                  20
+                ],
+                [
+                  20,
+                  24
+                ],
+                [
+                  24,
+                  28
+                ],
+                [
+                  28,
+                  32
+                ]
+              ],
+              "last_insn": 48,
+              "saddr": [],
+              "slots": 8,
+              "text": [
+                "global_load_dword v5, v[1:2], off offset:0",
+                "global_load_dword v7, v[1:2], off offset:4",
+                "global_load_dword v8, v[1:2], off offset:8",
+                "global_load_dword v9, v[1:2], off offset:12",
+                "global_load_dword v10, v[1:2], off offset:16",
+                "global_load_dword v11, v[1:2], off offset:20",
+                "global_load_dword v24, v[1:2], off offset:24",
+                "global_load_dword v26, v[1:2], off offset:28"
+              ],
+              "width": [
+                4
+              ]
+            },
+            {
+              "addr_last_write": {},
+              "addrs": [
+                "v[3:4]"
+              ],
+              "bytes": 32,
+              "first_insn": 51,
+              "intervals": [
+                [
+                  0,
+                  4
+                ],
+                [
+                  4,
+                  8
+                ],
+                [
+                  8,
+                  12
+                ],
+                [
+                  12,
+                  16
+                ],
+                [
+                  16,
+                  20
+                ],
+                [
+                  20,
+                  24
+                ],
+                [
+                  24,
+                  28
+                ],
+                [
+                  28,
+                  32
+                ]
+              ],
+              "last_insn": 72,
+              "saddr": [],
+              "slots": 8,
+              "text": [
+                "global_load_dword v6, v[3:4], off offset:0",
+                "global_load_dword v14, v[3:4], off offset:4",
+                "global_load_dword v16, v[3:4], off offset:8",
+                "global_load_dword v18, v[3:4], off offset:12",
+                "global_load_dword v20, v[3:4], off offset:16",
+                "global_load_dword v22, v[3:4], off offset:20",
+                "global_load_dword v25, v[3:4], off offset:24",
+                "global_load_dword v27, v[3:4], off offset:28"
+              ],
+              "width": [
+                4
+              ]
+            },
+            {
+              "addr_last_write": {},
+              "addrs": [
+                "v[28:29]"
+              ],
+              "bytes": 32,
+              "first_insn": 254,
+              "intervals": [
+                [
+                  0,
+                  4
+                ],
+                [
+                  4,
+                  8
+                ],
+                [
+                  8,
+                  12
+                ],
+                [
+                  12,
+                  16
+                ],
+                [
+                  16,
+                  20
+                ],
+                [
+                  20,
+                  24
+                ],
+                [
+                  24,
+                  28
+                ],
+                [
+                  28,
+                  32
+                ]
+              ],
+              "last_insn": 275,
+              "saddr": [],
+              "slots": 8,
+              "text": [
+                "global_load_dword v1, v[28:29], off offset:0",
+                "global_load_dword v6, v[28:29], off offset:4",
+                "global_load_dword v8, v[28:29], off offset:8",
+                "global_load_dword v9, v[28:29], off offset:12",
+                "global_load_dword v10, v[28:29], off offset:16",
+                "global_load_dword v11, v[28:29], off offset:20",
+                "global_load_dword v31, v[28:29], off offset:24",
+                "global_load_dword v28, v[28:29], off offset:28"
+              ],
+              "width": [
+                4
+              ]
+            }
+          ],
+          "store_runs": [
+            {
+              "addr_last_write": {},
+              "addrs": [
+                "v[3:4]"
+              ],
+              "bytes": 32,
+              "first_insn": 89,
+              "intervals": [
+                [
+                  0,
+                  4
+                ],
+                [
+                  4,
+                  8
+                ],
+                [
+                  8,
+                  12
+                ],
+                [
+                  12,
+                  16
+                ],
+                [
+                  16,
+                  20
+                ],
+                [
+                  20,
+                  24
+                ],
+                [
+                  24,
+                  28
+                ],
+                [
+                  28,
+                  32
+                ]
+              ],
+              "last_insn": 201,
+              "saddr": [],
+              "slots": 8,
+              "text": [
+                "global_store_dword v[3:4], v1, off offset:0",
+                "global_store_dword v[3:4], v1, off offset:4",
+                "global_store_dword v[3:4], v1, off offset:8",
+                "global_store_dword v[3:4], v1, off offset:12",
+                "global_store_dword v[3:4], v1, off offset:16",
+                "global_store_dword v[3:4], v1, off offset:20",
+                "global_store_dword v[3:4], v1, off offset:24",
+                "global_store_dword v[3:4], v1, off offset:28"
+              ],
+              "width": [
+                4
+              ]
+            },
+            {
+              "addr_last_write": {},
+              "addrs": [
+                "v[2:3]"
+              ],
+              "bytes": 32,
+              "first_insn": 296,
+              "intervals": [
+                [
+                  0,
+                  4
+                ],
+                [
+                  4,
+                  8
+                ],
+                [
+                  8,
+                  12
+                ],
+                [
+                  12,
+                  16
+                ],
+                [
+                  16,
+                  20
+                ],
+                [
+                  20,
+                  24
+                ],
+                [
+                  24,
+                  28
+                ],
+                [
+                  28,
+                  32
+                ]
+              ],
+              "last_insn": 401,
+              "saddr": [],
+              "slots": 8,
+              "text": [
+                "global_store_dword v[2:3], v4, off offset:0",
+                "global_store_dword v[2:3], v4, off offset:4",
+                "global_store_dword v[2:3], v4, off offset:8",
+                "global_store_dword v[2:3], v4, off offset:12",
+                "global_store_dword v[2:3], v4, off offset:16",
+                "global_store_dword v[2:3], v4, off offset:20",
+                "global_store_dword v[2:3], v4, off offset:24",
+                "global_store_dword v[2:3], v0, off offset:28"
+              ],
+              "width": [
+                4
+              ]
+            }
+          ],
+          "symbol": "_Z17fused_add_rmsnormILb0EEvPK6__halfPS0_S2_S3_if",
+          "total_ops": 40,
+          "unparsed": []
+        },
+        "candidate": {
+          "checks": {
+            "no_leftover_accesses": true,
+            "no_unparsed": true,
+            "three_32B_load_runs": true,
+            "two_32B_store_runs": true
+          },
+          "leftover_loads": [],
+          "leftover_stores": [],
+          "load_runs": [
+            {
+              "addr_last_write": {},
+              "addrs": [
+                "v[5:6]"
+              ],
+              "bytes": 32,
+              "first_insn": 27,
+              "intervals": [
+                [
+                  0,
+                  16
+                ],
+                [
+                  16,
+                  32
+                ]
+              ],
+              "last_insn": 30,
+              "saddr": [],
+              "slots": 2,
+              "text": [
+                "global_load_dwordx4 v[1:4], v[5:6], off offset:0",
+                "global_load_dwordx4 v[5:8], v[5:6], off offset:16"
+              ],
+              "width": [
+                16
+              ]
+            },
+            {
+              "addr_last_write": {},
+              "addrs": [
+                "v[13:14]"
+              ],
+              "bytes": 32,
+              "first_insn": 33,
+              "intervals": [
+                [
+                  0,
+                  16
+                ],
+                [
+                  16,
+                  32
+                ]
+              ],
+              "last_insn": 36,
+              "saddr": [],
+              "slots": 2,
+              "text": [
+                "global_load_dwordx4 v[9:12], v[13:14], off offset:0",
+                "global_load_dwordx4 v[13:16], v[13:14], off offset:16"
+              ],
+              "width": [
+                16
+              ]
+            },
+            {
+              "addr_last_write": {},
+              "addrs": [
+                "v[29:30]"
+              ],
+              "bytes": 32,
+              "first_insn": 198,
+              "intervals": [
+                [
+                  0,
+                  16
+                ],
+                [
+                  16,
+                  32
+                ]
+              ],
+              "last_insn": 201,
+              "saddr": [],
+              "slots": 2,
+              "text": [
+                "global_load_dwordx4 v[0:3], v[29:30], off offset:0",
+                "global_load_dwordx4 v[4:7], v[29:30], off offset:16"
+              ],
+              "width": [
+                16
+              ]
+            }
+          ],
+          "store_runs": [
+            {
+              "addr_last_write": {
+                "v32": 150
+              },
+              "addrs": [
+                "v32"
+              ],
+              "bytes": 32,
+              "first_insn": 100,
+              "intervals": [
+                [
+                  0,
+                  16
+                ],
+                [
+                  16,
+                  32
+                ]
+              ],
+              "last_insn": 150,
+              "saddr": [
+                "s[4:5]"
+              ],
+              "slots": 2,
+              "text": [
+                "global_store_dwordx4 v32, v[1:4], s[4:5]",
+                "global_store_dwordx4 v32, v[1:4], s[4:5] offset:16"
+              ],
+              "width": [
+                16
+              ]
+            },
+            {
+              "addr_last_write": {
+                "v32": 304
+              },
+              "addrs": [
+                "v32"
+              ],
+              "bytes": 32,
+              "first_insn": 260,
+              "intervals": [
+                [
+                  0,
+                  16
+                ],
+                [
+                  16,
+                  32
+                ]
+              ],
+              "last_insn": 304,
+              "saddr": [
+                "s[4:5]"
+              ],
+              "slots": 2,
+              "text": [
+                "global_store_dwordx4 v32, v[0:3], s[4:5]",
+                "global_store_dwordx4 v32, v[0:3], s[4:5] offset:16"
+              ],
+              "width": [
+                16
+              ]
+            }
+          ],
+          "symbol": "_Z17fused_add_rmsnormILb1EEvPK6__halfPS0_S2_S3_if",
+          "total_ops": 10,
+          "unparsed": []
+        }
+      }
+    },
+    "byte_coverage": {
+      "checks": {
+        "baseline_covers_3_buffers": true,
+        "baseline_load_bytes": 96,
+        "baseline_store_bytes": 64,
+        "candidate_covers_3_buffers": true,
+        "candidate_load_bytes": 96,
+        "candidate_store_bytes": 64,
+        "equal_load_bytes": true,
+        "equal_store_bytes": true,
+        "widths_differ": true
+      },
+      "expected_load_bytes": 96,
+      "expected_store_bytes": 64,
+      "passed": true,
+      "per_thread_bytes": 32,
+      "variants": {
+        "baseline": {
+          "load_bytes_per_thread": 96,
+          "load_coverage_ok": true,
+          "load_ops": {
+            "global_load_dword": 24
+          },
+          "store_bytes_per_thread": 64,
+          "store_coverage_ok": true,
+          "store_ops": {
+            "global_store_dword": 16
+          },
+          "symbol": "_Z17fused_add_rmsnormILb0EEvPK6__halfPS0_S2_S3_if"
+        },
+        "candidate": {
+          "load_bytes_per_thread": 96,
+          "load_coverage_ok": true,
+          "load_ops": {
+            "global_load_dwordx4": 6
+          },
+          "store_bytes_per_thread": 64,
+          "store_coverage_ok": true,
+          "store_ops": {
+            "global_store_dwordx4": 4
+          },
+          "symbol": "_Z17fused_add_rmsnormILb1EEvPK6__halfPS0_S2_S3_if"
+        }
+      }
+    },
+    "key_result": "both variants run exactly three 32 B load runs and two 32 B store runs over the byte window [0,32) with no gap, no overlap, no leftover access and zero unparsed operands; they differ only in slots per run (8x4 B vs 2x16 B) and in the widths (4 vs 16 B)",
+    "load_run_slots": {
+      "baseline": [
+        8,
+        8,
+        8
+      ],
+      "candidate": [
+        2,
+        2,
+        2
+      ]
+    },
+    "store_run_slots": {
+      "baseline": [
+        8,
+        8
+      ],
+      "candidate": [
+        2,
+        2
+      ]
+    },
+    "widths": {
+      "baseline_load": [
+        4
+      ],
+      "candidate_load": [
+        16
+      ],
+      "baseline_store": [
+        4
+      ],
+      "candidate_store": [
+        16
+      ]
+    },
+    "instructions": {
+      "baseline_body": 380,
+      "candidate_body": 296,
+      "shared_reduction": {
+        "instructions": 112,
+        "ds_bpermute_b32": 12,
+        "s_barrier": 2
+      }
+    },
+    "previous_gap": "the earlier pair reported 2 x global_load_dwordx4 for 32 B per operand, which cannot carry 3 x 32 B; retracted, and the byte-total-only argument of the last round is now superseded by the address proof above",
+    "not_claimed": "the candidate's stores use a scalar-descriptor form (global_store_dwordx4 vN, v[a:b], s[4:5]) while the baseline stores through a vector base, so register identity is not comparable across variants and residual-in-place is only shown within each variant",
+    "excerpt": "[baseline] _Z17fused_add_rmsnormILb0EEvPK6__halfPS0_S2_S3_if\n  global_load_dword v5, v[1:2], off offset:0\n  global_load_dword v7, v[1:2], off offset:4\n  global_load_dword v8, v[1:2], off offset:8\n  global_load_dword v9, v[1:2], off offset:12\n  global_load_dword v10, v[1:2], off offset:16\n  global_load_dword v11, v[1:2], off offset:20\n  global_load_dword v24, v[1:2], off offset:24\n  global_load_dword v26, v[1:2], off offset:28\n  global_load_dword v6, v[3:4], off offset:0\n  global_load_dword v14, v[3:4], off offset:4\n[candidate] _Z17fused_add_rmsnormILb1EEvPK6__halfPS0_S2_S3_if\n  global_load_dwordx4 v[1:4], v[5:6], off offset:0\n  global_load_dwordx4 v[5:8], v[5:6], off offset:16\n  global_load_dwordx4 v[9:12], v[13:14], off offset:0\n  global_load_dwordx4 v[13:16], v[13:14], off offset:16\n  global_store_dwordx4 v32, v[1:4], s[4:5]\n  global_store_dwordx4 v32, v[1:4], s[4:5] offset:16\n  global_load_dwordx4 v[0:3], v[29:30], off offset:0\n  global_load_dwordx4 v[4:7], v[29:30], off offset:16\n  global_store_dwordx4 v32, v[0:3], s[4:5]",
+    "profile_counters": "none: rocprof/rocprofv3 not installed"
+  },
+  "correctness": {
+    "scope": "host emulation of the kernel's exact per-thread FP32 order plus the shared wave64/block reduction; covers normalised output AND updated residual; 4 seeds",
+    "shape": {
+      "batch": 1,
+      "hidden": 4096
+    },
+    "dtype": "float16",
+    "reference": "float64 accumulation, quantised to float16",
+    "tolerance": {
+      "atol": 0.01,
+      "rtol": 0.002,
+      "source": "vLLM IR rms_norm FP16 tolerance"
+    },
+    "result": {
+      "mode": "cpu_emulation",
+      "hidden": 4096,
+      "dtype": "float16",
+      "geometry": {
+        "threads": 256,
+        "waves": 4,
+        "per_thread_halves": 16,
+        "bytes_per_thread_per_buffer": 32,
+        "blocks_per_row": 1
+      },
+      "atol": 0.01,
+      "rtol": 0.002,
+      "seeds": [
+        {
+          "seed": 20261119,
+          "out_bad": 0,
+          "residual_bad": 0
+        },
+        {
+          "seed": 20269038,
+          "out_bad": 0,
+          "residual_bad": 0
+        },
+        {
+          "seed": 20276957,
+          "out_bad": 0,
+          "residual_bad": 0
+        },
+        {
+          "seed": 20284876,
+          "out_bad": 0,
+          "residual_bad": 0
+        }
+      ],
+      "worst_max_abs": {
+        "out": 0.001953125,
+        "residual": 0
+      },
+      "passed": true
+    },
+    "device_correctness": "not executed: hipGetDeviceCount=0; the runner returns before any hipMalloc",
+    "notes": "both variants share order and epilogue, so the check validates each against the reference rather than against the other; the host uses accurate 1/sqrt while the kernel uses rsqrtf, so rsqrtf is not exercised"
+  },
+  "pairs": [],
+  "limitations": [
+    "No device timing: HIP enumerates 0 devices, so pairs is empty and no speedup, bandwidth or end-to-end gain is claimed.",
+    "Width is forced with inline asm, so this describes what the ISA can express at a fixed mapping, not what portable HIP source compiles to.",
+    "Coverage is a per-thread window proof (each thread's 32 B) plus a source-level grid mapping that the patch does not change; it is not a whole-grid trace.",
+    "The reduction is noinline in this experiment so both variants provably share it; absolute instruction counts are therefore not comparable with earlier rounds, only with each other.",
+    "Only hidden 4096 (one pass per thread) is covered; hidden > 4096 with multiple passes is not built here.",
+    "FlagGems/Triton dispatch remains source/config evidence: vLLM cannot run in this container (/flagos/bin/python resolves into /root/.local/share/uv, permission denied for uid 1000; the only usable interpreter is 3.11.15 while triton/flag_gems are built for 3.10), so no runtime trace, Triton IR or token/logit check exists.",
+    "Occupancy is coarse sysfs (0 % busy / 100 % mem-busy) without per-process attribution, so the card cannot be declared idle.",
+    "bw1000 only; no BW1101 data consulted or merged."
+  ],
+  "next_direction": "The width question is now closed by addresses rather than totals, so stop rebuilding HIP twins. Get the code that actually runs: find a Python 3.10 that imports triton+flag_gems (or set VLLM_FL_PER_OP=rms_norm=vendor), dump the dispatched fused_add_rms_norm for hidden=4096 with TRITON_KERNEL_DUMP=1, and read its per-thread byte coverage from the generated amdgcn with tools/addr_proof.py, which is backend-agnostic as long as the dump contains global_load/global_store with offsets. Apply the width change only if that kernel is narrower than 16 B. Timing still needs a verified-idle single card plus output and residual comparison on identical inputs."
+}

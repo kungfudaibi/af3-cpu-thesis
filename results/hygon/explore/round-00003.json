@@ -1,0 +1,302 @@
+{
+  "key": "128-8.0.0.0-8.0.64.0-0",
+  "diagnosis": {
+    "length": 128,
+    "parent": "8.0.0.0",
+    "baseline_range_ms": [
+      11.374047957360744,
+      22.02221006155014
+    ],
+    "hotspot": [
+      "aten::_scaled_dot_product_flash_attention_for_cpu",
+      6.625
+    ],
+    "recent": [],
+    "previous": {
+      "key": "384-8.0.0.0-8.0.64.0-0",
+      "outcome": "rejected",
+      "hypothesis": "CPU SDPA 热点占绝对主导，上一轮仅缩小批块未改变热点且引入拼接开销，说明瓶颈更可能在查询维分块粒度而非批块。将查询块从默认值提高到64，预期减少分块调度/中间张量开销并降低 _scaled_dot_product_flash_attention_for_cpu 自耗时；若热点不降或出现额外 cat/transpose 成本导致总收益为负，则证伪。",
+      "gain_pct": -10.49274519591507,
+      "wins": 0,
+      "baseline": [
+        [
+          "aten::_scaled_dot_product_flash_attention_for_cpu",
+          43.537831000000004,
+          1
+        ],
+        [
+          "aten::empty_strided",
+          0.028670000000000015,
+          1
+        ],
+        [
+          "aten::scaled_dot_product_attention",
+          0.019760000000002036,
+          1
+        ]
+      ],
+      "candidate": [
+        [
+          "aten::_scaled_dot_product_flash_attention_for_cpu",
+          46.759573,
+          6
+        ],
+        [
+          "aten::cat",
+          0.5190109999999986,
+          1
+        ],
+        [
+          "aten::empty_strided",
+          0.06037999999999388,
+          6
+        ]
+      ]
+    }
+  },
+  "hypothesis": "CPU SDPA 热点占主导，上一轮在长度384上仅缩小批块未改变热点且引入拼接开销，说明瓶颈更可能在查询维分块粒度而非批块。本轮在长度128上仅将查询块从默认值提高到64，预期减少分块调度与中间张量开销并降低 _scaled_dot_product_flash_attention_for_cpu 自耗时；若热点不降或出现额外 cat/transpose 成本导致总收益为负，则证伪。",
+  "source": "planner",
+  "receipt": {
+    "pid": 1914,
+    "start": "2026-12-22T10:18:29.633728+08:00",
+    "status": "complete",
+    "scope": "synthetic CPU SDPA",
+    "history": [
+      {
+        "length": 128,
+        "seed": 245,
+        "order": "alternating",
+        "base_ms": [
+          5.657752975821495,
+          5.65753411501646,
+          5.627662874758244,
+          5.644643679261208,
+          5.637353286147118,
+          5.6347930803895,
+          5.627172999083996,
+          5.649003200232983,
+          5.617163144052029,
+          5.642533302307129,
+          5.61132188886404,
+          5.6419530883431435
+        ],
+        "candidate_ms": [
+          5.849236622452736,
+          5.808616988360882,
+          5.8428579941391945,
+          5.832957103848457,
+          5.793485790491104,
+          5.827507004141808,
+          5.789167247712612,
+          5.813046358525753,
+          5.816256627440453,
+          5.8304183185100555,
+          5.802837200462818,
+          5.829177796840668
+        ],
+        "base_max_error": 0.0,
+        "base_profile": [
+          [
+            "aten::_scaled_dot_product_flash_attention_for_cpu",
+            13.845472,
+            1
+          ],
+          [
+            "aten::empty_strided",
+            0.03615100000000001,
+            1
+          ],
+          [
+            "aten::scaled_dot_product_attention",
+            0.02406999999999971,
+            1
+          ],
+          [
+            "aten::transpose",
+            0.016369999999998528,
+            6
+          ],
+          [
+            "aten::as_strided",
+            0.01296100000000149,
+            7
+          ],
+          [
+            "aten::empty_like",
+            0.009799999999999955,
+            1
+          ]
+        ],
+        "candidate_max_error": 0.0,
+        "candidate_profile": [
+          [
+            "aten::_scaled_dot_product_flash_attention_for_cpu",
+            5.729934,
+            2
+          ],
+          [
+            "aten::cat",
+            0.10877299999999923,
+            1
+          ],
+          [
+            "aten::slice",
+            0.024570999999999798,
+            9
+          ],
+          [
+            "aten::as_strided",
+            0.016531000000000035,
+            23
+          ],
+          [
+            "aten::scaled_dot_product_attention",
+            0.014849999999999908,
+            2
+          ],
+          [
+            "aten::transpose",
+            0.013340000000000317,
+            12
+          ]
+        ],
+        "correct": true
+      },
+      {
+        "length": 128,
+        "seed": 907,
+        "order": "alternating",
+        "base_ms": [
+          5.724955350160599,
+          10.076808743178844,
+          5.953759886324406,
+          5.6892940774559975,
+          5.6099919602274895,
+          5.650484003126621,
+          5.595151335000992,
+          5.627863109111786,
+          5.591691471636295,
+          5.621103569865227,
+          5.594892427325249,
+          5.650893785059452
+        ],
+        "candidate_ms": [
+          5.864198319613934,
+          5.825886502861977,
+          6.064033135771751,
+          5.94140961766243,
+          5.826687440276146,
+          5.834097974002361,
+          5.812467075884342,
+          5.856397561728954,
+          5.821955390274525,
+          5.829096771776676,
+          5.813677795231342,
+          5.8409469202160835
+        ],
+        "base_max_error": 0.0,
+        "base_profile": [
+          [
+            "aten::_scaled_dot_product_flash_attention_for_cpu",
+            5.9583900000000005,
+            1
+          ],
+          [
+            "aten::empty_strided",
+            0.021381,
+            1
+          ],
+          [
+            "aten::scaled_dot_product_attention",
+            0.011849999999999455,
+            1
+          ],
+          [
+            "aten::transpose",
+            0.008699999999999562,
+            6
+          ],
+          [
+            "aten::as_strided",
+            0.008031000000000574,
+            7
+          ],
+          [
+            "aten::empty",
+            0.0049899999999999806,
+            3
+          ]
+        ],
+        "candidate_max_error": 0.0,
+        "candidate_profile": [
+          [
+            "aten::_scaled_dot_product_flash_attention_for_cpu",
+            5.684214,
+            2
+          ],
+          [
+            "aten::cat",
+            0.1078729999999996,
+            1
+          ],
+          [
+            "aten::slice",
+            0.018639999999999844,
+            9
+          ],
+          [
+            "aten::scaled_dot_product_attention",
+            0.01675,
+            2
+          ],
+          [
+            "aten::as_strided",
+            0.016059999999998867,
+            23
+          ],
+          [
+            "aten::transpose",
+            0.014031000000000944,
+            12
+          ]
+        ],
+        "correct": true
+      }
+    ],
+    "experiment": "128-8.0.0.0-8.0.64.0-0",
+    "updated": "2026-12-22T10:18:35.860170+08:00",
+    "cores": [
+      33,
+      35,
+      36,
+      39,
+      41,
+      42,
+      43,
+      44
+    ],
+    "torch": "2.11.0"
+  },
+  "decision": {
+    "axis": "query",
+    "length": 128,
+    "passed": false,
+    "screen": {
+      "p": 1.0,
+      "gain_pct": -3.270479214396808,
+      "wins": 0,
+      "pairs": 12,
+      "base_ms": 5.6396531872451305,
+      "candidate_ms": 5.82188181579113
+    },
+    "holdout": {
+      "p": 0.986572265625,
+      "gain_pct": -3.560961042122799,
+      "wins": 1,
+      "pairs": 12,
+      "base_ms": 5.639173556119204,
+      "candidate_ms": 5.831597372889519
+    },
+    "outcome": "rejected"
+  }
+}

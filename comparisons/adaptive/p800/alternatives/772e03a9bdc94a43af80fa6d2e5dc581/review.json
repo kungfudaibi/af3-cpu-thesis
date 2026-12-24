@@ -1,0 +1,17 @@
+{
+  "status": "agent_failed",
+  "finished": "2026-11-20T02:18:51.259334+00:00",
+  "feedback": {
+    "assessment": "执行器记录 8 次工具调用。缺少可读的结构化证据和最终报告，工具状态不足以确认执行了哪条命令或得到何种输出。",
+    "limitations": "缺少可读的结构化证据和最终报告，工具状态不足以确认执行了哪条命令或得到何种输出。 该压缩包缺少 evidence.json 的实际内容、worker 报告、配对计时明细、正确性验证记录、编译产物或 trace 摘录，无法区分编译成功、硬件算子测量与端到端结果。exit_code 为 0 与 8 次 completed 仅表示执行框架层面的状态，不构成对计划目标达成的证据。由于证据缺失，本包不能建立计划中的任何主张；这并不等于原始完整工件中不存在这些证据。",
+    "next_direction": "下一步应重新运行并强制落盘可复核证据：首个工具调用即写入 /workspace/jobs/772e03a9bdc94a43af80fa6d2e5dc581/evidence.json，记录所选 decode 小算子的 trace 定位依据与同步点、空闲卡核对结果（卡号与可用性）、eager 派发前后配对计时的原始样本与统计、正确性对比结果，以及最小复现路径和适用时的 change.patch；若设备不可用，则明确记录阻塞原因并仅提交源码/编译物/trace 分析，标注无实测加速。完成后附上 worker 报告摘录与 final_report，以便独立复核。"
+  },
+  "agent": {
+    "role": "reviewer",
+    "backend": "company-deepseek",
+    "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "invocation_id": "a7e7da43f875450c983f15a21034cb27",
+    "completed_utc": "2026-11-20T02:18:51.259110+00:00",
+    "input_sha256": "357a9cc582456d8816b0b9dbe3b077fe48349d99d55f935de23a068e41d31c41"
+  }
+}

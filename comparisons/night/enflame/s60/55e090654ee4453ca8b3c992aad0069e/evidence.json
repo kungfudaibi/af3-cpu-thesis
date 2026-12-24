@@ -1,0 +1,36 @@
+{
+  "hardware": {
+    "sdk_product_name": "ZIXIAO C200",
+    "pci_vendor_device": "0x1ea0/0x2a22",
+    "pci_slot": "0000:83:00.0",
+    "container_nodes": [
+      "/dev/gcu0"
+    ],
+    "gcuctl_present": false,
+    "occupancy_raw": "Total GCU processes count 0 \n\t running_count = 0, waiting_count = 0 \n\t dev_request_mask = 0x0, dev_running_mask = 0x0",
+    "kmd": "1.10.6"
+  },
+  "framework": {
+    "status": "pending"
+  },
+  "sdk": {
+    "topscc": "TOPSCC Version: v1.9.10 Enflame compiler version 5.2.7 "
+  },
+  "operator": {
+    "status": "pending"
+  },
+  "reproduction": {
+    "status": "pending"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "runtime probe blocked: /dev/gcuctl absent"
+  ],
+  "next_direction": "explain the 4-D fallback row-identity metric and ground the layout in an installed config"
+}

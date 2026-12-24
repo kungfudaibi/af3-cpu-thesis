@@ -1,0 +1,54 @@
+{
+  "hardware": {
+    "node": "bw1000",
+    "hostname": "ac949e18fe90",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6320",
+    "device_nodes": [
+      "/dev/kfd",
+      "/dev/dri/renderD128"
+    ],
+    "gpu_busy_percent": "0",
+    "mem_busy_percent": "100",
+    "vram_used_bytes": "2207744",
+    "vram_total_bytes": "68702699520",
+    "observation_source": "sysfs /sys/class/drm/renderD128/device + /etc/hostname"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "flag_gems": "5.4.0",
+    "vllm_plugin_fl": "0.3.0+dtk26.4",
+    "aiter_present": false,
+    "dispatch_status": "source/config only; no runtime trace in this container"
+  },
+  "sdk": {
+    "name": "DTK",
+    "root": "/opt/dtk-26.04",
+    "offload_target": "gfx936 (wave64)"
+  },
+  "operator": {
+    "name": "fused_add_rms_norm",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16 in/out, float32 accumulation",
+    "strides": "contiguous, row stride 4096 halves = 8192 B"
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1000-rmsnorm-vec8",
+    "compile": "/opt/dtk/bin/hipcc --offload-arch=gfx936 -O3 -std=c++17 --cuda-device-only -S src/fixed_mapping_width.hip -o build/fixed_width.s"
+  },
+  "instruction_evidence": {
+    "status": "in_progress",
+    "noted": "the reviewer is right that the earlier summary claimed an in-place residual write while the structured table showed only a read for p_x_residual; both variants do store the updated residual, and this round must show the address, not the role"
+  },
+  "correctness": {
+    "status": "not_yet_tested"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only; no device work submitted; occupancy is coarse sysfs without per-process attribution."
+  ],
+  "next_direction": "Evaluate every global access symbolically as kernarg base + row + lane index + immediate, print both sides for the residual, and check predication and branching so the claim is about effective addresses and masks rather than byte totals."
+}

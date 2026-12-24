@@ -1,0 +1,216 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05,
+    "library_sha256": "4310b3959e4ac8881c022f0e3021f91de3074a30b8e917da43da7a6ef2d919d6",
+    "dispatch": {
+      "rows<=127": {
+        "block": 1024,
+        "stub": "rms_norm_3d_kernel<__half,2u,2u,false>",
+        "instr": 312,
+        "dword": 4,
+        "a64": 0
+      },
+      "rows>=128": {
+        "block": 256,
+        "stub": "rms_norm_3d_kernel<__half,8u,2u,false>",
+        "instr": 690,
+        "dword": 28,
+        "a64": 0
+      }
+    },
+    "supported": [
+      "block width and stub identity per row count",
+      "both stubs are real device functions in the .so",
+      "our prototype uses the same two block widths",
+      "the vendor 256-thread kernel has no a64_dword loads"
+    ],
+    "not_supported": [
+      "our code path is not the vendor's (instr counts differ: 298 vs 690, 274 vs 312)",
+      "no predictive claim about the vendor kernel",
+      "host launch observation cannot prove the driver applied the config"
+    ]
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "clang -x ivcore",
+    "disassembler": "ixobjdump --sass"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16/float16, fp32 accumulate",
+    "eps": 1e-05
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "workdir_in_container": "/workspace/biv150-corex-rmsnorm",
+    "compiler": "/usr/local/corex/bin/clang -x ivcore -O3 -DTHREADS=<T> -c kernels/<k>.cu",
+    "cubin": "/usr/local/corex/bin/clang -x ivcore -O3 -DTHREADS=<T> --cubin -o build/<k>_t<T>.cubin kernels/<k>.cu",
+    "disassembler": "/usr/local/corex/bin/ixobjdump --sass build/<k>_t<T>.o",
+    "build_script": "./tools/build_offline.sh with THREADS_LIST='256 1024'",
+    "clean_tree": {
+      "apply_rc": 0,
+      "compile_rc": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "sass_hashes_matched": "6/6",
+      "reproduced": {
+        "h2_t256": "339 instr / 92 B",
+        "v4_t256": "346 instr / 96 B",
+        "u4_t256": "298 instr / 64 B",
+        "t1024_all_three": "274 instr / 16 B"
+      }
+    },
+    "checks": {
+      "index_check": 0,
+      "cpu_sim": 0,
+      "alias_check": 0,
+      "runner_cpu": 0,
+      "store_reduce_u4": 0,
+      "runner_rows64": 3,
+      "runner_rows256": 3
+    },
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {
+    "candidate": {
+      "source": "kernels/rmsnorm_u4.cu",
+      "mechanism": "hold the FP16 row the thread loaded; store pass reads that buffer"
+    },
+    "counts": {
+      "h2_t256": {
+        "instr": 339,
+        "global_loads": 31,
+        "load_B": 92,
+        "store_B": 32,
+        "vgpr": 10
+      },
+      "v4_t256": {
+        "instr": 346,
+        "global_loads": 26,
+        "load_B": 96,
+        "store_B": 32,
+        "vgpr": 15
+      },
+      "u4_t256": {
+        "instr": 298,
+        "global_loads": 24,
+        "load_B": 64,
+        "store_B": 32,
+        "vgpr": 22
+      },
+      "h2_t1024": {
+        "instr": 274,
+        "load_B": 16,
+        "vgpr": 10
+      },
+      "v4_t1024": {
+        "instr": 274,
+        "load_B": 16,
+        "vgpr": 10
+      },
+      "u4_t1024": {
+        "instr": 274,
+        "load_B": 16,
+        "vgpr": 10
+      }
+    },
+    "bytes_model": "at 256 threads a thread owns 16 halves of row (32 B) + 16 of weight (32 B); a second row read adds 32 B -> 96 B",
+    "spill_check": {
+      "method": "cubin .note via tools/elfmeta.py",
+      "u4_t256": "vgpr=22 sgpr=24 vgpr_spill=0 sgpr_spill=0 private=0 group=32",
+      "conclusion": "the held row lives in registers; there is no local-memory traffic in any build"
+    },
+    "address_form": "all 8 a64_dword sites use 64-bit vector pointer pairs (v[2:3]/v[4:5]/v[1:2]) built by ml_addc_i32; parameter loads use the scalar descriptor s[0:3]",
+    "withdrawn": [
+      "__ldg (byte-identical SASS)",
+      "the four ml_lsa_blkstore_x1 listing (unreproducible, no source in tree)",
+      "'uint4 row buffer spills' (no local traffic)"
+    ],
+    "caveat": "static codegen accounting, not measured DRAM traffic and not a speedup"
+  },
+  "correctness": {
+    "ran": {
+      "block_row_tiling": {
+        "cmd": "python3 tools/index_check.py",
+        "rc": 0,
+        "result": "PASS",
+        "covers": "threads 128/256/1024 x rows 2/7/64/256, each block covers its row exactly once"
+      },
+      "cpu_identity": {
+        "cmd": "python3 tools/cpu_sim.py 64 256",
+        "rc": 0,
+        "result": "PASS",
+        "detail": "held[t] == re-read value for every thread/element at both widths; max_abs_err vs fp32 ref 1.953e-03 <= 2e-3"
+      },
+      "cpu_bitwise": {
+        "cmd": "python3 tools/alias_check.py 16",
+        "rc": 0,
+        "result": "PASS",
+        "detail": "out-of-place: baseline and candidate bitwise identical at 256 and 1024 threads; in-place: no difference"
+      },
+      "cpu_contract": {
+        "cmd": "python3 tools/runner.py --cpu",
+        "rc": 0,
+        "scope": "fp32 accumulate + single fp16 cast; kernels NOT executed"
+      },
+      "store_reduce": {
+        "cmd": "python3 tools/store_reduce_check.py u4",
+        "rc": 0,
+        "detail": "T=256 store opcode equal but canonical/literal differ; reduce canonical equal; T=1024 all three equal"
+      },
+      "device_rows64": {
+        "cmd": "python3 tools/runner.py --rows 64",
+        "rc": 3,
+        "pairs": [],
+        "blocked_at": "cudaGetDeviceCount rc=1001"
+      },
+      "device_rows256": {
+        "cmd": "python3 tools/runner.py --rows 256",
+        "rc": 3,
+        "pairs": [],
+        "blocked_at": "cudaGetDeviceCount rc=1001"
+      }
+    },
+    "did_not_run": [
+      "no device execution of any kernel",
+      "no kernel output compared to a numeric reference on device",
+      "no token or logit check; nothing is wired into a model path"
+    ],
+    "gap": "correctness is host-simulated identity plus index tiling; it is NOT a device numeric validation"
+  },
+  "pairs": [],
+  "limitations": [
+    "Device compute unavailable: cuInit(0)=1001 errno=2, cudaGetDeviceCount=1001, /dev/itrctl ENOENT. The causal link between the missing node and rc=1001 is unverified.",
+    "pairs is empty by contract: no latency, throughput, token or logit data exists, and no speedup is claimed.",
+    "Occupancy checked only over visible container processes; a host-side user cannot be excluded.",
+    "Correctness is host-simulated identity plus index tiling. No kernel output was compared to a numeric reference on device.",
+    "The candidate removes a global re-read and costs 12 extra vgpr at 256 threads (22 vs 10). Whether that helps or hurts is a measurement this container cannot make.",
+    "h2_t256 totals 92 B rather than the 96 B the decomposition predicts; reported as observed, cause not established.",
+    "Framework correspondence is host-side observation plus static device text. It cannot prove the driver applied the config.",
+    "The prototype is an independent implementation, not the vendor kernel rebuilt; instruction counts differ at both widths.",
+    "The four-blkstore listing from an earlier round is unreproducible from any source in this tree and stays withdrawn."
+  ],
+  "next_direction": "Different feasible next action while the card stays blocked: the candidate trades 8 global loads for 12 more vgpr at 256 threads, and this container cannot say which wins. A different measurement would settle the register side without a device: compile both kernels at 256 threads with a range of launch_bounds / maxregcount settings and record how vgpr count, spill fields and the load/store mix move. That is a codegen-sensitivity study, not a timing claim, and it is distinct from everything measured here. On a working card: run tools/runner.py --rows 64 and --rows 256, compare both kernels against the fp32 reference on device, then warmup + explicit sync + interleaved pairs; only after wiring into a real ixformer/vLLM path measure end-to-end latency, throughput and token agreement."
+}

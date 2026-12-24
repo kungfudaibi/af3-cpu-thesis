@@ -1,0 +1,53 @@
+{
+  "hardware": {
+    "node": "bw1000",
+    "hostname": "ac949e18fe90",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6320",
+    "device_nodes": [
+      "/dev/kfd",
+      "/dev/dri/renderD128"
+    ],
+    "gpu_busy_percent": "0",
+    "mem_busy_percent": "100",
+    "vram_used_bytes": "2207744",
+    "vram_total_bytes": "68702699520",
+    "observation_source": "sysfs /sys/class/drm/renderD128/device + /etc/hostname"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "flag_gems": "5.4.0",
+    "vllm_plugin_fl": "0.3.0+dtk26.4",
+    "aiter_present": false,
+    "dispatch_status": "source/config only; no runtime trace in this container"
+  },
+  "sdk": {
+    "name": "DTK",
+    "root": "/opt/dtk-26.04",
+    "offload_target": "gfx936 (wave64)",
+    "disassembler": "/opt/dtk-26.04-DCC2602-0317/aillvm/bin/llvm-objdump"
+  },
+  "operator": {
+    "name": "fused_add_rms_norm",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16 in/out, float32 accumulation",
+    "strides": "contiguous, row stride 4096 halves = 8192 B"
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1000-rmsnorm-vec8"
+  },
+  "instruction_evidence": {
+    "status": "not_yet_collected"
+  },
+  "correctness": {
+    "status": "not_yet_tested"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only; no device work submitted; occupancy is coarse sysfs without per-process attribution."
+  ],
+  "next_direction": "The candidate stores through `global_store_dwordx4 v32, v[1:4], s[4:5]`. A width claim is not enough: dump the full def-use chain for v32 and for s[4:5] (which instruction writes each, from which kernarg base, with which carry), show whether the address is predicated, and check that the residual store's chain lands on the same base+index as the residual load. Only then can the reviewer accept that the two variants write the same bytes."
+}

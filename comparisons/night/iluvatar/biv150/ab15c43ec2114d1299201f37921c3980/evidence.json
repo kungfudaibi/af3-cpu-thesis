@@ -1,0 +1,79 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "clang -x ivcore",
+    "disassembler": "ixobjdump --sass"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16/float16, fp32 accumulate",
+    "eps": 1e-05
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {
+    "a64_resolved": {
+      "file": "out/load_attribution.txt",
+      "tool": "tools/load_attribution.sh",
+      "ablation_A_weight": {
+        "h2": {
+          "before": 23,
+          "after": 11
+        },
+        "v4": {
+          "before": 8,
+          "after": 0
+        },
+        "means": "ml_lsa_load_dword reductions are weight loads"
+      },
+      "ablation_B_store_row_reread": {
+        "v4_a64dword": {
+          "before": 8,
+          "after": 0
+        },
+        "v4_instr": {
+          "before": 346,
+          "after": 270
+        },
+        "means": "the 8 a64_dword are the second row-input pass issued by the store loop"
+      },
+      "conclusion": "a64_dword = row data (64-bit addressing), NOT weight, NOT kernel parameters/pointers",
+      "withdrawn": "the previous round's '64-bit address load for kernel parameters/pointers' reading",
+      "arithmetic": "per thread: 2 uint4 (16 halves) + 8 half2 (16 halves) = 32 halves = 2*PAIRS; 256 threads cover one row"
+    },
+    "kernel_identity": {
+      "rows_le_127": "rms_norm_3d_kernel<__half,2u,2u,false> 312 instr, 4 dword load, 2 dword store",
+      "rows_ge_128": "rms_norm_3d_kernel<__half,8u,2u,false> 690 instr, 28 dword load, 14 dword store"
+    },
+    "caveat": "static instruction counts are codegen facts, not a speedup"
+  },
+  "correctness": {},
+  "pairs": [],
+  "limitations": [
+    "Device unavailable (cuInit=1001).",
+    "pairs empty; no timing data."
+  ],
+  "next_direction": "Trace the a64_dword address to a parameter slot; compare store operands and reduction sequences."
+}

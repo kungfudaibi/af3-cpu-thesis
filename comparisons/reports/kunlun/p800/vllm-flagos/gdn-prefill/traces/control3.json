@@ -1,0 +1,26 @@
+{
+  "usage": {
+    "prompt_tokens": 128,
+    "total_tokens": 133,
+    "completion_tokens": 5
+  },
+  "text": "一句话总结用户需要的帮助",
+  "chunk_s": [
+    0.7373109562322497,
+    1.3102606320753694,
+    1.8838241072371602,
+    2.4557336503639817,
+    3.028367130085826
+  ],
+  "wall_s": 3.0284926681779325,
+  "metric_delta": {
+    "vllm:request_queue_time_seconds_count": 1.0,
+    "vllm:request_queue_time_seconds_sum": 2.5880057364702225e-05,
+    "vllm:request_inference_time_seconds_count": 1.0,
+    "vllm:request_inference_time_seconds_sum": 3.024645632132888,
+    "vllm:request_prefill_time_seconds_count": 1.0,
+    "vllm:request_prefill_time_seconds_sum": 0.7333399821072817,
+    "vllm:request_decode_time_seconds_count": 1.0,
+    "vllm:request_decode_time_seconds_sum": 2.291305650025606
+  }
+}

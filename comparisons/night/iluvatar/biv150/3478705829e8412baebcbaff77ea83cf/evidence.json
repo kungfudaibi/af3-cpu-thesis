@@ -1,0 +1,103 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset; single node",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001; cudaGetDeviceCount=1001"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "clang -x ivcore",
+    "disassembler": "ixobjdump --sass (ivcore11)"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16 in/out, float32 accumulate",
+    "eps": 1e-05
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {
+    "hidden_128_launch": {
+      "call_site": "0xc40e56c..0xc40e595 (cmp $0x80,%r15d; jne at 0xc40e559)",
+      "kernel_pointer": "GOT 0xc4c7b20, R_X86_64_GLOB_DAT -> __device_stub__rms_norm_3d_128_kernel<__half,8u,*>",
+      "launch_api": "ixLaunchKernel@plt at 0xc40e859 (shared tail), not a stub call",
+      "measured": {
+        "block_threads": 512,
+        "grid": "ceil(rows/8)",
+        "shared_bytes": 1,
+        "rows_swept": [
+          1,
+          2,
+          4,
+          8,
+          16,
+          32,
+          64,
+          128,
+          256
+        ]
+      },
+      "correction": "an earlier note claimed a single-warp block; measured block is 512 threads (16 warps). The SASS sl_barrier=0 is a reduction-shape property, not a block-width property.",
+      "file": "out/launch_config.txt"
+    },
+    "hidden_4096_launch": {
+      "measured": {
+        "rows<=64": "block=1024 threads, grid=rows",
+        "rows>=128": "block=256 threads, grid=rows"
+      },
+      "note": "the 1024->256 switch at rows>=128 is observed, cause not established",
+      "file": "out/launch_config.txt"
+    },
+    "baseline": {
+      "file": "kernels/rmsnorm_h2.cu",
+      "instructions": 1094,
+      "ml_lsa_load_dword": 96,
+      "ml_lsa_load_dwordx4": 0,
+      "ml_lsa_store_dword": 32,
+      "ml_lsa_load_ushort": 0,
+      "shuffle_rtn": 5,
+      "sl_barrier": 2,
+      "fma_f32": 70,
+      "threads_per_block": 1024
+    },
+    "candidate": {
+      "file": "kernels/rmsnorm_v4.cu",
+      "instructions": 1090,
+      "ml_lsa_load_dword": 32,
+      "ml_lsa_load_dwordx4": 8,
+      "ml_lsa_store_dword": 32,
+      "ml_lsa_load_ushort": 0,
+      "shuffle_rtn": 5,
+      "sl_barrier": 2,
+      "fma_f32": 70,
+      "threads_per_block": 1024
+    },
+    "isolation": "1024-thread block, warp-shuffle+shared reduction over 32 warps, fp32 accumulate and 32x ml_lsa_store_dword stores identical in both kernels; only the load width differs. At 1024 threads the candidate has 4 FEWER static instructions (1090 vs 1094); at the earlier 128-thread build it had 28 more. Instruction count is not a runtime measure either way.",
+    "store_path_identical": true
+  },
+  "correctness": {},
+  "pairs": [],
+  "limitations": [
+    "Device compute unavailable (cuInit=1001, /dev/itrctl ENOENT).",
+    "pairs empty; no timing, throughput, token or logit data.",
+    "Launch configuration is measured host-side at __ixPushCallConfiguration; whether the driver applies it unchanged was not verifiable without a working device."
+  ],
+  "next_direction": "Rebuild the baseline/candidate pair at the vendor's measured 1024-thread block for hidden=4096 and re-derive SASS counts offline; on a working card run the interleaved timing path."
+}

@@ -1,0 +1,208 @@
+{
+  "hardware": {
+    "assigned_node": "c550",
+    "vendor": "metax",
+    "gpu": "MetaX C550",
+    "pci": "0000:2b:00.0",
+    "uuid": "GPU-5c38962c-012a-0a94-0488-8a14cbaece1c",
+    "render_node": "/dev/dri/renderD128",
+    "driver_from_sysfs": "METAX",
+    "mx_smi_product_string": "MXC550",
+    "gpus_enumerated": "8; only GPU#0 Available, #1-#7 'Not Available(MetaX Sysfs File Unaccessible)'",
+    "occupancy_at_call1": {
+      "used_mib": 63132,
+      "total_mib": 65536,
+      "used_pct": 96.3,
+      "gpu_util": "0%",
+      "temp_c_observed": "41C",
+      "state": "Available",
+      "processes_in_container_pidns": "none ('no process found')"
+    },
+    "device_work_admissible": false,
+    "reason": "96.3% VRAM held outside container PID namespace; device load DEFERRED, workload preserved"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "torch": "2.10.0+metax3.8.1.0",
+    "vllm_plugin_fl": "0.3.0+maca3.8.1.3",
+    "dispatch_resolution": {
+      "status": "RESOLVED for the int8-W8A8-with-canonical-keys class of deployments on C550",
+      "corrects_prior_round": "An empty grep for 'flag_gems' in vllm's triton_moe.py was NOT dispositive. The substitution happens through the oracle's returned CLASS (FlagGemsW8A8Experts subclasses TritonExperts), not a module-level import or monkeypatch.",
+      "chain": [
+        "vllm_fl/quantization/w8a8/moe.py: select_int8_moe_backend computes use_fl and returns (Int8MoeBackend.TRITON, FlagGemsW8A8Experts)",
+        "vllm_fl/quantization/w8a8/moe_experts.py: FlagGemsW8A8Experts.apply -> _flaggems_fused_experts_impl -> flag_gems.fused_experts_impl",
+        "flag_gems/fused/fused_moe.py: fused_experts_impl (1821) -> try_get_optimal_moe_config (1908/206) -> get_default_config (234/335)  <-- the patched function"
+      ],
+      "gate_evaluated_not_quoted": {
+        "canonical_w8a8": "static-channel int8 weights + dynamic per-token int8 activations",
+        "cuda_or_oot": "True (vllm_fl/platform.py:61 _enum = PlatformEnum.OOT; VENDOR_DEVICE_MAP['metax'].device_type=='cuda')",
+        "is_oot_enabled": "True (VLLM_FL_PREFER_ENABLED and VLLM_FL_OOT_ENABLED both unset -> defaults True)",
+        "use_flaggems_op('fused_moe')": "True (metax.yaml flagos_blacklist == ['masked_fill','masked_fill_']; env whitelist/blacklist unset)",
+        "use_fl": true
+      },
+      "which_yaml": "get_platform_name() returns current_platform.vendor_name == 'metax' -> vllm_fl/dispatch/config/metax.yaml (prefer: flagos, strict: false)",
+      "export_verified": "flag_gems.fused_experts_impl is exported via 'from flag_gems.fused import *' (flag_gems/__init__.py) and defined in flag_gems/fused/__init__.py",
+      "why_dtype_key_is_bf16": "FlagGemsW8A8Experts.expects_unquantized_inputs is True and apply() passes a1_scale=None/a2_scale=None, so hidden_states stay bf16; _get_config_dtype_str has NO use_int8_w8a8 parameter, so it falls through to 'bf16'",
+      "still_inferred": "weight_key/activation_key are not observed for a named checkpoint; canonical_w8a8 is assumed from the contract that apply() itself asserts"
+    }
+  },
+  "sdk": {
+    "maca": "3.8.1.3",
+    "driver": "3.8.1",
+    "mx_smi": "2.3.4",
+    "compiler": "mxcc 1.0.0",
+    "triton": "3.6.0+metax3.8.1.0",
+    "offload_arch": "xcore1500",
+    "device_triple": "mxc-metax-macahca"
+  },
+  "operator": {
+    "name": "fused_moe Triton K-tile selection",
+    "dtype": "int8 W8A8, static per-channel weights, dynamic per-token activations, bf16 hidden states",
+    "entry": "get_default_config(M,E,N,K,topk,dtype,block_shape,gemm_stage,enable_gemm_fast_path)",
+    "trigger": "M<=64 and K==64; K is H for gemm1 and I/tp for gemm2",
+    "single_change": "BLOCK_SIZE_K 128 -> 64 only when (M<=64 and K==64)"
+  },
+  "reproduction": {
+    "project": "/workspace/moe_dispatch",
+    "self_contained": true,
+    "probes": [
+      {
+        "cmd": "python3 src/probe_gate_eval.py",
+        "rc": 0,
+        "checks": "evaluates the 4 gate operands from files+env, prints use_fl"
+      },
+      {
+        "cmd": "python3 src/probe_w8a8_dispatch.py",
+        "rc": 0,
+        "checks": "12 static assertions on the W8A8 dispatch chain"
+      },
+      {
+        "cmd": "python3 src/probe_embedded_lookup.py",
+        "rc": 0,
+        "checks": "real get_moe_configs vs embedded YAML, positive+fallback controls"
+      },
+      {
+        "cmd": "python3 src/runner_w8a8_e2e.py",
+        "rc": 0,
+        "checks": "exact W8A8 argument set through try_get_optimal_moe_config, 5 shapes"
+      },
+      {
+        "cmd": "python3 src/runner_path.py",
+        "rc": 0,
+        "checks": "gemm1 vs gemm2 K selection"
+      },
+      {
+        "cmd": "python3 src/runner_field_diff.py",
+        "rc": 0,
+        "checks": "540 combos, only BLOCK_SIZE_K differs"
+      },
+      {
+        "cmd": "python3 src/runner_controls.py",
+        "rc": 0,
+        "checks": "C1-C4"
+      },
+      {
+        "cmd": "python3 src/runner_exhaustive.py",
+        "rc": 0,
+        "checks": "561 grid, 5 invariants"
+      }
+    ],
+    "apply": "cp the shipped fused_moe.py into a tree at flag_gems/fused/ then: patch -p1 < change.patch",
+    "note": "runners write to ../logs relative to __file__; create logs/ if copying elsewhere",
+    "patch_bytes": 1534,
+    "patch_sha256": "01a68735d2f42a01b1874c3d4afaf35ff3a7c0430b9b83a497bb53ba15374bcb"
+  },
+  "instruction_evidence": {
+    "status": "NONE",
+    "kind": "diagnostic only",
+    "metax_backend": "/opt/triton/triton/backends/metax/compiler.py:462 emits '--offload-arch=xcore1500' (static read, not an executed compile)",
+    "blocker": "libtriton.so is cp312 while the only runnable interpreter is 3.11.15 -> ImportError; no cp312 binary; no Triton cache on disk",
+    "mctlass": "not reached; vllm_fl vendor.metax imports mcoplib inside the function and mcoplib is absent -> ImportError -> fallback (VLLM_FL_STRICT=0). mctlass patch stays PAUSED.",
+    "profile_counters": "none (GPU held at 96.3%)"
+  },
+  "correctness": {
+    "method": "Execute the shipped selector (AST-extracted verbatim) with the shipped embedded YAML and the MEASURED device key MXC550, using the exact argument set FlagGemsW8A8Experts.apply produces.",
+    "gate_probe": {
+      "rc": 0,
+      "checks": 12,
+      "result": "use_fl=True; FlagGemsW8A8Experts selected"
+    },
+    "e2e": {
+      "rc": 0,
+      "rows": 5,
+      "fired": 3,
+      "fired_cases": [
+        "I/tp=64 M=1 gemm2: 128->64, padK 128->64, iters 1->1",
+        "I/tp=64 M=32 gemm2: 128->64, padK 128->64, iters 1->1",
+        "I/tp=64 M=64 gemm2: 128->64, padK 128->64, iters 1->1"
+      ],
+      "unaffected": [
+        "I/tp=128 M=32 gemm2: 128->128 (K!=64)",
+        "H=2048 M=32 gemm1: 128->128 (K=H!=64)"
+      ],
+      "is_embedded_identical_between_variants": true
+    },
+    "lookup": {
+      "device_key": "MXC550",
+      "in_embedded_table": false,
+      "in_fallback_map": false,
+      "probes_result": "all None -> default branch",
+      "positive_control": "NVIDIA_H100_80GB_HBM3 + (1,1792,int8_w8a16) -> HIT 18 M-entries",
+      "fallback_control": "NVIDIA_H800 -> remapped to NVIDIA_H100_80GB_HBM3"
+    },
+    "grids": {
+      "exhaustive_561": {
+        "changed": 7,
+        "K": 64,
+        "M": [
+          1,
+          8,
+          16,
+          32,
+          48,
+          63,
+          64
+        ],
+        "invariants": "5/5 PASS"
+      },
+      "field_diff_540": {
+        "only_field": "BLOCK_SIZE_K",
+        "cases": 84,
+        "num_stages_differs": "0 cases"
+      }
+    },
+    "controls": {
+      "C1": "K!=64 no fire",
+      "C2": "M>64 no fire",
+      "C3": "real MXC550 lookup misses",
+      "C4": "positive control fires",
+      "selftest": "broken candidate -> rc=1; restore -> rc=0"
+    },
+    "patch_application": {
+      "clean_copy": "/tmp/p3/flag_gems/fused/fused_moe.py",
+      "apply_rc": 0,
+      "applied_sha256": "0367cb52ee74ee6d5e57d7af8a4c3ee20918264a87e418e7417d4a2739f80f8c",
+      "byte_identical": true,
+      "py_compile": "OK"
+    },
+    "NOT_checked": "elementwise equivalence, latency, tokens/s, token/logit quality",
+    "coverage": {
+      "status": "REACHABLE but UNRESOLVED for a named deployment",
+      "established": "the W8A8 gate evaluates True on C550, the selected class calls flag_gems.fused_experts_impl, the selector misses the table and runs the patched function, and the candidate fires for I/tp==64 at decode M",
+      "not_established": "no config.json, weights, vLLM log, launch args or autotune cache in the container; the served model, its TP degree and therefore I/tp remain unknown. I/tp==64 requires e.g. I=512 at TP=8 or I=64 at TP=1."
+    }
+  },
+  "pairs": [],
+  "limitations": [
+    "C550 GPU#0 held 63132/65536 MiB (96.3%) by a process invisible in this container; device work deferred, workload preserved. pairs empty.",
+    "No kernel launched: no latency, no tokens/s, no elementwise equivalence, no token/logit check. NO speedup claimed.",
+    "Dispatch is resolved for the canonical-key int8 W8A8 class; weight_key/activation_key were never observed for a named checkpoint, only derived from the contract FlagGemsW8A8Experts itself asserts.",
+    "Coverage UNRESOLVED: no model config, weights, vLLM log or autotune cache in the container, so the served model and TP degree are unknown and I/tp cannot be computed.",
+    "K=64 is a WORK reduction (padding 100% of real K -> 0%, loops unchanged 1->1), not a measured time reduction.",
+    "Offline JIT blocked: libtriton.so is cp312, only 3.11.15 runs, no cp312 binary, no Triton cache -> no instruction-level evidence.",
+    "Metax backend and --offload-arch=xcore1500 are static source reads, not an executed compile.",
+    "The 5 int8_w8a8 rows are shown unreachable via the selector's only key producer; this does not assert they are dead for any other tool.",
+    "Speculative decoding makes M = B*(1+num_spec), which takes the M>64 branch (block_k=64 already); the trigger applies to plain decode."
+  ],
+  "next_direction": "Coverage is the only open item and cannot be closed from inside this container. Deployment-side: name the served W8A8 MoE, its quantization scheme (must be static per-channel int8 weights + dynamic per-token int8 activations for this path) and its TP degree, then compute I/tp. The candidate fires iff I/tp==64 at decode M<=64 (e.g. I=512@TP8, I=64@TP1); if no deployment in that defined scope satisfies it, close the candidate on that evidence. Note that setting VLLM_FL_FLAGOS_BLACKLIST=fused_moe, VLLM_FL_OOT_ENABLED=0 or VLLM_FL_PREFER_ENABLED=0 would bypass FlagGems entirely and invalidate the premise, so check those three env vars in production first. If the path is confirmed live, the synthetic shape M=32,E=64,N=2048,K=64,bf16 (gemm2 layout, static-channel int8 weights) validates selector behaviour on hardware, but elementwise equivalence against a reference, warmed-up synchronized interleaved {baseline_us,candidate_us} pairs, and tokens/s plus token/logit checks must all run on the card before any performance claim. Re-verify PCI/UUID/render node and occupancy first when a card frees."
+}

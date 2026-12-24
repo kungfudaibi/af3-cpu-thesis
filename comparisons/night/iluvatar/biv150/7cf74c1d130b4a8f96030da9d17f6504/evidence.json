@@ -1,0 +1,140 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "clang -x ivcore",
+    "disassembler": "ixobjdump --sass"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16/float16, fp32 accumulate",
+    "eps": 1e-05
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {
+    "store_reduce": {
+      "file": "out/store_reduce_check.txt",
+      "tool": "tools/store_reduce_check.py",
+      "t256": {
+        "store": {
+          "opcode_equal": true,
+          "canonical_equal": false,
+          "literal_equal": false
+        },
+        "reduce": {
+          "opcode_equal": true,
+          "canonical_equal": false,
+          "literal_equal": false
+        }
+      },
+      "t1024": {
+        "store": {
+          "opcode_equal": true,
+          "canonical_equal": true,
+          "literal_equal": true
+        },
+        "reduce": {
+          "opcode_equal": true,
+          "canonical_equal": true,
+          "literal_equal": true
+        }
+      },
+      "interpretation": "at 256 threads the store and reduction streams keep the same opcode sequence but not the same dataflow shape; the honest claim is opcode-level equality only",
+      "withdrawn": "the earlier 'stores and reduction are byte-identical' phrasing"
+    },
+    "a64_trace": {
+      "file": "out/a64_trace.txt",
+      "finding": "all 8 a64 sites address through {v2,v3}/{v4,v5}, built from the kernel-parameter base plus the block row offset, i.e. x+base+(t*256+tid)*2",
+      "support": "ablation B collapses them to 0; ablation A leaves them at 8"
+    },
+    "single_pass_experiment": {
+      "file": "out/single_pass_experiment.txt",
+      "variant_A_half2_row": {
+        "instr": 298,
+        "dword": 16,
+        "dwordx4": 0,
+        "a64": 0,
+        "store": 8,
+        "rejected": "the 128-bit load disappears, so the change would no longer be a load-width change"
+      },
+      "variant_B_uint4_row": {
+        "instr": 346,
+        "dword": 16,
+        "dwordx4": 2,
+        "a64": 0,
+        "store": 12,
+        "rejected": "store count rises 8 to 12, indicating the row buffer spills"
+      },
+      "outcome": "neither kept; the candidate remains the vector-load version"
+    }
+  },
+  "correctness": {
+    "what_ran": {
+      "block_row_tiling": {
+        "cmd": "python3 tools/index_check.py",
+        "result": "PASS",
+        "detail": "threads 128/256/1024 x rows 2/7/64/256: each block covers exactly its own row once, no cross-row leak"
+      },
+      "cpu_numeric_contract": {
+        "cmd": "python3 tools/runner.py --cpu",
+        "rc": 0,
+        "eps": 1e-05,
+        "scope": "fp32 accumulate + single fp16 cast only; the kernels are NOT executed"
+      },
+      "device_rows_64": {
+        "cmd": "python3 tools/runner.py --rows 64",
+        "rc": 3,
+        "pairs": [],
+        "blocked_at": "cudaGetDeviceCount rc=1001"
+      },
+      "device_rows_256": {
+        "cmd": "python3 tools/runner.py --rows 256",
+        "rc": 3,
+        "pairs": [],
+        "blocked_at": "cudaGetDeviceCount rc=1001"
+      }
+    },
+    "what_did_not_run": [
+      "no device execution of either kernel",
+      "no comparison of either kernel against a numeric reference (the CPU check validates the contract description, not kernel output)",
+      "no token or logit check; the kernels are not wired into a model path"
+    ],
+    "known_codegen_deviation": "at 256 threads the store and reduction streams keep the same opcode sequence but not the same dataflow shape (see out/store_reduce_check.txt); only the opcode level is verified equal",
+    "clean_tree": {
+      "apply_rc": 0,
+      "build_rc": 0,
+      "index_check": "PASS",
+      "store_reduce_check_rc": 0,
+      "cpu_contract_rc": 0,
+      "tools_create_out_dir": true
+    }
+  },
+  "pairs": [],
+  "limitations": [
+    "Device unavailable (cuInit=1001).",
+    "pairs empty; no timing data."
+  ],
+  "next_direction": "Settle the store/reduction comparison with a definition-order canonical form; trace the a64 addresses."
+}

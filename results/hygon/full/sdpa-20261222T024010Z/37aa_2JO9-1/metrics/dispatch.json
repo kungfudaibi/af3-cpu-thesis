@@ -1,0 +1,9 @@
+{
+  "program": "sdpa",
+  "calls": 1,
+  "axes": {
+    "False": 9,
+    "True": 9
+  },
+  "fallback": 16
+}

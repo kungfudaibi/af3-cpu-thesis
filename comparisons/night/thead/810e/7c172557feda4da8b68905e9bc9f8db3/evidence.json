@@ -1,0 +1,51 @@
+{
+  "hardware": {
+    "node": "810e",
+    "arch": "x86_64",
+    "assigned_device": "/dev/alixpu_ppu0",
+    "device_open": {
+      "open": "error",
+      "errno": 19,
+      "strerror": "No such device"
+    },
+    "sdk_mode": "0o700",
+    "identity_status": "UNVERIFIED - open() fails, sysfs virtual"
+  },
+  "framework": {
+    "vllm": "0.24.0+empty",
+    "torch": "2.10.0",
+    "triton": null,
+    "flashinfer": "0.6.8.post1+v0.1.0.ppu2.1.0"
+  },
+  "sdk": {
+    "path": "/usr/local/PPU_SDK",
+    "mode": "0o700",
+    "owner": "0:0",
+    "readable": false,
+    "PPU_VERSION_env": "v2.1.0"
+  },
+  "operator": {
+    "name": "GDN prefill",
+    "status": "fixing the three defects the review named: paired twin records, stale wording, stub-count basis"
+  },
+  "reproduction": {
+    "project": "/workspace/810e-gdn-pla",
+    "prior_artifact": "/workspace/jobs/bad0836692754130abba1155059c7b65"
+  },
+  "instruction_evidence": {
+    "available": false
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "/dev/alixpu_ppu0 ENODEV(19)",
+    "PPU_SDK 0700 root:root",
+    "torch unimportable; triton absent",
+    "pairs empty: no timing"
+  ],
+  "next_direction": [
+    "Paired before/after twin records with identical argv+cwd; purge stale 'dropped' wording"
+  ]
+}

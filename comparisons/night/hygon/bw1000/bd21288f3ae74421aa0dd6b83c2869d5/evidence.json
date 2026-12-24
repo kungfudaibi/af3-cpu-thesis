@@ -1,0 +1,129 @@
+{
+  "hardware": {
+    "node": "bw1000",
+    "hostname": "ac949e18fe90",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6320",
+    "render_node_present": true,
+    "kfd_node_present": true,
+    "gpu_busy_percent": "0",
+    "mem_busy_percent": "100",
+    "vram_used_bytes": "2207744",
+    "vram_total_bytes": "68702699520",
+    "assigned_node_expected": {
+      "node": "bw1100",
+      "pci": "0x1d94:0x6430",
+      "vram_total_bytes": "154602045440",
+      "dtk": "26.02.0-0"
+    },
+    "observation_source": "sysfs /sys/class/drm/renderD128/device, /etc/hostname, realpath /opt/dtk"
+  },
+  "framework": {
+    "vllm": "not importable here: no torch, no /usr/local/lib/python3.10/dist-packages tree",
+    "aiter": "absent in this container",
+    "dispatch_status": "none: the bw1100 device code object is missing, so no dispatch was examined and none is claimed"
+  },
+  "sdk": {
+    "name": "DTK",
+    "root": "/opt/dtk-26.04",
+    "dcc_version": "25.10.0-0",
+    "note": "this is the bw1000 DTK 25.10.0-0; the assigned node runs 26.02.0-0, so nothing compiled here is attributable to it"
+  },
+  "operator": {
+    "name": "fused_add_rms_norm",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16 in/out, float32 accumulation",
+    "status": "not analysed this round: the bw1100 binary is not on this filesystem"
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-nodegate",
+    "patch": "/workspace/jobs/bd21288f3ae74421aa0dd6b83c2869d5/change.patch",
+    "runner": "bash tools/run.sh",
+    "commands": {
+      "bw1000": "/opt/worker-python/bin/python3 tools/node_gate.py --expect bw1000 --json build_gate_bw1000.json",
+      "bw1100": "/opt/worker-python/bin/python3 tools/node_gate.py --expect bw1100 --json build_gate_bw1100.json"
+    },
+    "replay": "applied change.patch into an empty git tree; tools/run.sh reproduced both gate files field-for-field"
+  },
+  "instruction_evidence": {
+    "status": "none this round",
+    "why": "the 634-instruction FusedAddEnumE1 kernel lives in aiter module_rmsnorm.so, absent here; no bw1000 instruction result is relabelled as bw1100",
+    "gates": {
+      "bw1000": {
+        "checks": {
+          "dtk_root_matches": true,
+          "hostname_token_matches": false,
+          "node_artifact_present": null,
+          "pci_matches": true
+        },
+        "exit": 0,
+        "expected_node": "bw1000",
+        "failed": [],
+        "informational": [
+          "hostname_token_matches"
+        ],
+        "observed": {
+          "dtk_root": "/opt/dtk-26.04",
+          "dtk_version": "25.10.0-0",
+          "gpu_busy_percent": "0",
+          "hostname": "ac949e18fe90",
+          "kfd_node": true,
+          "mem_busy_percent": "100",
+          "pci": "0x1d94:0x6320",
+          "render_node": true,
+          "vram_total_bytes": "68702699520",
+          "vram_used_bytes": "2207744"
+        },
+        "verdict": "match"
+      },
+      "bw1100": {
+        "checks": {
+          "dtk_root_matches": true,
+          "hostname_token_matches": false,
+          "node_artifact_present": false,
+          "node_artifact_sha256": null,
+          "pci_matches": false
+        },
+        "exit": 1,
+        "expected_node": "bw1100",
+        "failed": [
+          "pci_matches",
+          "node_artifact_present"
+        ],
+        "informational": [
+          "hostname_token_matches"
+        ],
+        "observed": {
+          "dtk_root": "/opt/dtk-26.04",
+          "dtk_version": "25.10.0-0",
+          "gpu_busy_percent": "0",
+          "hostname": "ac949e18fe90",
+          "kfd_node": true,
+          "mem_busy_percent": "100",
+          "pci": "0x1d94:0x6320",
+          "render_node": true,
+          "vram_total_bytes": "68702699520",
+          "vram_used_bytes": "2207744"
+        },
+        "verdict": "mismatch"
+      }
+    },
+    "excerpt": "bw1000 gate (this container):\n  hostname            ac949e18fe90\n  renderD128          0x1d94:0x6320\n  /opt/dtk         -> /opt/dtk-26.04\n  hipcc dcc version   25.10.0-0\n  verdict             match (failed: none)\nbw1100 gate (assigned node):\n  expected PCI        0x1d94:0x6430\n  observed PCI        0x1d94:0x6320\n  expected artifact   /usr/local/lib/python3.10/dist-packages/aiter/jit/module_rmsnorm.so\n  artifact present    False\n  verdict             mismatch (failed: pci_matches, node_artifact_present)",
+    "profile_counters": "none: no device work, no profiler"
+  },
+  "correctness": {
+    "status": "not applicable: no candidate built, the target binary is absent"
+  },
+  "pairs": [],
+  "limitations": [
+    "This container is the bw1000 node: PCI 0x1d94:0x6320, 68,702,699,520 B VRAM, DTK 25.10.0-0. The assigned bw1100 node is PCI 0x1d94:0x6430 with 154,602,045,440 B VRAM and DTK 26.02.0-0.",
+    "The bw1100 device artifact (aiter module_rmsnorm.so) is absent, /usr/local/lib/python3.10/dist-packages does not exist and torch cannot be imported, so the previous round's kernel analysis cannot be continued or re-derived here.",
+    "No device work was submitted. Occupancy (0 % busy, 100 % mem-busy) is coarse sysfs without per-process attribution and does not establish idleness in any case.",
+    "pairs is empty: no bw1100 timing, correctness or dispatch claim is made.",
+    "The hostname token check is informational because containers here are named by id (ac949e18fe90), not by node; PCI and artifact presence are the binding checks."
+  ],
+  "next_direction": "Re-run on the bw1100 container (PCI 0x1d94:0x6430, DTK 26.02.0-0) where module_rmsnorm.so exists, and begin with tools/node_gate.py --expect bw1100, which exits 0 only on the right node. Then close the three items the last bw1100 review left open: range-aware karg attribution for the two p_y store pairs (accept a source register that falls inside a wider s_load range, not only an exact match), the second pair's own guard (v_lshlrev_b32 v0 + v_add3_u32 v0, v8, v0, s6 - not the v9 guard), and decoding the resource descriptor's bounds field so boundary behaviour before and after the merge is explicit. Only then rebuild the twin and, if HIP enumerates a device, time it."
+}

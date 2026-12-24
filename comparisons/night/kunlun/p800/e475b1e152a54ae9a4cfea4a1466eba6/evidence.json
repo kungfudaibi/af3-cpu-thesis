@@ -1,0 +1,139 @@
+{
+  "hardware": {
+    "assigned_mapping": "/dev/xpu0 plus /dev/xpuctrl, single card, as provided by the container",
+    "identity": "not independently confirmed: /sys/class/drm/card0/device is PCI 1A03:2000 (ast display) and is NOT evidence of the Kunlun device; /dev/xpu0 has no matching readable sysfs entry",
+    "occupancy": "not queried by opening the device. The assignment states card 0 serves an existing service, so it is treated as busy.",
+    "device_work_submitted": false,
+    "device_open_calls": 0,
+    "device_identity_from_reference": "host_card xpu-smi index 3, PCI 00000000:2E:00.0 (from reference provenance.json, not re-verified here)"
+  },
+  "framework": {
+    "installed_vllm": "0.24.0+flagos",
+    "installed_plugin": "vllm-plugin-fl 0.3.0",
+    "installed_torch": "2.9.0+cu129",
+    "trace_reported_vllm": "0.32.0",
+    "build_mismatch": true,
+    "mismatch_effect": "The 112.7 ms attribution comes from traces labelled 0.32.0; the installed source that carries the call site is 0.24.0+flagos. Source at lines 1513-1514 is textually the same pattern, but bit-level identity of the two builds is unproven.",
+    "python_runtime": "/flagos/bin/python is not executable by this user (permission denied); no torch/triton import was possible, so no device or kernel launch was attempted."
+  },
+  "sdk": {
+    "xpu_smi": "5.41.0 (reference provenance; not re-run)",
+    "compiler": "KUNLUNXIN XPU C/C++ Compiler 4.0.0, based on clang 22.1.8 (da251dd1eaf71d82b536c5fc88dc26814452d770)",
+    "compiler_path": "/opt/flagtree/triton/backends/xpu/xpu3/bin/clang",
+    "target": "xpu3-baidu-none-gnu",
+    "objdump": "/opt/flagtree/triton/backends/xpu/xpu3/bin/llvm-objdump (reports elf32-xpu but has no xpu disassembler registered; -d refuses with 'unknown architecture')"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather and boolean-mask zero",
+    "call_site": "/flagos/lib/python3.10/site-packages/vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py:1513-1514",
+    "baseline_code": [
+      "initial_state = ssm_state[prefill_state_indices]",
+      "initial_state[~prefill_has_initial_state, ...] = 0"
+    ],
+    "shape": "SSM rows are [num_v_heads, head_k_dim, head_v_dim] fp32 per sequence; Qwen3.5-35B-A3B GDN layer state shape follows MambaStateShapeCalculator.gated_delta_net_state_shape. /model/config.json is absent in this container, so H/K/V were not re-read from the checkpoint.",
+    "dtype": "float32 state with bfloat16 model activations (MambaStateDtypeCalculator gated_delta_net_state_dtype); trace kernel names _index_jit_function / _index_put_jit_function are the XPU aten index kernels",
+    "trace_counters": [
+      {
+        "tag": "orig1",
+        "phase_ms": 778.602,
+        "index_launches": 40,
+        "index_sum_ms": 52.864,
+        "index_put_launches": 30,
+        "index_put_sum_ms": 59.831,
+        "combined_sum_ms": 112.696,
+        "combined_union_ms": 112.696
+      },
+      {
+        "tag": "orig2",
+        "phase_ms": 767.15,
+        "index_launches": 40,
+        "index_sum_ms": 52.994,
+        "index_put_launches": 30,
+        "index_put_sum_ms": 59.862,
+        "combined_sum_ms": 112.857,
+        "combined_union_ms": 112.857
+      }
+    ],
+    "attribution": "Each GDN layer performs one gather (40 index launches = 30 layers + 10 elsewhere) and one masked write (30 index_put launches). The zero step materialises ~keep through aten::nonzero_numpy / aten::is_nonzero (30 and 40 calls), so the boolean-mask write is part of the same call site.",
+    "candidate_trace_control": [
+      {
+        "tag": "cand1",
+        "phase_ms": 633.276,
+        "index_launches": 10,
+        "index_put_launches": 0,
+        "combined_sum_ms": 1.316
+      },
+      {
+        "tag": "cand2",
+        "phase_ms": 629.036,
+        "index_launches": 10,
+        "index_put_launches": 0,
+        "combined_sum_ms": 1.341
+      }
+    ],
+    "candidate_trace_note": "The reference candidate trace used a fused Triton kernel (30 _gather_or_zero launches, ~4.5 ms). It is NOT this patch. It is cited only as evidence that this call site accounts for the traced launches; it is not a measurement of the patch below.",
+    "shape_evidence": "Reference kernel-correctness.json cases use per-row shape (32,128,128) = [num_v_heads=32, head_k_dim=128, head_v_dim=128]; /model/config.json is not mounted in this container, so these dimensions were not re-read from the checkpoint."
+  },
+  "reproduction": {
+    "project": "/workspace/p800-gdn",
+    "artifacts_in_run_dir": [
+      "change.patch",
+      "check_state_path.py",
+      "run_checks.sh",
+      "artifacts/"
+    ],
+    "commands": [
+      "bash /workspace/jobs/e475b1e152a54ae9a4cfea4a1466eba6/run_checks.sh",
+      "python3 /workspace/p800-gdn/attribute.py /workspace/reference/gdn-prefill/traces/prefill1.json.gz orig1 /workspace/reference/gdn-prefill/traces/prefill2.json.gz orig2 attrib.json",
+      "/opt/flagtree/triton/backends/xpu/xpu3/bin/clang --target=xpu3-baidu-none-gnu -O3 -S -o gz_min.s gz_min.cpp",
+      "/opt/flagtree/triton/backends/xpu/xpu3/bin/clang --target=xpu3-baidu-none-gnu -O3 -c -o gz_min.o gz_min.cpp"
+    ],
+    "trace_source": "/workspace/reference/gdn-prefill/traces (original) and /workspace/reference/gdn-prefill/candidate-traces (candidate), read-only"
+  },
+  "instruction_evidence": {
+    "kind": "XPU assembly emitted offline by the installed KUNLUNXIN clang for a source-level mirror of the gather+zero kernel",
+    "compiler_command": "/opt/flagtree/triton/backends/xpu/xpu3/bin/clang --target=xpu3-baidu-none-gnu -O3 -S -o gz_min.s gz_min.cpp",
+    "object_command": "/opt/flagtree/triton/backends/xpu/xpu3/bin/clang --target=xpu3-baidu-none-gnu -O3 -c -o gz_min.o gz_min.cpp",
+    "object_format": "elf32-xpu, architecture xpu (verified with llvm-objdump -f)",
+    "excerpt": "\tfmac.s r11, r12, r10\n\tble.s r7, r11, .LBB0_4\n# %bb.1:                                # %if.then3\n\tloadli.w r10,  4(r1)\n\tslli r1, r11, 2\n\tadd.s r4, r4, r10\n\tload.bu r11, 0(r4)\n\taddli r4, zero, 0\n\tbeq r11, zero, .LBB0_3\n# %bb.2:                                # %if.then3\n\tslli r4, r10, 3\n\tzext_int2long r[11:12], r6\n\taddli r6, zero, 63\n\tadd.s r2, r2, r1",
+    "excerpt_meaning": "addli/lui+addli compute blockIdx and threadIdx; loadli.w fetches the gather index; load.d plus sra.d/and.d/add.ul is the 64-bit signed index sign-extension and negative-index fixup; mul.sl scales by row_stride; loadli.w at the end is the state row load. The keep-flag select zeroes the output when the row has no history. This is real emitted XPU assembly, not a hand-written listing.",
+    "attribution_caveat": "The assembly is for a small C mirror compiled to the same xpu3 target, not for the Triton kernel inside the trace. The trace counters, not this assembly, are the latency evidence. No speedup follows from this excerpt.",
+    "disassembly_blocker": "llvm-objdump registers only x86/x86-64/nvptx/amdgcn/r600; it reads gz_min.o as elf32-xpu but refuses -d with 'unknown architecture', so no object-level disassembly of the XPU binary is possible in this container."
+  },
+  "correctness": {
+    "method": "Offline semantic model of the guarded path: baseline ssm_state[indices] then ~keep rows := 0, versus the candidate's three-way branch. Pure Python, no device, exact equality on tagged rows.",
+    "cases": 20,
+    "bit_exact": 20,
+    "failures": 0,
+    "coverage": {
+      "all_no_history": true,
+      "all_history": true,
+      "mixed": true,
+      "negative_indices": true,
+      "duplicate_indices": true,
+      "int32_int64": false,
+      "index_dtype_note": "Pure-Python semantic model uses Python ints; index width (int32/int64) is NOT exercised by this check. The reference kernel-correctness.json covers int32/int64 for the earlier fused-kernel candidate, not for this patch."
+    },
+    "negative_index_ok": true,
+    "all_false_returns_zeros": true,
+    "patch_applies": "patch -p1 --dry-run and a real apply against a copy of the installed source both succeed; the patched file parses with ast.parse and still contains the original mixed-batch zero line.",
+    "not_checked": [
+      "No execution on XPU, so tensor-level equality of the real kernel is not verified.",
+      "Model token/logit parity was not run: no device, no servable model, and /model/config.json is absent.",
+      "The 24/24 elementwise result in the reference belongs to the prior fused-kernel candidate, not to this patch."
+    ],
+    "rerun_from_run_dir_rc": 0,
+    "patch_apply_rc": 0,
+    "patched_file_matches_reference_candidate": true
+  },
+  "pairs": [],
+  "limitations": [
+    "Offline only: zero device work, zero service starts, zero benchmark runs. No speedup or quality claim is made.",
+    "Installed vLLM is 0.24.0+flagos while the traces report 0.32.0; call-site text matches but build identity is unproven.",
+    "The per-trace 112.7 ms is device time summed over 30 GDN layers across the whole prefill, not per-request latency and not a saving.",
+    "The patch is unvalidated on hardware; the mixed-batch branch is byte-identical to baseline, the all-history branch removes only the redundant zero write, and the all-no-history branch removes both.",
+    "Device identity and occupancy could not be confirmed offline; the ast PCI entry is a display device and must not be read as the Kunlun card.",
+    "No XPU object disassembly is available: the shipped llvm-objdump has no xpu disassembler."
+  ],
+  "next_direction": "On an approved idle device: apply change.patch, run the same 128-token prefill with all-no-history, all-history and mixed batches, and compare GDN state and logits bitwise. Then run interleaved baseline/candidate pairs with warmup and synchronization, capturing TTFT, prefill step time, index/index_put launch counts and end-to-end latency. If XPU object-level disassembly is required, obtain a toolchain whose llvm-objdump registers the xpu target; the compiler's -S output is the only instruction-level evidence available here."
+}

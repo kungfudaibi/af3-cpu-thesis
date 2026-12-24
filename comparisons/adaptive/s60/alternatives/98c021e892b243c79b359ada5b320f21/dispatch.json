@@ -1,0 +1,4 @@
+{
+  "topic": "检查已安装 DeepSeek-V4 attention 输入投影与 Q/KV 分割之间是否拷贝，记录实际存储别名及 stride。",
+  "created": "2026-11-20T02:12:07.189596+00:00"
+}

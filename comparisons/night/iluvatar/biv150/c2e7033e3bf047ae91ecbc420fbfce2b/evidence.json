@@ -1,0 +1,90 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset; single node",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001; cudaGetDeviceCount=1001"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "clang -x ivcore",
+    "disassembler": "ixobjdump --sass (ivcore11)"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16 in/out, float32 accumulate",
+    "eps": 1e-05
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {
+    "block_width_selection": {
+      "call_site": "0xc40e6b7: cmp $0x80,%r14d ; mov $0x400,%esi ; cmovae %eax,%esi",
+      "rule_rows_le_127": "block = 1024 threads (constant $0x400)",
+      "rule_rows_ge_128": "block = ((hidden + 0xfff) >> 4) & 0xf00, i.e. 256 at 4096, 512 at 8192, 1024 at 16384",
+      "switch_point_measured": "rows=127 -> 1024, rows=128 -> 256 (no intermediate values)",
+      "samples": {
+        "512": 256,
+        "1024": 256,
+        "2048": 256,
+        "4096": 256,
+        "8192": 512,
+        "16384": 1024
+      },
+      "not_established": "the rows>=128 formula was only checked at 6 hidden sizes and one rows value; non-multiples of 4096 were not swept",
+      "why_it_matters": "the vendor block for hidden=4096 depends on rows, so a single fixed block width cannot represent the vendor path"
+    },
+    "build_matrix": {
+      "note": "both vendor widths built from the same sources via -DTHREADS",
+      "256": {
+        "baseline_instr": 992,
+        "candidate_instr": 988
+      },
+      "1024": {
+        "baseline_instr": 1094,
+        "candidate_instr": 1090
+      },
+      "loads": "96x ml_lsa_load_dword vs 32x ml_lsa_load_dword + 8x ml_lsa_load_dwordx4 (identical at both widths)",
+      "stores": "32x ml_lsa_store_dword in all four builds",
+      "reduction": "shuffle_rtn=5, sl_barrier=2, fma_f32=70 in all four builds"
+    },
+    "block_reaches_launch": {
+      "tail": "0xc40e835 __ixPopCallConfiguration ; 0xc40e83f-0xc40e84d reload the popped config into rsi/rdx/rcx/r8 ; 0xc40e852 kernel ptr from GOT c4c7b30 ; 0xc40e866 ixLaunchKernel@plt",
+      "conclusion": "the wrapper itself does not rewrite grid/block between the push and the launch; whether the driver honours it was not verifiable without a device"
+    }
+  },
+  "correctness": {
+    "device": "NOT RUN (cudaGetDeviceCount=1001)",
+    "cpu_contract_rc": 0,
+    "cpu_eps": 1e-05,
+    "cpu_note": "checks the fp32-accumulate + single-fp16-cast contract only; fp16 rounding budget 3.885e-3 abs, tolerance rtol=atol=5e-3",
+    "device_path": "runner compares both variants against a numpy fp32 reference on identical input, then warms up, synchronises, and records interleaved pairs; not executed here",
+    "device_runs_attempted": {
+      "threads=256": "rc=3, pairs=[]",
+      "threads=1024": "rc=3, pairs=[]"
+    }
+  },
+  "pairs": [],
+  "limitations": [
+    "Device compute unavailable (cuInit=1001, /dev/itrctl ENOENT).",
+    "pairs empty; no timing, throughput, token or logit data.",
+    "rows>=128 block formula checked at 6 hidden sizes only; the rows<128 constant 1024 was checked for 256<=hidden<=16384."
+  ],
+  "next_direction": "Not yet done and still feasible offline: confirm the driver applies the pushed grid/block unchanged by reading the ixLaunchKernel argument registers at 0xc40e859. On a working card, run tools/runner.py --threads 256 --rows 256 and --threads 1024 --rows 64 so each comparison uses the vendor's own width for that shape."
+}

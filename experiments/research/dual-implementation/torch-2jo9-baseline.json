@@ -1,0 +1,12 @@
+{
+  "elapsed_s": 164.06247926107608,
+  "peak_rss_kib": 6156652,
+  "torch": "2.5.1+cpu",
+  "batch": "20261122_194144",
+  "model_and_extraction_s": 151.88,
+  "feature_preparation_s": 6.11,
+  "verified_sample_count": 5,
+  "atoms_per_sample": 302,
+  "cpu_set": "10-19",
+  "numa_node": 0
+}

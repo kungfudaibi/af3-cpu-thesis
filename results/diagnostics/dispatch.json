@@ -1,0 +1,403 @@
+{
+  "torch": "2.5.1+cpu",
+  "cpu": "AVX512",
+  "cores": [
+    32,
+    36,
+    37,
+    39,
+    40,
+    42,
+    43,
+    46
+  ],
+  "runs": {
+    "torch": {
+      "meta": {
+        "max_abs": 0.0,
+        "close": true
+      },
+      "gflops": 149.43142706894295,
+      "times": [
+        0.1149682467803359,
+        0.11492345482110977,
+        0.1149603957310319,
+        0.11662428360432386,
+        0.11496149748563766,
+        0.11493311636149883,
+        0.114990777336061,
+        0.11499081738293171,
+        0.11500302795320749
+      ],
+      "sample": {
+        "samples": 304,
+        "symbols": [
+          [
+            "?",
+            298
+          ],
+          [
+            "mkl_blas_def_sgemm_copyan",
+            5
+          ],
+          [
+            "mkl_blas_def_sgemm_copybn",
+            1
+          ]
+        ],
+        "instructions": [
+          [
+            "libtorch_cpu.so",
+            "c522c93",
+            3,
+            "movaps 0xcd0(%rax),%xmm0"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c520cd5",
+            3,
+            "movaps 0x960(%rbx),%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c5213e9",
+            2,
+            "movaps 0xd10(%rbx),%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c5215a8",
+            2,
+            "movaps 0xde0(%rbx),%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c520b90",
+            2,
+            "movaps 0x8d0(%rbx),%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c52100a",
+            2,
+            "movaps 0xb20(%rbx),%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c520e9b",
+            2,
+            "movaps 0xa70(%rbx),%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c51f969",
+            2,
+            "movss  0x4(%rbp),%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c5211ae",
+            2,
+            "movaps 0xbd0(%rbx),%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c51ff4c",
+            2,
+            "mulps  %xmm0,%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c522b2c",
+            2,
+            "movaps 0x18d0(%rbx),%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c520bc8",
+            2,
+            "addps  %xmm1,%xmm12"
+          ]
+        ]
+      }
+    },
+    "openblas": {
+      "meta": {
+        "backend": "openblas",
+        "config": "OpenBLAS 0.3.20 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64",
+        "cpu": "Zen",
+        "threads": 8,
+        "max_abs": 0.0001068115234375,
+        "close": false
+      },
+      "gflops": 520.1507884032526,
+      "times": [
+        0.03304140269756317,
+        0.033028632402420044,
+        0.033021872863173485,
+        0.033068583346903324,
+        0.03297622222453356,
+        0.033003322780132294,
+        0.032945881597697735,
+        0.033065253868699074,
+        0.03303120285272598
+      ],
+      "sample": {
+        "samples": 239,
+        "symbols": [
+          [
+            "sgemm_kernel_ZEN",
+            216
+          ],
+          [
+            "sgemm_oncopy_ZEN",
+            12
+          ],
+          [
+            "sgemm_beta_ZEN",
+            5
+          ],
+          [
+            "__sched_yield",
+            4
+          ],
+          [
+            "sgemm_itcopy_ZEN",
+            1
+          ]
+        ],
+        "instructions": [
+          [
+            "libopenblas.so.0",
+            "1851fbf",
+            8,
+            "vmovss %xmm12,-0x34(%rax)"
+          ],
+          [
+            "libc.so.6",
+            "108d0b",
+            4,
+            "cmp    $0xfffffffffffff001,%rax"
+          ],
+          [
+            "libopenblas.so.0",
+            "184e309",
+            3,
+            "vbroadcastss 0x14(%r8,%r12,4),%ymm3"
+          ],
+          [
+            "libopenblas.so.0",
+            "184df92",
+            3,
+            "vbroadcastss (%r8,%r12,4),%ymm3"
+          ],
+          [
+            "libopenblas.so.0",
+            "184dbb3",
+            3,
+            "vfmadd231ps %ymm2,%ymm3,%ymm9"
+          ],
+          [
+            "libopenblas.so.0",
+            "184dc29",
+            3,
+            "vfmadd231ps %ymm2,%ymm3,%ymm9"
+          ],
+          [
+            "libopenblas.so.0",
+            "184db32",
+            3,
+            "vbroadcastss 0x14(%r8,%r12,8),%ymm3"
+          ],
+          [
+            "libopenblas.so.0",
+            "184d9af",
+            3,
+            "vbroadcastss 0x4(%r8,%r12,8),%ymm3"
+          ],
+          [
+            "libopenblas.so.0",
+            "184e00f",
+            3,
+            "vfmadd231ps %ymm2,%ymm3,%ymm13"
+          ],
+          [
+            "libopenblas.so.0",
+            "184f93c",
+            3,
+            "vbroadcastsd 0x8(%r8,%r12,4),%ymm3"
+          ],
+          [
+            "libopenblas.so.0",
+            "184d9c0",
+            3,
+            "vbroadcastss 0x8(%r8,%r12,8),%ymm3"
+          ],
+          [
+            "libopenblas.so.0",
+            "184e0d6",
+            3,
+            "vbroadcastss 0x14(%r8),%ymm3"
+          ]
+        ]
+      }
+    },
+    "onednn": {
+      "meta": {
+        "backend": "onednn",
+        "threads": 8,
+        "max_abs": 0.0001392364501953125,
+        "close": false
+      },
+      "gflops": 553.9909985862943,
+      "times": [
+        0.03100268729031086,
+        0.031008618883788586,
+        0.031010079197585583,
+        0.03101464919745922,
+        0.031019989401102066,
+        0.031034070067107677,
+        0.03102483879774809,
+        0.031007208861410618,
+        0.031011098064482212
+      ],
+      "sample": {
+        "samples": 254,
+        "symbols": [
+          [
+            "?",
+            10
+          ]
+        ],
+        "instructions": [
+          [
+            "libgomp-a34b3233.so.1",
+            "18c99",
+            7,
+            "jne    18c88 <omp_get_num_procs@@OMP_1.0+0x408>"
+          ],
+          [
+            "libgomp-a34b3233.so.1",
+            "18b21",
+            3,
+            "jne    18b10 <omp_get_num_procs@@OMP_1.0+0x290>"
+          ]
+        ]
+      }
+    },
+    "bmm": {
+      "meta": {},
+      "gflops": 158.23108100231428,
+      "times": [
+        0.004052888602018356,
+        0.0022382885217666626,
+        0.00218258798122406,
+        0.0022036386653780937,
+        0.002191968262195587,
+        0.0022098077461123466,
+        0.0021845372393727303,
+        0.002199607901275158,
+        0.0021815579384565353
+      ],
+      "sample": {
+        "samples": 280,
+        "symbols": [
+          [
+            "?",
+            266
+          ],
+          [
+            "mkl_blas_def_sgemm_pst",
+            9
+          ],
+          [
+            "mkl_blas_def_sgemm_copyan",
+            2
+          ],
+          [
+            "mkl_blas_def_xsgemv",
+            1
+          ],
+          [
+            "mkl_blas_def_sgemm_copybn",
+            1
+          ]
+        ],
+        "instructions": [
+          [
+            "libtorch_cpu.so",
+            "c518129",
+            5,
+            "movlps %xmm7,(%rdx)"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c515622",
+            4,
+            "movaps 0x690(%rbx),%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c5155e3",
+            4,
+            "addps  %xmm1,%xmm4"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c518130",
+            4,
+            "movlps %xmm12,0x10(%rcx)"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c515822",
+            3,
+            "movaps 0x790(%rbx),%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c5155a1",
+            3,
+            "movaps 0x650(%rbx),%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c514ef8",
+            3,
+            "movaps 0x320(%rbx),%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c51559d",
+            3,
+            "addps  %xmm1,%xmm12"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c5153cb",
+            3,
+            "movaps 0x580(%rbx),%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c5155bd",
+            3,
+            "movaps 0x670(%rbx),%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c514fa1",
+            3,
+            "movaps 0x350(%rbx),%xmm1"
+          ],
+          [
+            "libtorch_cpu.so",
+            "c51589c",
+            3,
+            "movaps 0x7d0(%rbx),%xmm1"
+          ]
+        ]
+      }
+    }
+  }
+}

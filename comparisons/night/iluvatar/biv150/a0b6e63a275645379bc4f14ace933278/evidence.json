@@ -1,0 +1,140 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset; single visible node",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001 errno=2; cudaGetDeviceCount=1001"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05,
+    "call_path": "F.rms_norm -> torch.ops._ixformer_C.rms_norm -> libixformer_kernels.so :: rms_norm_3d<__half>"
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "/usr/local/corex/bin/clang -x ivcore",
+    "disassembler": "/usr/local/corex/bin/ixobjdump --sass (ivcore11)",
+    "nvcc": "194-byte stub printing a CUDA 10.2 banner; compiles nothing"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16 in/out, float32 accumulate",
+    "eps": 1e-05,
+    "reduction": "warp shuffle + shared",
+    "threads": {
+      "rows<=127": 1024,
+      "rows>=128": 256
+    }
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "build_cmd": "THREADS_LIST='256 1024' ./tools/build_offline.sh   (clang -x ivcore -O3 -DTHREADS=<T> -c ; ixobjdump --sass)",
+    "index_cmd": "python3 tools/index_check.py",
+    "dispatch_cmd": "python3 tools/dispatch_trace.py <rows> 1 4096 4096",
+    "launch_cmd": "python3 tools/launch_config.py 4096 64 127 128 256",
+    "device_cmd": "python3 tools/runner.py --rows 64   /   --rows 256   (both exit 3 here)",
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {
+    "kernel_identity": {
+      "file": "out/kernel_identity.txt",
+      "generic_path": "direct __device_stub__@plt calls (35 sites) carry hidden=4096",
+      "hidden128_path": "GOT c4c7b30 -> 128-specialised stub, then ixLaunchKernel; unrelated to hidden=4096",
+      "rows_le_127": "rms_norm_3d_kernel<__half,2u,2u,false> - 312 instr, 4x dword load, 2x dword store, 11 shfl, 1 bar",
+      "rows_ge_128": "rms_norm_3d_kernel<__half,8u,2u,false> - 690 instr, 28x dword load, 14x dword store, 11 shfl, 1 bar",
+      "dumps": [
+        "out/vendor_Lj2ELj2ELb0.sass",
+        "out/vendor_Lj8ELj2ELb0.sass"
+      ]
+    },
+    "baseline": {
+      "file": "kernels/rmsnorm_h2.cu",
+      "t1024": {
+        "instructions": 274,
+        "ml_lsa_load_dword": 4,
+        "ml_lsa_store_dword": 2,
+        "ml_slb_store_b32x1": 2,
+        "shuffle": 5,
+        "barrier": 2
+      },
+      "t256": {
+        "instructions": 339,
+        "ml_lsa_load_dword": 23,
+        "ml_lsa_store_dword": 8,
+        "ml_slb_store_b32x1": 2,
+        "shuffle": 5,
+        "barrier": 2
+      }
+    },
+    "candidate": {
+      "file": "kernels/rmsnorm_v4.cu",
+      "t1024": {
+        "instructions": 274,
+        "ml_lsa_load_dword": 4,
+        "ml_lsa_load_dwordx4": 0,
+        "note": "identical to baseline; PAIRS=2 (2 half2 = 4 halves) cannot host a 128-bit load"
+      },
+      "t256": {
+        "instructions": 346,
+        "ml_lsa_load_dword": 8,
+        "ml_lsa_load_dwordx4": 2,
+        "ml_lsa_store_dword": 8,
+        "note": "8x ml_lsa_load_a64_dword are read-only weight loads, not row loads"
+      }
+    },
+    "isolation_verified": {
+      "file": "out/isolation.json",
+      "stores_identical": true,
+      "reduction_identical": true,
+      "detail": "opcode multisets for stores and for shuffle/barrier/rsq match exactly within each block width"
+    },
+    "excerpts": {
+      "file": "out/sass_excerpts.txt"
+    },
+    "caveat": "static instruction counts are codegen facts, not a speedup"
+  },
+  "correctness": {
+    "block_row_tiling": {
+      "checker": "tools/index_check.py",
+      "result": "PASS",
+      "threads": [
+        128,
+        256,
+        1024
+      ],
+      "detail": "each block covers exactly the 2048 half2 slots of one row, once; max index 2047"
+    },
+    "regression_withdrawn": "earlier fixed PAIRS=32 overran the row 4x at 256 threads and 16x at 1024; those counts are withdrawn",
+    "cpu_contract_rc": 0,
+    "cpu_eps": 1e-05,
+    "cpu_scope": "fp32 accumulate + single fp16 cast only; fp16 rounding budget 3.885e-3, tolerance rtol=atol=5e-3",
+    "device": "NOT RUN - cudaGetDeviceCount rc=1001 at rows=64 (block 1024) and rows=256 (block 256)",
+    "clean_tree": {
+      "applied": true,
+      "build_rc": 0,
+      "index_check": "PASS",
+      "cpu_contract_rc": 0,
+      "device_rows_64": "n=0 pairs (rc=3 internal, device count 1001)",
+      "device_rows_256": "n=0 pairs"
+    }
+  },
+  "pairs": [],
+  "limitations": [
+    "Device compute unavailable: cuInit(0)=1001, cudaGetDeviceCount=1001, /dev/itrctl ENOENT. Causality between the missing node and rc=1001 is unverified.",
+    "pairs is empty by contract: no latency, throughput, token or logit data was produced; no speedup is claimed.",
+    "At 1024 threads (rows<=127) there is no load-width change to make: the candidate compiles identically to the baseline. The widening exists only at 256 threads (rows>=128).",
+    "The custom pair is a separate implementation, not a recompile of the framework kernel; correspondence is limited to reduction shape, fp32 accumulate, eps and block width.",
+    "Occupancy was checked only over visible container processes; a host-side user cannot be excluded."
+  ],
+  "next_direction": "Different feasible next action while the card stays blocked: verify the 256-thread weight-load attribution by mapping ml_lsa_load_a64_dword operands to the weight pointer, and extend index_check to rows>1 grids. On a working card run tools/runner.py --rows 64 and --rows 256 for correctness vs a numpy reference plus warmup/sync/interleaved pairs, then integrate into the vLLM/ixformer path before any model-level claim."
+}

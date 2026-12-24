@@ -1,0 +1,27 @@
+{
+  "synchronized_wall_seconds": 307.60690421600003,
+  "hlo_event_counts": {
+    "af3_distogram": 2,
+    "af3_confidence": 19,
+    "af3_diffusion": 21,
+    "unattributed": 18422,
+    "af3_trunk": 28868
+  },
+  "summed_hlo_event_seconds": {
+    "af3_distogram": 1.7659e-05,
+    "af3_confidence": 0.00048482099999999997,
+    "af3_diffusion": 0.007565725000000001,
+    "unattributed": 4.732483562,
+    "af3_trunk": 64.99121168900048
+  },
+  "attributed_event_fraction": 0.6107918532916421,
+  "trace_windows": [
+    {
+      "first_hlo_event_offset_seconds": 0.004707269,
+      "last_hlo_event_end_offset_seconds": 64.734129077,
+      "tail_without_hlo_events_seconds": 242.87277513900005,
+      "hlo_events": 47332
+    }
+  ],
+  "note": "Durations sum events and may overlap or nest. They are not phase wall times."
+}

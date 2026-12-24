@@ -1,0 +1,66 @@
+{
+  "hardware": {
+    "device_node": [
+      "/dev/gcu0"
+    ],
+    "sysfs_pci": "0000:83:00.0",
+    "pci_vendor_device": "0x1ea0/0x2a22",
+    "sdk_product_name": "ZIXIAO C200",
+    "dev_id_bytes": [
+      "84",
+      "83",
+      "57",
+      "66",
+      "51",
+      "55",
+      "49",
+      "50",
+      "48",
+      "50",
+      "48",
+      "52",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "hbm_bytes": "0xa7e000000",
+    "kernel_module_version": "1.10.6",
+    "occupancy_gcu_processes": "Total GCU processes count 0  \t running_count = 0, waiting_count = 0  \t dev_request_mask = 0x0, dev_running_mask = 0x0  ",
+    "state_map": "dtu\thlt_status\tdev_state 0\thealthy  \tidle 1\thealthy  \tidle 2\thealthy  \tidle 3\thealthy  \tidle 4\thealthy  \tidle 5\thealthy  \tidle 6\thealthy  \tidle 7\thealthy  \tidle ",
+    "device_count_visible_to_container": 1
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "vllm_plugin_fl": "0.3.0",
+    "torch_gcu": "2.10.0+3.7.20260408",
+    "flag_gems": "5.4.0"
+  },
+  "sdk": {
+    "topscc": "TOPSCC Version: v1.9.10 Enflame compiler version 5.2.7 ",
+    "efsmi": "1.9.10",
+    "driver": "1.10.6"
+  },
+  "operator": {
+    "name": "pending: layout conversion around FlagGems GCU300 rms_norm",
+    "shape_dtype": "pending"
+  },
+  "reproduction": {
+    "probe_src": "src/probe.c",
+    "probe_cmd": "gcc -O2 -I/opt/tops/include src/probe.c -L/opt/tops/lib -ltopsrt -Wl,-rpath,/opt/tops/lib -o build/probe && LD_LIBRARY_PATH=/opt/tops/lib ./build/probe",
+    "probe_rc": 134
+  },
+  "instruction_evidence": {
+    "status": "pending offline topscc compile + gcuobjdump"
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "runtime device init fails: topsGetDeviceCount aborts because /dev/gcuctl (char 238:0) is not mapped into the container; only /dev/gcu0 is present",
+    "efsmi reports: Error, driver not loaded",
+    "no device work performed; pairs intentionally empty"
+  ],
+  "next_direction": "offline topscc compile of baseline vs candidate layout-conversion kernel for GCU300, compare emitted instructions"
+}

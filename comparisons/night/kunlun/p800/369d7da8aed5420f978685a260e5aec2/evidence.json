@@ -1,0 +1,37 @@
+{
+  "hardware": {
+    "mapping": "/dev/xpu0 single card",
+    "card0": "live service; no device work submitted",
+    "device_work_submitted": false,
+    "device_open_calls": 0,
+    "identity": "unverified offline",
+    "occupancy": "not queried by opening device"
+  },
+  "framework": {
+    "installed_vllm": "0.24.0+flagos",
+    "trace_vllm": "0.32.0",
+    "build_mismatch": true
+  },
+  "sdk": {
+    "compiler": "KUNLUNXIN 4.0.0 / clang 22.1.8",
+    "target": "xpu3-baidu-none-gnu"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather + masked zero",
+    "call_site": "vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py:1513-1514"
+  },
+  "reproduction": {
+    "first_observation": "UTC=2026-11-19T15:23:20Z\n--- reference dir: any prebuilt framework kernel artifacts? ---\n/workspace/reference/gdn-prefill/original-quality.json\n/workspace/reference/gdn-prefill/summary.json\n/workspace/reference/gdn-prefill/traces/control1.json\n/workspace/reference/gdn-prefill/traces/decode2.json\n/workspace/reference/gdn-prefill/traces/prefill2.json\n/workspace/reference/gdn-prefill/traces/prefill1.json.gz\n/workspace/reference/gdn-prefill/traces/decode1.json\n/workspace/reference/gdn-prefill/traces/prefill1.json\n/workspace/reference/gdn-prefill/traces/warmup.json\n/workspace/reference/gdn-prefill/traces/decode2.json.gz\n/workspace/reference/gdn-prefill/traces/prefill2.json.gz\n/workspace/reference/gdn-prefill/traces/control3.json\n/workspace/reference/gdn-prefill/traces/control2.json\n/workspace/reference/gdn-prefill/traces/decode1.json.gz\n/workspace/reference/gdn-prefill/provenance.json\n/workspace/reference/gdn-prefill/quality_ab.py\n/workspace/reference/gdn-prefill/candidate-quality.json\n/workspace/reference/gdn-prefill/check_kernel.py\n/workspace/reference/gdn-prefill/jl_gdn_state.py\n/workspace/reference/gdn-prefill/launch-profile.py\n/workspace/reference/gdn-prefill/expert-cost.json\n/workspace/reference/gdn-prefill/decode-submit.json\n/workspace/reference/gdn-prefill/card-time.json\n/workspace/reference/gdn-prefill/reversal-quality.json\n/workspace/reference/gdn-prefill/phases.py\n/workspace/reference/gdn-prefill/README.md\n/workspace/reference/gdn-prefill/experiment.py\n/workspace/reference/gdn-prefill/capture.py\n/workspace/reference/gdn-prefill/candidate-traces/control1.json\n/workspace/reference/gdn-prefill/candidate-traces/decode2.json\n/workspace/reference/gdn-prefill/candidate-traces/prefill2.json\n/workspace/reference/gdn-prefill/candidate-traces/prefill1.json.gz\n/workspace/reference/gdn-prefill/candidate-traces/decode1.json\n/workspace/reference/gdn-prefill/candidate-traces/prefill1.json\n/workspace/reference/gdn-prefill/candidate-traces/warmup.json\n/workspace/reference/gdn-prefill/candidate-traces/decode2.json.gz\n/workspace/reference/gdn-prefill/candidate-traces/prefill2.json.gz\n/workspace/reference/gdn-prefill/candidate-traces/control3.json\n/workspace/reference/gdn-prefill/candidate-traces/control2.json\n/workspace/reference/gdn-prefill/candidate-traces/decode1.json.gz\n--- counts by extension ---\n     25 json\n     11 py\n      8 gz\n      1 md\n"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only."
+  ],
+  "next_direction": "Check reference dir for prebuilt kernel artifacts, then harden the parity harness."
+}

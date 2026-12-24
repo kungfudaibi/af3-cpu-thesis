@@ -1,0 +1,38 @@
+{
+  "id": "609d088d610e4294bd7330d80a85aa0d",
+  "created": "2026-11-20T02:12:07.187911+00:00",
+  "scope": "无需整模型权重，用合成张量检验 fused Q/KV RMSNorm 在非连续行步长、尾部边界及零 token 上的数值与分派；给出覆盖矩阵。",
+  "verified": false,
+  "evidence": {
+    "framework": null,
+    "operator": "fused_q_kv_rmsnorm",
+    "method": "synthetic tensors only; no model weights; compare fused wrapper vs CPU FP32 reference cast to bf16; dispatch captured via torch/triton launch instrumentation",
+    "correctness": {
+      "passed": null,
+      "reference": "CPU FP32 rmsnorm cast to bf16",
+      "run_on_device": null
+    },
+    "pairs": [],
+    "blocker": null
+  },
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "91a5665354014184a88c99ee2d1bc235",
+      "completed_utc": "2026-11-20T02:10:08.352638+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "cae6e61e095f4ce1bf381fcae6cbf704",
+      "completed_utc": "2026-11-20T02:11:43.481530+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 8
+    }
+  }
+}

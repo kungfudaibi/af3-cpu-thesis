@@ -1,0 +1,16 @@
+{
+  "stats": {
+    "baseline": {
+      "median_us": 263.33,
+      "p95_us": 268.986
+    },
+    "candidate": {
+      "median_us": 134.458,
+      "p95_us": 159.978
+    }
+  },
+  "median_reduction": 0.4893935366270459,
+  "paired_wins": 16,
+  "byte_exact": true,
+  "verdict": "accepted_microbenchmark"
+}

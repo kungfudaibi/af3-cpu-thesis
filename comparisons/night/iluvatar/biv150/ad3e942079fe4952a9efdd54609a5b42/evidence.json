@@ -1,0 +1,99 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "clang -x ivcore",
+    "disassembler": "ixobjdump --sass"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16/float16, fp32 accumulate",
+    "eps": 1e-05
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {
+    "resource_metadata": {
+      "file": "out/resource_metadata.txt",
+      "tool": "tools/elfmeta.py",
+      "source": "cubin .note msgpack (.vgpr_count/.sgpr_count/.vgpr_spill_count/.private_segment_fixed_size/.group_segment_fixed_size)",
+      "table": {
+        "h2_t256": {
+          "vgpr": 10,
+          "sgpr": 24,
+          "vgpr_spill": 0,
+          "private": 0,
+          "group": 32
+        },
+        "v4_t256": {
+          "vgpr": 15,
+          "sgpr": 24,
+          "vgpr_spill": 0,
+          "private": 0,
+          "group": 32
+        },
+        "v4_u4_t256": {
+          "vgpr": 15,
+          "sgpr": 24,
+          "vgpr_spill": 0,
+          "private": 0,
+          "group": 32
+        },
+        "h2_t1024": {
+          "vgpr": 10,
+          "sgpr": 24,
+          "vgpr_spill": 0,
+          "private": 0,
+          "group": 128
+        },
+        "v4_t1024": {
+          "vgpr": 10,
+          "sgpr": 24,
+          "vgpr_spill": 0,
+          "private": 0,
+          "group": 128
+        }
+      },
+      "supersedes": "the 'highest register index' proxy; it happened to agree (15 vs 10) but was not a measurement"
+    },
+    "blkstore_open_item": {
+      "status": "unresolved",
+      "observed": "v4_u4 emits 4 ml_lsa_blkstore_x1 against s[0:3] at offsets 0/256/512/768, fed by the preceding dwordx4",
+      "ruled_out": "shared memory - group_segment_fixed_size is 32 B, a 256-thread uint4 row needs 8192 B",
+      "withdrawn": "my first reading that v4_u4 keeps the row in shared memory",
+      "consequence": "v4_u4 is not shipped; its store target is not established"
+    },
+    "a64_attribution": {
+      "unchanged": "the 8 a64_dword in v4_t256 are the store-loop row re-read (ablation B)"
+    },
+    "caveat": "static codegen facts and toolchain metadata, not a speedup"
+  },
+  "correctness": {},
+  "pairs": [],
+  "limitations": [
+    "Device unavailable (cuInit=1001).",
+    "pairs empty; no timing data."
+  ],
+  "next_direction": "Get real resource metadata; then decide on the uint4 variant with evidence."
+}

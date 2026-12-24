@@ -1,0 +1,54 @@
+{
+  "hardware": {
+    "node": "bw1100",
+    "hostname": "53c929388881",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6430",
+    "device_nodes": [
+      "/dev/kfd",
+      "/dev/dri/renderD128"
+    ],
+    "gpu_busy_percent": "0",
+    "mem_busy_percent": "100",
+    "vram_used_bytes": "2150400",
+    "vram_total_bytes": "154602045440",
+    "observation_source": "sysfs /sys/class/drm/renderD128/device + /etc/hostname"
+  },
+  "framework": {
+    "vllm_root": "/usr/local/lib/python3.10/dist-packages/vllm",
+    "deployed_device_code": "/usr/local/lib/python3.10/dist-packages/aiter/jit/module_rmsnorm.so",
+    "so_bytes": 68259776,
+    "so_sha256": "2a463c56026c782fc72e95bf595a2f148c9e331be8a2bd4f1fbc22d5a9bf014c",
+    "dispatch_status": "offline attribution to the installed code object; no runtime trace available in this container"
+  },
+  "sdk": {
+    "name": "DTK",
+    "root": "/opt/dtk-26.04",
+    "disassembler": "/opt/dtk-26.04-DCC2602-0317/aillvm/bin/llvm-objdump -d --arch-name=amdgcn --mcpu=gfx936"
+  },
+  "operator": {
+    "name": "fused_add_rms_norm",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16 in/out",
+    "fusion": "FusedAddEnumE1",
+    "quantization": "none"
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1100-decode-rmsnorm",
+    "note": "extract the gfx936 image that carries a kentry<...1x4096...> symbol, disassemble, then bind each access to a kernel argument"
+  },
+  "instruction_evidence": {
+    "status": "not_yet_collected"
+  },
+  "correctness": {
+    "status": "not_yet_tested"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only: sysfs identity plus the deployed code-object hash. No device work submitted; occupancy has no per-process attribution."
+  ],
+  "next_direction": "The reviewer asked twice for per-access buffer attribution. Do it from kernel arguments: the Kargs struct order fixes which pointer sits at which kernarg offset, the prologue loads them in one s_load_dwordx8, and each address register descends from exactly one of them. Then state the width per argument and whether the residual read and write intervals are identical."
+}

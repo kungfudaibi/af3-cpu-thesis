@@ -1,0 +1,36 @@
+{
+  "hardware": {
+    "mapping": "/dev/xpu0 single card",
+    "card0": "live service; no device work submitted",
+    "device_work_submitted": false,
+    "device_open_calls": 0,
+    "identity": "unverified offline",
+    "occupancy": "not queried by opening device"
+  },
+  "framework": {
+    "installed_vllm": "0.24.0+flagos",
+    "trace_vllm": "0.32.0",
+    "build_mismatch": true
+  },
+  "sdk": {
+    "compiler": "KUNLUNXIN 4.0.0 / clang 22.1.8",
+    "target": "xpu3-baidu-none-gnu"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather + masked zero"
+  },
+  "reproduction": {
+    "first_observation": "UTC=2026-11-19T19:32:17Z\n--- REVIEW ITEM: evidence said verdict_rule.checks=0 while the report claimed 7 ---\nverdict_rule.checks = 0\n--- what the suite actually asserts about three-state verdicts ---\n10\n--- carried artifacts ---\nfiles 19 artifacts 5\n"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only; the verdict_rule.checks=0 defect is confirmed."
+  ],
+  "next_direction": "Fix the self-reported count, then test legacy resolved() semantics explicitly."
+}

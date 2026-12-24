@@ -1,0 +1,308 @@
+{
+  "hardware": {
+    "hostname": "53c929388881",
+    "pci": "0x1d94:0x6430",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6430",
+    "gpu_busy_percent": "0",
+    "mem_busy_percent": "100",
+    "vram_used_bytes": "2150400",
+    "vram_total_bytes": "154602045440",
+    "render_node_present": true,
+    "kfd_node_present": true,
+    "observation_source": "sysfs + /etc/hostname"
+  },
+  "framework": {
+    "vllm": "0.24.0+empty",
+    "aiter": "0.1.2+das.opt1.dtk2604.torch2100.2604212021.gd52133",
+    "deployed_device_code": "/usr/local/lib/python3.10/dist-packages/aiter/jit/module_rmsnorm.so",
+    "device_code_bytes": 68259776,
+    "device_code_sha256": "2a463c56026c782fc72e95bf595a2f148c9e331be8a2bd4f1fbc22d5a9bf014c"
+  },
+  "sdk": {
+    "name": "DTK",
+    "root": "/opt/dtk-26.04-DCC2602-0317",
+    "dcc_version": "26.02.0-0",
+    "offload_target": "gfx936 (wave64)"
+  },
+  "operator": {
+    "name": "fused_add_rms_norm",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16 in/out, float32 accumulation"
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1100-decode-rmsnorm",
+    "runner": "bash tools/run.sh"
+  },
+  "instruction_evidence": {
+    "kernel_symbol": "_ZN7ck_tile6kentryILi256ELi1ENS_12Rmsnorm2dFwdINS_27Rmsnorm2dFwdPipelineOnePassINS_27Rmsnorm2dFwdPipelineProblemIttftttffNS_19Generic2dBlockShapeINS_8sequenceIJLi1ELi4096EEEENS5_IJLi1ELi4EEEENS5_IJLi1ELi512EEEENS5_IJLi1ELi8EEEEEENS_18Rmsnorm2dFwdTraitsILb1ELb0ELb0ELb0ELNS_21Rmsnorm2dFusedAddEnumE1ELNS_23Rmsnorm2dFusedQuantEnumE0EEEEENS_33Rmsnorm2dFwdPipelineDefaultPolicyEEENS_17Default2DEpilogueINS_24Default2DEpilogueProblemIftLb0ELb1ELb0ELNS_21memory_operation_enumE0EEEvEEEEJNSN_5KargsEEEEvDpT2_",
+    "kernel_instructions": 634,
+    "store_pairs": [
+      {
+        "address_register": "v17",
+        "bound_note": "the bound is a computed byte value, not a karg: s8 = s13*s9 (row stride x rows) then s_add_i32 s8, s8, s7, and s18 = s8<<1. Both halves of a pair use the same descriptor, so merging does not change the bound check.",
+        "consecutive_data_registers": false,
+        "data_regs_together": null,
+        "descriptor": "s[16:19]",
+        "descriptor_base_karg": "p_y_residual",
+        "descriptor_bound": {
+          "insn": "s_lshl_b32 s18, s6, 1",
+          "note": "bound = extent_bytes = extent_elems << 1 (2 B per fp16)",
+          "shift": 1,
+          "source": "s6"
+        },
+        "descriptor_stride_karg": null,
+        "first": "buffer_store_dwordx2 v[13:14], v17, s[16:19], 0 offen",
+        "first_i": 234,
+        "guard_instructions": [
+          "v_cndmask_b32_e64 v17, 0, 1, vcc",
+          "v_lshl_add_u32 v17, v17, 31, v16"
+        ],
+        "intervening_count": 2,
+        "intervening_instructions": [
+          "v_perm_b32 v13, v39, v24, s11",
+          "v_perm_b32 v14, v30, v22, s11"
+        ],
+        "merge_safe": false,
+        "merged_width": 16,
+        "second": "buffer_store_dwordx2 v[13:14], v17, s[16:19], 8 offen",
+        "second_i": 237,
+        "shared_address_register": true
+      },
+      {
+        "address_register": "v42",
+        "bound_note": "the bound is a computed byte value, not a karg: s8 = s13*s9 (row stride x rows) then s_add_i32 s8, s8, s7, and s18 = s8<<1. Both halves of a pair use the same descriptor, so merging does not change the bound check.",
+        "consecutive_data_registers": false,
+        "data_regs_together": null,
+        "descriptor": "s[16:19]",
+        "descriptor_base_karg": "p_y_residual",
+        "descriptor_bound": {
+          "insn": "s_lshl_b32 s18, s6, 1",
+          "note": "bound = extent_bytes = extent_elems << 1 (2 B per fp16)",
+          "shift": 1,
+          "source": "s6"
+        },
+        "descriptor_stride_karg": null,
+        "first": "buffer_store_dwordx2 v[13:14], v42, s[16:19], 0 offen",
+        "first_i": 245,
+        "guard_instructions": [
+          "v_add3_u32 v42, v16, v13, s6"
+        ],
+        "intervening_count": 57,
+        "intervening_instructions": [
+          "v_perm_b32 v31, v40, v36, s11",
+          "v_perm_b32 v32, v41, v37, s11",
+          "v_lshlrev_b32_e32 v28, 16, v21",
+          "v_lshlrev_b32_e32 v27, 16, v29",
+          "v_lshlrev_b32_e32 v26, 16, v23",
+          "v_lshlrev_b32_e32 v16, 16, v38",
+          "v_lshlrev_b32_e32 v17, 16, v24",
+          "v_lshlrev_b32_e32 v18, 16, v39",
+          "v_lshlrev_b32_e32 v19, 16, v22",
+          "v_lshlrev_b32_e32 v20, 16, v30",
+          "v_lshlrev_b32_e32 v21, 16, v25",
+          "v_lshlrev_b32_e32 v22, 16, v15",
+          "v_lshlrev_b32_e32 v23, 16, v34",
+          "v_lshlrev_b32_e32 v24, 16, v35",
+          "v_lshlrev_b32_e32 v25, 16, v36",
+          "v_lshlrev_b32_e32 v15, 16, v40",
+          "v_lshlrev_b32_e32 v14, 16, v37",
+          "v_lshlrev_b32_e32 v13, 16, v41",
+          "v_mul_f32_e32 v29, v27, v27",
+          "v_fmac_f32_e32 v29, v28, v28",
+          "v_fmac_f32_e32 v29, v26, v26",
+          "v_fmac_f32_e32 v29, v16, v16",
+          "v_fmac_f32_e32 v29, v17, v17",
+          "v_fmac_f32_e32 v29, v18, v18",
+          "v_fmac_f32_e32 v29, v19, v19",
+          "v_fmac_f32_e32 v29, v20, v20",
+          "v_fmac_f32_e32 v29, v21, v21",
+          "v_fmac_f32_e32 v29, v22, v22",
+          "v_fmac_f32_e32 v29, v23, v23",
+          "v_fmac_f32_e32 v29, v24, v24",
+          "v_fmac_f32_e32 v29, v25, v25",
+          "v_fmac_f32_e32 v29, v15, v15",
+          "v_fmac_f32_e32 v29, v14, v14",
+          "v_fmac_f32_e32 v29, v13, v13",
+          "v_lshlrev_b32_e32 v30, 2, v33",
+          "v_xor_b32_e32 v34, 4, v30",
+          "ds_bpermute_b32 v34, v34, v29",
+          "s_waitcnt lgkmcnt(0)",
+          "v_add_f32_e32 v29, v29, v34",
+          "v_xor_b32_e32 v34, 8, v30",
+          "ds_bpermute_b32 v34, v34, v29",
+          "s_waitcnt lgkmcnt(0)",
+          "v_add_f32_e32 v29, v29, v34",
+          "v_xor_b32_e32 v34, 16, v30",
+          "ds_bpermute_b32 v34, v34, v29",
+          "s_waitcnt lgkmcnt(0)",
+          "v_add_f32_e32 v29, v29, v34",
+          "v_xor_b32_e32 v34, 32, v30",
+          "ds_bpermute_b32 v34, v34, v29",
+          "s_waitcnt lgkmcnt(0)",
+          "v_add_f32_e32 v29, v29, v34",
+          "v_xor_b32_e32 v34, 64, v30",
+          "ds_bpermute_b32 v34, v34, v29",
+          "s_waitcnt lgkmcnt(0)",
+          "v_add_f32_e32 v29, v29, v34",
+          "v_xor_b32_e32 v30, 0x80, v30",
+          "ds_bpermute_b32 v30, v30, v29"
+        ],
+        "merge_safe": false,
+        "merged_width": 16,
+        "second": "buffer_store_dwordx2 v[31:32], v42, s[16:19], 8 offen",
+        "second_i": 303,
+        "shared_address_register": true
+      },
+      {
+        "address_register": "v9",
+        "bound_note": "the bound is a computed byte value, not a karg: s8 = s13*s9 (row stride x rows) then s_add_i32 s8, s8, s7, and s18 = s8<<1. Both halves of a pair use the same descriptor, so merging does not change the bound check.",
+        "consecutive_data_registers": true,
+        "data_regs_together": "v[0:3]",
+        "descriptor": "s[16:19]",
+        "descriptor_base_karg": "p_y",
+        "descriptor_bound": {
+          "insn": "s_lshl_b32 s18, s8, 1",
+          "note": "bound = extent_bytes = extent_elems << 1 (2 B per fp16)",
+          "shift": 1,
+          "source": "s8"
+        },
+        "descriptor_stride_karg": null,
+        "first": "buffer_store_dwordx2 v[0:1], v9, s[16:19], 0 offen",
+        "first_i": 625,
+        "guard_instructions": [
+          "v_add_lshl_u32 v8, v9, v8, 1",
+          "v_cmp_le_i32_e32 vcc, s10, v9",
+          "v_cndmask_b32_e64 v9, 0, 1, vcc",
+          "v_lshl_add_u32 v9, v9, 31, v8"
+        ],
+        "intervening_count": 0,
+        "intervening_instructions": [],
+        "merge_safe": true,
+        "merged_width": 16,
+        "second": "buffer_store_dwordx2 v[2:3], v9, s[16:19], 8 offen",
+        "second_i": 626,
+        "shared_address_register": true
+      },
+      {
+        "address_register": "v0",
+        "bound_note": "the bound is a computed byte value, not a karg: s8 = s13*s9 (row stride x rows) then s_add_i32 s8, s8, s7, and s18 = s8<<1. Both halves of a pair use the same descriptor, so merging does not change the bound check.",
+        "consecutive_data_registers": true,
+        "data_regs_together": "v[4:7]",
+        "descriptor": "s[16:19]",
+        "descriptor_base_karg": "p_y",
+        "descriptor_bound": {
+          "insn": "s_lshl_b32 s18, s8, 1",
+          "note": "bound = extent_bytes = extent_elems << 1 (2 B per fp16)",
+          "shift": 1,
+          "source": "s8"
+        },
+        "descriptor_stride_karg": null,
+        "first": "buffer_store_dwordx2 v[4:5], v0, s[16:19], 0 offen",
+        "first_i": 631,
+        "guard_instructions": [
+          "v_cndmask_b32_e64 v0, 0, 1, vcc",
+          "v_lshlrev_b32_e32 v0, 31, v0",
+          "v_add3_u32 v0, v8, v0, s6"
+        ],
+        "intervening_count": 0,
+        "intervening_instructions": [],
+        "merge_safe": true,
+        "merged_width": 16,
+        "second": "buffer_store_dwordx2 v[6:7], v0, s[16:19], 8 offen",
+        "second_i": 632,
+        "shared_address_register": true
+      }
+    ],
+    "verdict": "2 of 4 adjacent 8 B pairs can become 16 B: 625/626 (v[0:3] via v9) and 631/632 (v[4:7] via v0), both writing p_y. Both p_y_residual pairs fail - data registers are not consecutive and 2 resp. 57 instructions separate the halves.",
+    "second_pair_guard": "631/632 does not reuse the v9 guard: v_cmp_le_i32 vcc,s10,v30 / v_cndmask_b32_e64 v0,0,1,vcc / v_lshlrev_b32_e32 v0,31,v0 / v_add3_u32 v0,v8,v0,s6. Quoting the v9 chain for this pair was wrong in an earlier round.",
+    "descriptor_bound": "computed, not a karg: s8=s13*s9 at 364, s_add_i32 s8,s8,s7 at 398, s18=s8<<1 at 618. Both halves share s[16:19] so widening leaves the bound check unchanged.",
+    "alignment": "v8=(v9+row*n)*2 with v9 a multiple of 8 halves (2nd pass v30 = v9|2048 via v_or_b32 0x800), so the base is 16 B aligned and the +8 half is the upper half of the same 16 B block.",
+    "execution_mask": "stores are unpredicated; out-of-range lanes are poisoned by setting bit 31 of the shared address register, applying identically to both halves.",
+    "excerpt": "618 s_lshl_b32 s18, s8, 1\n619 s_mov_b32 s16, s22\n620 s_mov_b32 s17, s23\n621 v_add_lshl_u32 v8, v9, v8, 1\n622 v_cmp_le_i32_e32 vcc, s10, v9\n623 v_cndmask_b32_e64 v9, 0, 1, vcc\n624 v_lshl_add_u32 v9, v9, 31, v8\n625 buffer_store_dwordx2 v[0:1], v9, s[16:19], 0 offen\n626 buffer_store_dwordx2 v[2:3], v9, s[16:19], 8 offen\n627 v_cmp_le_i32_e32 vcc, s10, v30\n628 v_cndmask_b32_e64 v0, 0, 1, vcc\n629 v_lshlrev_b32_e32 v0, 31, v0\n630 v_add3_u32 v0, v8, v0, s6\n631 buffer_store_dwordx2 v[4:5], v0, s[16:19], 0 offen\n632 buffer_store_dwordx2 v[6:7], v0, s[16:19], 8 offen",
+    "twin": {
+      "scope": "output store only",
+      "baseline": {
+        "symbol": "_Z13rmsnorm_storeILb0EEvPK6__halfS2_S2_PS0_if",
+        "instructions": 231,
+        "memory": {
+          "global_load_dwordx4": 6,
+          "global_store_dwordx2": 4
+        }
+      },
+      "candidate": {
+        "symbol": "_Z13rmsnorm_storeILb1EEvPK6__halfS2_S2_PS0_if",
+        "instructions": 240,
+        "memory": {
+          "global_load_dwordx4": 6,
+          "global_store_dwordx4": 2
+        }
+      }
+    },
+    "profile_counters": "none: no device work submitted, rocprof absent"
+  },
+  "correctness": {
+    "scope": "host emulation of the twin's per-thread FP32 order and the wave64 reduction",
+    "shape": {
+      "batch": 1,
+      "hidden": 4096
+    },
+    "dtype": "float16",
+    "tolerance": {
+      "atol": 0.01,
+      "rtol": 0.002
+    },
+    "result": {
+      "mode": "cpu_emulation",
+      "hidden": 4096,
+      "dtype": "float16",
+      "geometry": {
+        "threads": 256,
+        "waves": 4,
+        "halves_per_thread": 8,
+        "passes": 2,
+        "bytes_per_thread": 16,
+        "blocks_per_row": 1,
+        "store_alignment": 16
+      },
+      "atol": 0.01,
+      "rtol": 0.002,
+      "seeds": [
+        {
+          "seed": 20261119,
+          "out_bad": 0
+        },
+        {
+          "seed": 20269038,
+          "out_bad": 0
+        },
+        {
+          "seed": 20276957,
+          "out_bad": 0
+        },
+        {
+          "seed": 20284876,
+          "out_bad": 0
+        }
+      ],
+      "worst_max_abs": 0.00048828125,
+      "passed": true
+    },
+    "device_correctness": "not executed: no ROCm-capable device is detected"
+  },
+  "pairs": [],
+  "limitations": [
+    "No device timing: HIP enumerates 0 devices in this container ('no ROCm-capable device is detected'), so pairs is empty and no speedup, bandwidth gain or end-to-end benefit is claimed.",
+    "The deployed kernel stores through MUBUF buffer_store_* with a resource descriptor; the independently compiled twin uses FLAT global_store_*. The twin reproduces the merge at the same width and offsets, not aiter's instruction.",
+    "Only the p_y (output) store is modelled. Both p_y_residual pairs fail the safety check and were excluded rather than waved through.",
+    "Merge safety is derived from the instruction stream (shared address register and descriptor, contiguous +0/+8 offsets, consecutive data registers, each pair's own out-of-bounds guard, program-order adjacency, 16 B alignment). The descriptor's numeric bounds field was not decoded; only the fact that both halves share s[16:19] and therefore the same bound check was established.",
+    "Residual aliasing is a property of the caller: p_x_residual (+8) and p_y_residual (+40) are distinct kernargs, and the launcher (aiter_meta rmsnorm_ck_kernels.cu) passes residual_in and residual_out without any overlap check. No alias is asserted.",
+    "Occupancy is coarse sysfs (0 % busy / 100 % mem-busy) with no per-process attribution, so the card cannot be declared idle; combined with hipGetDeviceCount=0, no device work was submitted.",
+    "The target kernel is attributed offline by tile shape (256 threads, 1x4096), the FusedAddEnumE1 symbol and the absence of a quant epilogue. A runtime dispatch record could not be captured because this container has no importable aiter/torch.",
+    "bw1100 only; no BW1000 data consulted or merged."
+  ],
+  "next_direction": "Two concrete follow-ups. (1) Dispatch: capture the symbol actually launched for one decode step at hidden 4096 from a working aiter/vLLM environment (or an existing kernel trace) - until then the 634-instruction variant is an offline attribution, not a dispatch proof. (2) Implementation: change the ck_tile epilogue so the two p_y buffer_store_dwordx2 become one buffer_store_dwordx4; the p_y_residual pairs need their data-register layout fixed first (v[13:14] then v[31:32] are not consecutive). Rebuild module_rmsnorm.so, then measure interleaved pairs on an idle card with token/logit checks."
+}

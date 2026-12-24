@@ -1,0 +1,298 @@
+{
+  "source": "https://github.com/WenhaoHe02/ASC25-Optimization-for-AlphaFold3-Inference",
+  "provenance": "Candidate mirror; not independently matched to official original.",
+  "archive_sha256": "ce0aaf93e559367e974fd9d1d2ad3f71616e4851065f42696ab81c25bb19c9de",
+  "archive_bytes": 121907669,
+  "expanded_bytes": 600162085,
+  "json_count": 12,
+  "samples": [
+    {
+      "path": "processed/37aa_2JO9.json",
+      "name": "37aa_2JO9",
+      "bytes": 10820565,
+      "sha256": "8c1d06cf2108c818e785af5e84f2f0a8f46e660b03d5e366f4b292648246c3ce",
+      "dialect": "alphafold3",
+      "version": 1,
+      "seeds": [
+        1
+      ],
+      "chains": [
+        {
+          "kind": "protein",
+          "id": "A",
+          "length": 37,
+          "unpaired_msa_present": true,
+          "unpaired_msa_chars": 528435,
+          "unpaired_msa_records": 4460,
+          "paired_msa_present": true,
+          "paired_msa_chars": 8981558,
+          "template_count": 4
+        }
+      ]
+    },
+    {
+      "path": "processed/107aa_1TCE.json",
+      "name": "107aa_1TCE",
+      "bytes": 7280376,
+      "sha256": "5503fb206c126db2a9a23228e34c8ffd238a95f11ee1827b9701d81fded1e7e0",
+      "dialect": "alphafold3",
+      "version": 1,
+      "seeds": [
+        1
+      ],
+      "chains": [
+        {
+          "kind": "protein",
+          "id": "A",
+          "length": 107,
+          "unpaired_msa_present": true,
+          "unpaired_msa_chars": 1656561,
+          "unpaired_msa_records": 6690,
+          "paired_msa_present": true,
+          "paired_msa_chars": 5010020,
+          "template_count": 4
+        }
+      ]
+    },
+    {
+      "path": "processed/301aa_3DB6.json",
+      "name": "301aa_3DB6",
+      "bytes": 30453703,
+      "sha256": "549c329b64c88a274de7f15e0c9921b77fb26cccb1d9db48bfbc4dcf6c42e7ad",
+      "dialect": "alphafold3",
+      "version": 1,
+      "seeds": [
+        1
+      ],
+      "chains": [
+        {
+          "kind": "protein",
+          "id": "A",
+          "length": 301,
+          "unpaired_msa_present": true,
+          "unpaired_msa_chars": 6955488,
+          "unpaired_msa_records": 17355,
+          "paired_msa_present": true,
+          "paired_msa_chars": 22536222,
+          "template_count": 4
+        }
+      ]
+    },
+    {
+      "path": "processed/436aa_1MUU.json",
+      "name": "436aa_1MUU",
+      "bytes": 41621148,
+      "sha256": "2a331ee019a7f3d01d2112336bb5267bfa1f6ab70db44533c504f392499d018f",
+      "dialect": "alphafold3",
+      "version": 1,
+      "seeds": [
+        1
+      ],
+      "chains": [
+        {
+          "kind": "protein",
+          "id": "A",
+          "length": 436,
+          "unpaired_msa_present": true,
+          "unpaired_msa_chars": 10531310,
+          "unpaired_msa_records": 19459,
+          "paired_msa_present": true,
+          "paired_msa_chars": 29684594,
+          "template_count": 4
+        }
+      ]
+    },
+    {
+      "path": "processed/583aa_1CF3.json",
+      "name": "583aa_1CF3",
+      "bytes": 51759795,
+      "sha256": "20c6c8d7bb3b897476299445cf757567b249c3663e9d8848a54acef942617e59",
+      "dialect": "alphafold3",
+      "version": 1,
+      "seeds": [
+        1
+      ],
+      "chains": [
+        {
+          "kind": "protein",
+          "id": "A",
+          "length": 583,
+          "unpaired_msa_present": true,
+          "unpaired_msa_chars": 13307984,
+          "unpaired_msa_records": 19414,
+          "paired_msa_present": true,
+          "paired_msa_chars": 36695209,
+          "template_count": 4
+        }
+      ]
+    },
+    {
+      "path": "processed/740aa_4A5S.json",
+      "name": "740aa_4A5S",
+      "bytes": 61998284,
+      "sha256": "0cab36c5c2b2427ac9d8e1d180d79fe1ae0b77cf80f1019af6a98275361cd2c2",
+      "dialect": "alphafold3",
+      "version": 1,
+      "seeds": [
+        1
+      ],
+      "chains": [
+        {
+          "kind": "protein",
+          "id": "A",
+          "length": 740,
+          "unpaired_msa_present": true,
+          "unpaired_msa_chars": 14998599,
+          "unpaired_msa_records": 17596,
+          "paired_msa_present": true,
+          "paired_msa_chars": 44708998,
+          "template_count": 4
+        }
+      ]
+    },
+    {
+      "path": "processed/959aa_7LZH.json",
+      "name": "959aa_7LZH",
+      "bytes": 74096957,
+      "sha256": "81e882a160b9c583357083ae2984041938f907dce52e22b0091700a812f00967",
+      "dialect": "alphafold3",
+      "version": 1,
+      "seeds": [
+        1
+      ],
+      "chains": [
+        {
+          "kind": "protein",
+          "id": "A",
+          "length": 959,
+          "unpaired_msa_present": true,
+          "unpaired_msa_chars": 16224831,
+          "unpaired_msa_records": 15172,
+          "paired_msa_present": true,
+          "paired_msa_chars": 55581025,
+          "template_count": 4
+        }
+      ]
+    },
+    {
+      "path": "processed/1024aa_5L6H.json",
+      "name": "1024aa_5L6H",
+      "bytes": 81819011,
+      "sha256": "ab73cb0270eeda0fb0f97faf780715427ad2d47dbd8c318a7685dad11cce2859",
+      "dialect": "alphafold3",
+      "version": 1,
+      "seeds": [
+        1
+      ],
+      "chains": [
+        {
+          "kind": "protein",
+          "id": "A",
+          "length": 1024,
+          "unpaired_msa_present": true,
+          "unpaired_msa_chars": 18962068,
+          "unpaired_msa_records": 16699,
+          "paired_msa_present": true,
+          "paired_msa_chars": 59118761,
+          "template_count": 4
+        }
+      ]
+    },
+    {
+      "path": "processed/1284aa_4XWK.json",
+      "name": "1284aa_4XWK",
+      "bytes": 103928906,
+      "sha256": "b81b6c016e31f9847c7c36914f4b4abe6acb66be64c12096b5101d9695377e7e",
+      "dialect": "alphafold3",
+      "version": 1,
+      "seeds": [
+        1
+      ],
+      "chains": [
+        {
+          "kind": "protein",
+          "id": "A",
+          "length": 1284,
+          "unpaired_msa_present": true,
+          "unpaired_msa_chars": 27361216,
+          "unpaired_msa_records": 19647,
+          "paired_msa_present": true,
+          "paired_msa_chars": 72107659,
+          "template_count": 4
+        }
+      ]
+    },
+    {
+      "path": "processed/1290aa_1G9A.json",
+      "name": "1290aa_1G9A",
+      "bytes": 4163212,
+      "sha256": "8411a7c365d8aa858eb185418bb80c5c541083838db41507cce5690de936ffcf",
+      "dialect": "alphafold3",
+      "version": 1,
+      "seeds": [
+        1
+      ],
+      "chains": [
+        {
+          "kind": "protein",
+          "id": "A",
+          "length": 1290,
+          "unpaired_msa_present": true,
+          "unpaired_msa_chars": 166293,
+          "unpaired_msa_records": 116,
+          "paired_msa_present": true,
+          "paired_msa_chars": 684755,
+          "template_count": 4
+        }
+      ]
+    },
+    {
+      "path": "processed/1303aa_1T3T.json",
+      "name": "1303aa_1T3T",
+      "bytes": 102115502,
+      "sha256": "8e5f5153a0a16b84342bf5bdb27f93aed6bcb309e664a3c2a279d69debc13b89",
+      "dialect": "alphafold3",
+      "version": 1,
+      "seeds": [
+        1
+      ],
+      "chains": [
+        {
+          "kind": "protein",
+          "id": "A",
+          "length": 1303,
+          "unpaired_msa_present": true,
+          "unpaired_msa_chars": 24230274,
+          "unpaired_msa_records": 16955,
+          "paired_msa_present": true,
+          "paired_msa_chars": 73947900,
+          "template_count": 4
+        }
+      ]
+    },
+    {
+      "path": "processed/1491aa_5KIS.json",
+      "name": "1491aa_5KIS",
+      "bytes": 30104626,
+      "sha256": "fa2c55149552fecaad234a7cae8b2dfa38c15590685ad89b2808e81395cb8a0c",
+      "dialect": "alphafold3",
+      "version": 1,
+      "seeds": [
+        1
+      ],
+      "chains": [
+        {
+          "kind": "protein",
+          "id": "A",
+          "length": 1491,
+          "unpaired_msa_present": true,
+          "unpaired_msa_chars": 16619715,
+          "unpaired_msa_records": 10448,
+          "paired_msa_present": true,
+          "paired_msa_chars": 6242350,
+          "template_count": 4
+        }
+      ]
+    }
+  ]
+}

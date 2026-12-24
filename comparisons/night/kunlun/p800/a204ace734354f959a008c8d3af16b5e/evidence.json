@@ -1,0 +1,36 @@
+{
+  "hardware": {
+    "mapping": "/dev/xpu0 single card",
+    "card0": "live service",
+    "device_work_submitted": false,
+    "device_open_calls": 0,
+    "identity": "unverified offline",
+    "occupancy": "not probed"
+  },
+  "framework": {
+    "installed_vllm": "0.24.0+flagos",
+    "trace_vllm": "0.32.0",
+    "build_mismatch": true
+  },
+  "sdk": {
+    "compiler": "KUNLUNXIN 4.0.0 / clang 22.1.8",
+    "target": "xpu3-baidu-none-gnu"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather + masked zero"
+  },
+  "reproduction": {
+    "first_observation": "UTC=2026-11-19T22:33:00Z\n--- REVIEW: 'ghost case only shows it is visible, not that the ledger REJECTS it' ---\nprevious negative run: {'assertions_run': 11, 'failures': 1, 'injected_faults': ['wrong count', 'phantom check', 'duplicate check'], 'real_log_modified': False}\n\n--- why the last assertion failed: print the actual stripped count ---\nreal PASS lines : 20\nstripped        : 19\nthe stale ledger line in that log:\n    PASS checks_ledger lines=19 assertions=214 problems=0\n\nSo the log on disk has ONE ledger line; stripping it leaves 19 lines, and the ledger adds 1 for the line it is about to print -> 20\n"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "open_item": "the ghost-check case asserted visibility, not rejection; the missing-self-line case mis-derived its expected value"
+  },
+  "pairs": [],
+  "limitations": [
+    "In progress; negative suite not yet green."
+  ],
+  "next_direction": "Assert rejection explicitly and derive the missing-self-line expectation from the same log."
+}

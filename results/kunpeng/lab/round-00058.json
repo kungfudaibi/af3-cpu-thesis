@@ -1,0 +1,1269 @@
+{
+  "id": "8a235225f81bba22",
+  "spec": {
+    "target": "sigmoid",
+    "formula": "1 1 x neg exp + /",
+    "threads": 4,
+    "mode": "static",
+    "block": 64
+  },
+  "source": "author",
+  "agents": [
+    {
+      "role": "math",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "target": "sigmoid",
+        "reason": "仅允许 sigmoid，且已试过 8 线程 static/dynamic 的 block 1/4/16/64、6 线程 dynamic block 1/4/16、4 线程 static/dynamic block 1/4/16；menu 中唯一未试组合是 4 线程 static block 64（编号 5）。证据显示 sigmoid 在 multiplication 作用域采样占比 19.87%，但该作用域仅占约 11.52% 墙钟，折算端到端约 2.29%，因此 Amdahl 上限很低；此前 8 线程 block 64 的局部变化约 +0.23~0.25%，端到端估计仅约 0.53%，说明大 block 可能降低调度开销但收益受 exp/除法与内存访问限制。4 线程在 4 线程峰值约 207 GFLOPS、8 线程约 412 GFLOPS，但逻辑拷贝带宽从 106 到 115 GB/s 仅小幅提升，sigmoid 更可能受 exp 延迟和访存限制而非纯算力；static block 64 可减少动态调度开销，但可能造成负载不均。该实验只测 CPU FP32 运行时，不涉及合成 SDPA，也不把算子峰值当端到端收益。",
+        "prediction": "可测结果：在相同输入形状与精度下，4 线程 static block 64 相对当前基线，sigmoid 局部中位耗时变化预计在 -1% 到 +2% 之间，端到端墙钟变化预计不超过约 0.1%；若局部收益达到 >=2% 且 10/12 次重复胜出、加权收益 >=2%，才可进入整模型复测。否决标准：局部中位变化 <2%、胜出次数 <10/12、或整模型端到端收益 <0.1%，即判定无收益并拒绝；若出现 FP32 精度不一致或 RSS 明显上升也拒绝。该预测可被上述重复测量直接证伪。"
+      }
+    },
+    {
+      "role": "compiler",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "target": "sigmoid",
+        "reason": "在 allowed 中仅剩 sigmoid 可试；现有证据显示 sigmoid 约占整模型墙钟 2.29%，且已测的 8 线程/4 线程、static/dynamic、block 1/4/16/64 组合均未通过微门控，说明继续调线程数或 block 的边际收益很低。menu 中唯一未在 used 出现的候选是 5（4 线程、static、block=64），但它与已拒绝的 8 线程/static/block=64 及 4 线程/static/block=16 高度接近，预计仍受 exp 标量调用与内存带宽限制。由于缺少本机 sigmoid 汇编，先假设编译器未生成 SVE/NEON 向量化，且 exp 仍走标量符号；若该假设成立，改变调度策略不会显著改变算子峰值。更值得验证的是矩阵后端而非继续扫 sigmoid 参数，但 allowed 仅允许 sigmoid，因此选择最未试的候选 5 作为可证伪实验。",
+        "prediction": "局部样本中 sigmoid 相对基线变化预计在 ±1% 内，整模型墙钟收益预计 <0.3%；若局部两组均 >=2% 且 10/12 胜出、加权收益 >=2%，则假设被推翻。否则否决该候选，并转向未试矩阵后端（如 bmm/mm 的布局或后端选择）以区分算子峰值与端到端收益。",
+        "pick": 5
+      }
+    },
+    {
+      "role": "author",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "pick": "5",
+        "hypothesis": "在 aarch64 上，sigmoid 的 4 线程 static block=64 可能通过减少调度开销带来小幅局部收益，但受 exp/除法与访存限制，端到端收益预计低于 0.3%。可证伪预测：相对基线，sigmoid 局部中位耗时变化在 -1% 到 +2% 之间，整模型墙钟收益 <0.3%；若两组局部收益均 >=2%、10/12 次胜出且加权收益 >=2%，则假设被推翻。若局部收益 <2%、胜出不足 10/12、整模型收益 <0.1%、FP32 精度不一致或 RSS 明显上升，则拒绝。"
+      }
+    }
+  ],
+  "facts": {
+    "allowed": [
+      "sigmoid"
+    ],
+    "arch": "aarch64",
+    "torch": "2.5.1",
+    "hardware": [
+      [
+        1,
+        50.917041072034166,
+        36.422681766424134
+      ],
+      [
+        2,
+        103.57492906465043,
+        67.2638735967036
+      ],
+      [
+        4,
+        207.42172892929622,
+        106.34598686063663
+      ],
+      [
+        8,
+        412.23365187783577,
+        115.05295465737908
+      ]
+    ],
+    "units": "threads / GFLOPS FP32 / GBps logical copy",
+    "ridge": 3.582990572518918,
+    "time_s": 7352.768594905734,
+    "rss_gib": 12.963825225830078,
+    "limit": 25.0,
+    "evidence": {
+      "softmax": {
+        "scope": "attention",
+        "op": "aten::_softmax",
+        "sampled_pct": 52.95684552571086,
+        "scope_pct": 31.83843038587485,
+        "approx_wall_pct": 16.860628397258733
+      },
+      "sigmoid": {
+        "scope": "multiplication",
+        "op": "aten::sigmoid",
+        "sampled_pct": 19.873580521814716,
+        "scope_pct": 11.517916478854412,
+        "approx_wall_pct": 2.2890224058604978
+      },
+      "silu": {
+        "scope": "conditioning",
+        "op": "aten::silu",
+        "sampled_pct": 18.57319453323139,
+        "scope_pct": 14.026091649887073,
+        "approx_wall_pct": 2.6050932875428505
+      },
+      "layout": {
+        "scope": "multiplication",
+        "op": "aten::copy_",
+        "sampled_pct": 21.47206752810906,
+        "scope_pct": 11.517916478854412,
+        "approx_wall_pct": 2.473134804170821
+      },
+      "gemm": {
+        "scope": "conditioning",
+        "op": "aten::mm",
+        "sampled_pct": 44.92209651351315,
+        "scope_pct": 14.026091649887073,
+        "approx_wall_pct": 6.300814428036079
+      },
+      "bmm": {
+        "scope": "attention",
+        "op": "aten::bmm",
+        "sampled_pct": 22.65667484846488,
+        "scope_pct": 31.83843038587485,
+        "approx_wall_pct": 7.213529649382507
+      }
+    },
+    "menu": {
+      "1": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 4,
+        "mode": "dynamic",
+        "block": 1
+      },
+      "2": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 6,
+        "mode": "static",
+        "block": 1
+      },
+      "3": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 4,
+        "mode": "static",
+        "block": 4
+      },
+      "4": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 6,
+        "mode": "dynamic",
+        "block": 4
+      },
+      "5": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 4,
+        "mode": "static",
+        "block": 64
+      },
+      "6": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 4,
+        "mode": "dynamic",
+        "block": 64
+      }
+    },
+    "used": [
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "mode": "static",
+        "threads": 8,
+        "block": 16
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 8,
+        "mode": "static",
+        "block": 1
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 8,
+        "mode": "dynamic",
+        "block": 1
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 4,
+        "mode": "static",
+        "block": 1
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 6,
+        "mode": "dynamic",
+        "block": 1
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 8,
+        "mode": "static",
+        "block": 4
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 4,
+        "mode": "dynamic",
+        "block": 4
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 6,
+        "mode": "static",
+        "block": 4
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 8,
+        "mode": "dynamic",
+        "block": 4
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 8,
+        "mode": "dynamic",
+        "block": 16
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 4,
+        "mode": "static",
+        "block": 16
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 6,
+        "mode": "static",
+        "block": 16
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 4,
+        "mode": "dynamic",
+        "block": 16
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 6,
+        "mode": "dynamic",
+        "block": 16
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 8,
+        "mode": "static",
+        "block": 64
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 8,
+        "mode": "dynamic",
+        "block": 64
+      }
+    ],
+    "runtime": {
+      "arch": "aarch64",
+      "working_limit_gib": 22,
+      "cgroup_gib": 25,
+      "changes": "V2 compares softmax in slabs, all elements checked. Retest resource failures using new ids. SiLU now reads strided gate views with no dense packing. Measure activation times gate multiply on 583^2 x 256 and 583 x 768. Prior contiguous-only benefits did not transfer.",
+      "prior_silu_wall_change_pct": [
+        13.5158,
+        0.47265
+      ],
+      "in_situ_replay": {
+        "old": {
+          "before": {
+            "t": 1797996302.4073331,
+            "peak_kib": 884536,
+            "usage": 3422023680,
+            "rss": 979214336,
+            "cache": 2441932800,
+            "inactive": 255905792,
+            "guard_bytes": 3166117888
+          },
+          "after": {
+            "t": 1797996302.8932552,
+            "peak_kib": 2585720,
+            "usage": 3422023680,
+            "rss": 979296256,
+            "cache": 2441932800,
+            "inactive": 255905792,
+            "guard_bytes": 3166117888
+          },
+          "extra_mib": 1661.3125,
+          "input_mib": 331.9228515625
+        },
+        "bounded": {
+          "before": {
+            "t": 1797996306.3926508,
+            "peak_kib": 883732,
+            "usage": 3420999680,
+            "rss": 978198528,
+            "cache": 2441936896,
+            "inactive": 255897600,
+            "guard_bytes": 3165102080
+          },
+          "after": {
+            "t": 1797996306.7237616,
+            "peak_kib": 909156,
+            "usage": 3426541568,
+            "rss": 983687168,
+            "cache": 2441940992,
+            "inactive": 255901696,
+            "guard_bytes": 3170639872
+          },
+          "extra_mib": 24.828125,
+          "input_mib": 331.9228515625
+        },
+        "stride": {
+          "static_contiguous": {
+            "stride": [
+              256,
+              1
+            ],
+            "median_ms": [
+              4.123706370592117,
+              1.962403766810894,
+              1.9281916320323944
+            ],
+            "copy_mib": 0
+          },
+          "static_pair": {
+            "stride": [
+              512,
+              1
+            ],
+            "median_ms": [
+              165.20997416228056,
+              185.33956073224545,
+              297.2573768347502
+            ],
+            "copy_mib": 331.9228515625
+          },
+          "static_single": {
+            "stride": [
+              1536,
+              1
+            ],
+            "median_ms": [
+              0.4389183595776558,
+              0.5761682987213135,
+              0.5360646173357964
+            ],
+            "copy_mib": 1.7080078125
+          },
+          "dynamic_contiguous": {
+            "stride": [
+              256,
+              1
+            ],
+            "median_ms": [
+              4.0130335837602615,
+              1.9411426037549973,
+              1.8276823684573174
+            ],
+            "copy_mib": 0
+          },
+          "dynamic_pair": {
+            "stride": [
+              512,
+              1
+            ],
+            "median_ms": [
+              164.37120083719492,
+              179.20873314142227,
+              132.94486980885267
+            ],
+            "copy_mib": 331.9228515625
+          },
+          "dynamic_single": {
+            "stride": [
+              1536,
+              1
+            ],
+            "median_ms": [
+              0.4211869090795517,
+              0.6131213158369064,
+              0.5322499200701714
+            ],
+            "copy_mib": 1.7080078125
+          }
+        }
+      }
+    },
+    "micro_gate": "both groups >=2%, 10/12 wins, weighted benefit >=2%, same precision",
+    "samples": {
+      "multiplication": [
+        {
+          "op": "aten::bmm",
+          "self_pct": 27.510668279156103,
+          "calls": 1,
+          "net_bytes": -87011584
+        },
+        {
+          "op": "aten::copy_",
+          "self_pct": 21.47206752810906,
+          "calls": 3,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::sigmoid",
+          "self_pct": 19.873580521814716,
+          "calls": 2,
+          "net_bytes": 261034752
+        },
+        {
+          "op": "aten::mm",
+          "self_pct": 19.790376287723696,
+          "calls": 4,
+          "net_bytes": 522069504
+        },
+        {
+          "op": "aten::native_layer_norm",
+          "self_pct": 6.806060542148115,
+          "calls": 2,
+          "net_bytes": -87011584
+        }
+      ],
+      "attention": [
+        {
+          "op": "aten::_softmax",
+          "self_pct": 52.95684552571086,
+          "calls": 1,
+          "net_bytes": 3170484592
+        },
+        {
+          "op": "aten::bmm",
+          "self_pct": 22.65667484846488,
+          "calls": 2,
+          "net_bytes": 3344507760
+        },
+        {
+          "op": "aten::mm",
+          "self_pct": 7.320317815126349,
+          "calls": 6,
+          "net_bytes": 875554064
+        },
+        {
+          "op": "aten::add_",
+          "self_pct": 6.294896955668356,
+          "calls": 1,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::copy_",
+          "self_pct": 3.373992891282615,
+          "calls": 6,
+          "net_bytes": 0
+        }
+      ],
+      "conditioning": [
+        {
+          "op": "aten::mm",
+          "self_pct": 44.92209651351315,
+          "calls": 11,
+          "net_bytes": 1924106752
+        },
+        {
+          "op": "aten::silu",
+          "self_pct": 18.57319453323139,
+          "calls": 4,
+          "net_bytes": 699674624
+        },
+        {
+          "op": "aten::cat",
+          "self_pct": 10.318063980979167,
+          "calls": 3,
+          "net_bytes": 742895912
+        },
+        {
+          "op": "aten::mul",
+          "self_pct": 9.873969754642182,
+          "calls": 12,
+          "net_bytes": 878673972
+        },
+        {
+          "op": "aten::native_layer_norm",
+          "self_pct": 8.135562375676791,
+          "calls": 7,
+          "net_bytes": 0
+        }
+      ]
+    },
+    "rejected_or_tested": [
+      {
+        "code": "tile64",
+        "scope": "attention",
+        "covered_pct": 31.83843038587485,
+        "local_pct": 0.4156003048403911,
+        "copy_reference_s": null,
+        "forecast_wall_s_saved": 9.729228531667976,
+        "forecast_time_pct": 0.1323206137400916,
+        "rss_proxy_gib": null,
+        "score": 0.1323,
+        "eligible": false
+      },
+      {
+        "code": "tile128",
+        "scope": "attention",
+        "covered_pct": 31.83843038587485,
+        "local_pct": 0.17117147189092408,
+        "copy_reference_s": null,
+        "forecast_wall_s_saved": 4.0071346164396004,
+        "forecast_time_pct": 0.0544983099184692,
+        "rss_proxy_gib": null,
+        "score": 0.0545,
+        "eligible": false
+      },
+      {
+        "code": "packmul",
+        "scope": "multiplication",
+        "covered_pct": 11.517916478854412,
+        "local_pct": -6.896779204683934,
+        "copy_reference_s": 0.0060501937918319695,
+        "forecast_wall_s_saved": -58.407839993054736,
+        "forecast_time_pct": -0.7943652685264951,
+        "rss_proxy_gib": null,
+        "score": -0.7944,
+        "eligible": false
+      },
+      {
+        "code": "cond4",
+        "scope": "conditioning",
+        "covered_pct": 14.026091649887073,
+        "local_pct": -21.39337249920561,
+        "copy_reference_s": null,
+        "forecast_wall_s_saved": -220.63114743463004,
+        "forecast_time_pct": -3.0006540337403154,
+        "rss_proxy_gib": null,
+        "score": -3.0007,
+        "eligible": false
+      }
+    ],
+    "legacy_sdpa_trials": 30,
+    "examples": {
+      "gemm": "none",
+      "bmm": "none",
+      "softmax": "x exp",
+      "sigmoid": "1 1 x neg exp + /",
+      "silu": "x 1 x neg exp + /",
+      "layout": "none"
+    },
+    "recent": [
+      {
+        "spec": {
+          "target": "sigmoid",
+          "formula": "1 1 x neg exp + /",
+          "threads": 8,
+          "mode": "static",
+          "block": 64
+        },
+        "status": "rejected",
+        "result": {
+          "local_change": [
+            0.2392429391981309,
+            0.2486357796064944
+          ],
+          "estimated_wall_saving_pct": 0.5476324482684424
+        },
+        "compiler": {
+          "sha256": "0a5760ee435cb953ff41295a9dc8e6d2c0457c8ccd89052c3dea76cbf0be3e7b",
+          "binary": "86f70a2f80cbd44f4fbc7317bbe8d99faca7d30c1d67c7754d95b11c132a8f3f",
+          "flags": [
+            "-O3",
+            "-fopenmp",
+            "-fPIC",
+            "-shared",
+            "-fno-math-errno",
+            "-ffp-contract=off",
+            "-march=armv8.2-a+sve",
+            "-msve-vector-bits=256"
+          ],
+          "version": "13.3.0",
+          "vectorized": [],
+          "opcodes": {
+            "sve": 0,
+            "neon": 0,
+            "avx512": 0,
+            "avx2_width": 0,
+            "exp_symbol": 2
+          }
+        },
+        "reason": null
+      },
+      {
+        "spec": {
+          "target": "softmax",
+          "formula": "x exp",
+          "threads": 8,
+          "mode": "reuse",
+          "block": 4
+        },
+        "status": "rejected_full",
+        "result": {
+          "local_change": [
+            0.4387729527715654,
+            0.4342045494979476
+          ],
+          "estimated_wall_saving_pct": 7.320961557484031,
+          "full": {}
+        },
+        "compiler": {
+          "sha256": "9540b30d2af2c4dc1b784781d1f13f6ee0f51bee28bf0db5d42901805c5cc39c",
+          "binary": "f2a2ad9e8f207ab9a48562377ba155989c14a6bb5f2986e9b9561062b1be1e88",
+          "flags": [
+            "-O3",
+            "-fopenmp",
+            "-fPIC",
+            "-shared",
+            "-fno-math-errno",
+            "-ffp-contract=off",
+            "-march=armv8.2-a+sve",
+            "-msve-vector-bits=256"
+          ],
+          "version": "13.3.0",
+          "vectorized": [
+            "op.cpp:13:33: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:10:9: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:9:41: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 32 byte vectors"
+          ],
+          "opcodes": {
+            "sve": 29,
+            "neon": 2,
+            "avx512": 0,
+            "avx2_width": 0,
+            "exp_symbol": 2
+          }
+        },
+        "reason": null
+      },
+      {
+        "spec": {
+          "target": "silu",
+          "formula": "x 1 x neg exp + /",
+          "threads": 4,
+          "mode": "static",
+          "block": 16
+        },
+        "status": "rejected",
+        "result": {
+          "local_change": [
+            -0.2897588870305171
+          ],
+          "estimated_wall_saving_pct": -0.7548489316090873
+        },
+        "compiler": {
+          "sha256": "6da30fe7ef232fbcb3f4684ac43ed9b4885819623bd9cd0c9227f4ce102099e2",
+          "binary": "591933e3e7cd25ab9a62b4f6f2bc9b61bb4652f7691791f987511f67f5548d2c",
+          "flags": [
+            "-O3",
+            "-fopenmp",
+            "-fPIC",
+            "-shared",
+            "-fno-math-errno",
+            "-ffp-contract=off",
+            "-march=armv8.2-a+sve",
+            "-msve-vector-bits=256"
+          ],
+          "version": "13.3.0",
+          "vectorized": [],
+          "opcodes": {
+            "sve": 0,
+            "neon": 0,
+            "avx512": 0,
+            "avx2_width": 0,
+            "exp_symbol": 2
+          }
+        },
+        "reason": null
+      },
+      {
+        "spec": {
+          "target": "sigmoid",
+          "formula": "1 1 x neg exp + /",
+          "threads": 8,
+          "mode": "dynamic",
+          "block": 64
+        },
+        "status": "rejected",
+        "result": {
+          "local_change": [
+            0.22939225579190103,
+            0.24307537141905422
+          ],
+          "estimated_wall_saving_pct": 0.525084013238544
+        },
+        "compiler": {
+          "sha256": "953b91e01e5f601d6b44fa429a6ef7a08b9c1c3a1c04357a4580f6a8c8ac2c2f",
+          "binary": "1a6e916402b6e0ba44882933febb1e1f077b333bf6ed54f3f80c30918746506d",
+          "flags": [
+            "-O3",
+            "-fopenmp",
+            "-fPIC",
+            "-shared",
+            "-fno-math-errno",
+            "-ffp-contract=off",
+            "-march=armv8.2-a+sve",
+            "-msve-vector-bits=256"
+          ],
+          "version": "13.3.0",
+          "vectorized": [],
+          "opcodes": {
+            "sve": 0,
+            "neon": 0,
+            "avx512": 0,
+            "avx2_width": 0,
+            "exp_symbol": 2
+          }
+        },
+        "reason": null
+      },
+      {
+        "spec": {
+          "target": "softmax",
+          "formula": "x exp",
+          "threads": 6,
+          "mode": "reuse",
+          "block": 64
+        },
+        "status": "rejected",
+        "result": {
+          "local_change": [
+            0.3070178888348922
+          ],
+          "estimated_wall_saving_pct": 5.176514534956008
+        },
+        "compiler": {
+          "sha256": "de1675bdd16ebac1d1fb09f43a7c0d3dc54547f810fb430944609d8e6b7b5e98",
+          "binary": "369810db2ad17b4eabe9a3f5351235cf64495434deffa855c52d5328b6c518a2",
+          "flags": [
+            "-O3",
+            "-fopenmp",
+            "-fPIC",
+            "-shared",
+            "-fno-math-errno",
+            "-ffp-contract=off",
+            "-march=armv8.2-a+sve",
+            "-msve-vector-bits=256"
+          ],
+          "version": "13.3.0",
+          "vectorized": [
+            "op.cpp:13:33: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:10:9: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:9:41: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 32 byte vectors"
+          ],
+          "opcodes": {
+            "sve": 29,
+            "neon": 2,
+            "avx512": 0,
+            "avx2_width": 0,
+            "exp_symbol": 2
+          }
+        },
+        "reason": null
+      },
+      {
+        "spec": {
+          "target": "silu",
+          "formula": "x 1 x neg exp + /",
+          "threads": 4,
+          "mode": "static",
+          "block": 64
+        },
+        "status": "rejected",
+        "result": {
+          "local_change": [
+            -0.2675262842838856
+          ],
+          "estimated_wall_saving_pct": -0.6969309274292307
+        },
+        "compiler": {
+          "sha256": "44f1925616ade67ec32819476308106ffa516f6615a43b01ec2a0a1a93f763db",
+          "binary": "a7db6bc5b62bb575f7d947e5b284efa35898f1c4a84930ce59fcc80747869e49",
+          "flags": [
+            "-O3",
+            "-fopenmp",
+            "-fPIC",
+            "-shared",
+            "-fno-math-errno",
+            "-ffp-contract=off",
+            "-march=armv8.2-a+sve",
+            "-msve-vector-bits=256"
+          ],
+          "version": "13.3.0",
+          "vectorized": [],
+          "opcodes": {
+            "sve": 0,
+            "neon": 0,
+            "avx512": 0,
+            "avx2_width": 0,
+            "exp_symbol": 2
+          }
+        },
+        "reason": null
+      }
+    ]
+  },
+  "repair_errors": [],
+  "study": "chunk32-20261222T032200Z",
+  "arch": "aarch64",
+  "created": 1798015648.2575724,
+  "round": 58,
+  "wire": {
+    "id": "8a235225f81bba22",
+    "study": "chunk32-20261222T032200Z",
+    "spec": {
+      "target": "sigmoid",
+      "formula": "1 1 x neg exp + /",
+      "threads": 4,
+      "mode": "static",
+      "block": 64
+    },
+    "arch": "aarch64"
+  },
+  "status": "rejected",
+  "receipt": {
+    "id": "8a235225f81bba22",
+    "arch": "aarch64",
+    "study": "chunk32-20261222T032200Z",
+    "status": "done",
+    "cores": [
+      5,
+      3,
+      13,
+      11,
+      8,
+      12,
+      7,
+      6
+    ],
+    "started": 1798015652.3628514,
+    "scripts": {
+      "kernels.py": "2d36ff004444dcf169a0afc8b752edf148c50d4475af07d5e32f0d8dde11b78d",
+      "replay.py": "c0aa1aec8c527c340a86eb0afd3fffdb4463b4bd12c34e76317a8d991393f0b1",
+      "matrix.py": "6fe43c4b2f81b69e6f4412e9d27b2dd1e6ea0c59abb44ef65d8295ae228773a0",
+      "lower.py": "2ebbe8eb9e8eaf3418a268f9fd223ed1477f1f67b4be480984396f18e6084589",
+      "kernels2.py": "4748ff02f67b24bfb221856370535cffeabc834643110502ff0b8268cfcfa8d5",
+      "design.py": "04eccee3c2b0fd24ae4a6cf5e6813428dd0c4728b0f9a729e6be7a9021696af0",
+      "checks.py": "a6a5780d7029c695f3fe3efbf563eda951885741057d26bc0b2c04c485eb8951",
+      "node_lab.py": "657bf9a0794885e2e113635f83ad93c773419e6db1f7d6d470f06f14338c0260",
+      "lower2.py": "8925e48667be35c475bd83e35bdfcc90ebc2fe51ee8d0913e6c1f9c27fd879e9"
+    },
+    "investigation": {
+      "old": {
+        "before": {
+          "t": 1797996302.4073331,
+          "peak_kib": 884536,
+          "usage": 3422023680,
+          "rss": 979214336,
+          "cache": 2441932800,
+          "inactive": 255905792,
+          "guard_bytes": 3166117888
+        },
+        "after": {
+          "t": 1797996302.8932552,
+          "peak_kib": 2585720,
+          "usage": 3422023680,
+          "rss": 979296256,
+          "cache": 2441932800,
+          "inactive": 255905792,
+          "guard_bytes": 3166117888
+        },
+        "extra_mib": 1661.3125,
+        "input_mib": 331.9228515625
+      },
+      "bounded": {
+        "before": {
+          "t": 1797996306.3926508,
+          "peak_kib": 883732,
+          "usage": 3420999680,
+          "rss": 978198528,
+          "cache": 2441936896,
+          "inactive": 255897600,
+          "guard_bytes": 3165102080
+        },
+        "after": {
+          "t": 1797996306.7237616,
+          "peak_kib": 909156,
+          "usage": 3426541568,
+          "rss": 983687168,
+          "cache": 2441940992,
+          "inactive": 255901696,
+          "guard_bytes": 3170639872
+        },
+        "extra_mib": 24.828125,
+        "input_mib": 331.9228515625
+      },
+      "stride": {
+        "static_contiguous": {
+          "stride": [
+            256,
+            1
+          ],
+          "median_ms": [
+            4.123706370592117,
+            1.962403766810894,
+            1.9281916320323944
+          ],
+          "copy_mib": 0
+        },
+        "static_pair": {
+          "stride": [
+            512,
+            1
+          ],
+          "median_ms": [
+            165.20997416228056,
+            185.33956073224545,
+            297.2573768347502
+          ],
+          "copy_mib": 331.9228515625
+        },
+        "static_single": {
+          "stride": [
+            1536,
+            1
+          ],
+          "median_ms": [
+            0.4389183595776558,
+            0.5761682987213135,
+            0.5360646173357964
+          ],
+          "copy_mib": 1.7080078125
+        },
+        "dynamic_contiguous": {
+          "stride": [
+            256,
+            1
+          ],
+          "median_ms": [
+            4.0130335837602615,
+            1.9411426037549973,
+            1.8276823684573174
+          ],
+          "copy_mib": 0
+        },
+        "dynamic_pair": {
+          "stride": [
+            512,
+            1
+          ],
+          "median_ms": [
+            164.37120083719492,
+            179.20873314142227,
+            132.94486980885267
+          ],
+          "copy_mib": 331.9228515625
+        },
+        "dynamic_single": {
+          "stride": [
+            1536,
+            1
+          ],
+          "median_ms": [
+            0.4211869090795517,
+            0.6131213158369064,
+            0.5322499200701714
+          ],
+          "copy_mib": 1.7080078125
+        }
+      }
+    },
+    "micro": {
+      "groups": [
+        {
+          "seed": 173,
+          "pairs": [
+            [
+              5.089005,
+              3.665707
+            ],
+            [
+              5.087525,
+              3.633255
+            ],
+            [
+              2.428914,
+              3.679018
+            ],
+            [
+              5.063073,
+              3.626714
+            ],
+            [
+              2.410992,
+              3.69064
+            ],
+            [
+              5.092906,
+              3.597952
+            ],
+            [
+              2.473637,
+              3.663297
+            ],
+            [
+              5.074564,
+              3.617984
+            ],
+            [
+              2.418863,
+              3.679199
+            ],
+            [
+              5.036411,
+              3.57415
+            ],
+            [
+              2.406142,
+              3.680839
+            ],
+            [
+              5.050992,
+              3.57219
+            ]
+          ],
+          "by_path": [
+            [
+              [
+                5.089005,
+                3.665707
+              ],
+              [
+                5.087525,
+                3.633255
+              ],
+              [
+                2.428914,
+                3.679018
+              ],
+              [
+                5.063073,
+                3.626714
+              ],
+              [
+                2.410992,
+                3.69064
+              ],
+              [
+                5.092906,
+                3.597952
+              ]
+            ],
+            [
+              [
+                2.473637,
+                3.663297
+              ],
+              [
+                5.074564,
+                3.617984
+              ],
+              [
+                2.418863,
+                3.679199
+              ],
+              [
+                5.036411,
+                3.57415
+              ],
+              [
+                2.406142,
+                3.680839
+              ],
+              [
+                5.050992,
+                3.57219
+              ]
+            ]
+          ],
+          "quality": true,
+          "max_abs": 0.0
+        },
+        {
+          "seed": 409,
+          "pairs": [
+            [
+              5.041851,
+              3.670717
+            ],
+            [
+              5.038241,
+              3.579031
+            ],
+            [
+              2.411843,
+              3.751504
+            ],
+            [
+              5.041792,
+              3.57454
+            ],
+            [
+              2.402092,
+              3.676148
+            ],
+            [
+              5.041772,
+              3.56393
+            ],
+            [
+              2.564414,
+              4.077478
+            ],
+            [
+              3.355913,
+              3.625544
+            ],
+            [
+              2.414713,
+              3.691109
+            ],
+            [
+              5.062453,
+              3.593842
+            ],
+            [
+              2.409482,
+              3.682119
+            ],
+            [
+              5.054752,
+              3.600993
+            ]
+          ],
+          "by_path": [
+            [
+              [
+                5.041851,
+                3.670717
+              ],
+              [
+                5.038241,
+                3.579031
+              ],
+              [
+                2.411843,
+                3.751504
+              ],
+              [
+                5.041792,
+                3.57454
+              ],
+              [
+                2.402092,
+                3.676148
+              ],
+              [
+                5.041772,
+                3.56393
+              ]
+            ],
+            [
+              [
+                2.564414,
+                4.077478
+              ],
+              [
+                3.355913,
+                3.625544
+              ],
+              [
+                2.414713,
+                3.691109
+              ],
+              [
+                5.062453,
+                3.593842
+              ],
+              [
+                2.409482,
+                3.682119
+              ],
+              [
+                5.054752,
+                3.600993
+              ]
+            ]
+          ],
+          "quality": true,
+          "max_abs": 0.0
+        }
+      ],
+      "torch": "2.5.1",
+      "unit": "ms",
+      "version": 2,
+      "peak_kib": 357200
+    },
+    "projection_pct": 0.0,
+    "compiler": {
+      "sha256": "fa8c4700eb7b89cd496aa7561e7f4de93d4a716ca810b750c3ac9b52d424f6ec",
+      "binary": "bb81f05a175d7d4dafac2a4d5fdf607c8921f46da8c3cbecb2debabcdbbe9ee1",
+      "flags": [
+        "-O3",
+        "-fopenmp",
+        "-fPIC",
+        "-shared",
+        "-fno-math-errno",
+        "-ffp-contract=off",
+        "-march=armv8.2-a+sve",
+        "-msve-vector-bits=256"
+      ],
+      "version": "13.3.0",
+      "vectorized": [],
+      "opcodes": {
+        "sve": 0,
+        "neon": 0,
+        "avx512": 0,
+        "avx2_width": 0,
+        "exp_symbol": 2
+      }
+    },
+    "ended": 1798015656.365841
+  },
+  "compiler": {
+    "sha256": "fa8c4700eb7b89cd496aa7561e7f4de93d4a716ca810b750c3ac9b52d424f6ec",
+    "binary": "bb81f05a175d7d4dafac2a4d5fdf607c8921f46da8c3cbecb2debabcdbbe9ee1",
+    "flags": [
+      "-O3",
+      "-fopenmp",
+      "-fPIC",
+      "-shared",
+      "-fno-math-errno",
+      "-ffp-contract=off",
+      "-march=armv8.2-a+sve",
+      "-msve-vector-bits=256"
+    ],
+    "version": "13.3.0",
+    "vectorized": [],
+    "opcodes": {
+      "sve": 0,
+      "neon": 0,
+      "avx512": 0,
+      "avx2_width": 0,
+      "exp_symbol": 2
+    }
+  },
+  "reason": null,
+  "outcome": {
+    "local_change": [
+      0.28168706162697377
+    ],
+    "estimated_wall_saving_pct": 0.6447879955051498
+  }
+}

@@ -1,0 +1,285 @@
+{
+  "hardware": {
+    "node": "bw1100",
+    "pci_id": "1d94:6430",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6430",
+    "driver": "hycu",
+    "device_nodes": [
+      "/dev/kfd",
+      "/dev/dri/renderD128"
+    ],
+    "vram_total_bytes": 154602045440,
+    "occupancy_observed": {
+      "gpu_busy_percent": 0,
+      "mem_busy_percent": 100,
+      "vram_used_bytes": 2150400,
+      "measured_before_and_after": true,
+      "per_process_attribution": "unavailable: hy-smi cannot read HCU utilisation (open /dev/mkfd failed) and reports no KFD PIDs",
+      "interpretation": "coarse sysfs only; card not verifiably idle, so no device work was submitted"
+    },
+    "hip_runtime_state": "hipGetDeviceCount=0, 'no ROCm-capable device is detected'; runtime also logs 'open hsa lib:libhsa-runtime64.so error'"
+  },
+  "framework": {
+    "name": "vLLM",
+    "version": "0.24.0+flagos",
+    "root": "/flagos/lib/python3.10/site-packages/vllm",
+    "decode_path": "model_executor/layers/layernorm.py::RMSNorm.forward_native -> vllm_fl/ops/layernorm.py::RMSNormFL.forward_oot -> CachedOp('rms_norm') -> flag_gems.modules.normalization.gems_rms_forward -> flag_gems.fused_add_rms_norm (Triton JIT)",
+    "dispatch_evidence": "source-verified this run on bw1000 layout: policy default prefer='flagos' -> ['flagos','vendor','reference']; FlagGemsBackend.is_available() imports flag_gems 5.4.0 -> True; flag_gems/config.py:29 use_c_extension=False and 0 .so files, so the Triton branch is taken",
+    "deployed_device_code_present": true,
+    "deployed_device_code": "/usr/local/lib/python3.10/dist-packages/aiter/jit/module_rmsnorm.so",
+    "deployed_device_code_sha256": "2a463c56026c782fc72e95bf595a2f148c9e331be8a2bd4f1fbc22d5a9bf014c",
+    "deployed_device_code_bytes": 68259776,
+    "torch_version": "2.10.0+das.opt1.dtk2604.20260325.g6b060a",
+    "runtime_status": "vLLM not executed: /flagos interpreter not executable by uid 1000 (symlink into /root/.local/share/uv) and libhydmi.so/libhsa-runtime64.so unresolved; no decode trace, no token/logit check"
+  },
+  "sdk": {
+    "name": "DTK",
+    "root": "/opt/dtk-26.04-DCC2602-0317",
+    "version": "26.04",
+    "hipcc_banner": "dcc version 26.02.0-0, clang 17.0.0",
+    "offload_target": "gfx936 (wave64)",
+    "target_evidence": [
+      ".amdgcn-amd-amdhsa--gfx936:sramecc+"
+    ],
+    "disassembler": "/opt/dtk-26.04-DCC2602-0317/aillvm/bin/llvm-objdump (AOMP-18.0-12, LLVM 18.0.0, amdgcn target); the /opt/dtk/bin/dccobjdump symlink is broken in this image"
+  },
+  "operator": {
+    "name": "fused_add_rms_norm (decode RMSNorm + residual fusion)",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16 in/out, float32 accumulation",
+    "deployed_kernel_geometry": "ck_tile::kentry<128,1, Rmsnorm2dFwd<...Generic2dBlockShape<sequence<2,1024>, 2x1, 1x256, 1x4>>>",
+    "prototype_geometry": {
+      "threads": 128,
+      "waves": 2,
+      "tile_cols": 1024,
+      "tiles_per_row": 4,
+      "elems_per_thread": 8
+    },
+    "baseline": "4 x 32-bit loads per thread per 1024-column tile (2 FP16 each), as the deployed kernel emits",
+    "candidate": "1 x 128-bit load per thread per tile (8 FP16); control flow, tile order, reduction tree and rsqrtf epilogue unchanged",
+    "mapping_verification": {
+      "geometry": {
+        "threads": 128,
+        "tile_cols": 1024,
+        "tiles_per_row": 4,
+        "elems_per_thread": 8
+      },
+      "baseline": {
+        "coverage": 4096,
+        "unique": 4096,
+        "complete": true,
+        "max_thread_overlap": 0,
+        "first_cols_thread0": [
+          0,
+          1,
+          256,
+          257
+        ]
+      },
+      "candidate": {
+        "coverage": 4096,
+        "unique": 4096,
+        "complete": true,
+        "max_thread_overlap": 0,
+        "first_cols_thread0": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "same_element_to_thread_partition": false,
+      "order_note": "both visit tiles in ascending order and accumulate within a tile in ascending column order, but the columns owned by a thread differ, so the FP32 sums are tolerance-equal, not bit-identical",
+      "alignment": {
+        "bytes_per_row": 8192,
+        "row_mod16": 0,
+        "tile_bytes": 2048,
+        "tile_mod16": 0,
+        "candidate_thread_offset": "16*t bytes (t<128) inside a 2048 B tile -> 16 B aligned",
+        "effective_address_rule": "EA = base + tile*2048 + 16*t, all multiples of 16 when base is 16 B aligned",
+        "hipMalloc_guarantee": "256 B aligned",
+        "measured_by_runner": "device stage prints alignment_16B from the real hipMalloc pointers and returns 4 before launching when false"
+      }
+    }
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1100-decode-rmsnorm",
+    "patch": "/workspace/jobs/466abdc6704346809bd3ca3af2a6f94c/change.patch",
+    "compiler_command": "/opt/dtk/bin/hipcc --offload-arch=gfx936 -O3 -std=c++17 --cuda-device-only -S src/aiter_shape_rmsnorm.hip -o build/aiter_shape.s",
+    "binary_command": "/opt/dtk/bin/hipcc --offload-arch=gfx936 -O3 -std=c++17 src/aiter_shape_rmsnorm.hip -o build/aiter_shape_runner",
+    "cpu_check_command": "./build/aiter_shape_runner --cpu-check --hidden 4096 --seeds 3",
+    "device_command": "HIP_VISIBLE_DEVICES=0 ./build/aiter_shape_runner --pairs 15 --reps 100",
+    "deployed_disassembly_command": "/opt/worker-python/bin/python3 tools/inspect_fatbin.py /usr/local/lib/python3.10/dist-packages/aiter/jit/module_rmsnorm.so --outdir build/fatbin && /opt/dtk-26.04-DCC2602-0317/aillvm/bin/llvm-objdump -d --arch-name=amdgcn --mcpu=gfx936 build/fatbin/hipv4-amdgcn-amd-amdhsa--gfx936.o",
+    "device_gate": {
+      "mode": "blocked",
+      "hipGetDeviceCount": "no ROCm-capable device is detected",
+      "count": 0,
+      "exit_code": 3,
+      "pairs": []
+    }
+  },
+  "instruction_evidence": {
+    "deployed_binary": {
+      "source": "aiter/jit/module_rmsnorm.so .hip_fatbin -> gfx936 code object",
+      "disassembler": "/opt/dtk-26.04-DCC2602-0317/aillvm/bin/llvm-objdump -d --arch-name=amdgcn --mcpu=gfx936",
+      "kernels": {
+        "rmsnorm2d_fwd_bf16_pras_scalar": {
+          "instructions": 240,
+          "buffer_memory_ops": {},
+          "global_memory_ops": {
+            "global_load_ushort": 6,
+            "global_store_short": 2
+          },
+          "load_widths_bytes": [],
+          "ds_bpermute_b32": 1,
+          "ds_read": 2,
+          "ds_write": 2,
+          "s_barrier": 2,
+          "s_waitcnt": 16,
+          "v_rsq_f32": 0
+        },
+        "ck_tile_kentry_block128_tile2x1024": {
+          "instructions": 552,
+          "buffer_memory_ops": {
+            "buffer_load_dword": 16,
+            "buffer_store_dword": 1,
+            "buffer_store_short": 8
+          },
+          "global_memory_ops": {},
+          "load_widths_bytes": [
+            4
+          ],
+          "ds_bpermute_b32": 12,
+          "ds_read": 0,
+          "ds_write": 0,
+          "s_barrier": 0,
+          "s_waitcnt": 31,
+          "v_rsq_f32": 0
+        },
+        "ck_tile_kentry_block256_tile1x1024": {
+          "instructions": 318,
+          "buffer_memory_ops": {
+            "buffer_load_ushort": 8,
+            "buffer_store_dword": 1,
+            "buffer_store_byte": 4
+          },
+          "global_memory_ops": {},
+          "load_widths_bytes": [
+            4
+          ],
+          "ds_bpermute_b32": 12,
+          "ds_read": 2,
+          "ds_write": 2,
+          "s_barrier": 4,
+          "s_waitcnt": 25,
+          "v_rsq_f32": 0
+        }
+      }
+    },
+    "prototype": {
+      "target": ".amdgcn-amd-amdhsa--gfx936",
+      "kernels": {
+        "baseline": {
+          "symbol": "_Z26aiter_shape_dword_baselinePK6__halfS1_PS_if",
+          "total_instructions": 203,
+          "global_load": {
+            "global_load_dword": 8
+          },
+          "global_store": {
+            "global_store_dword": 4
+          },
+          "ds_bpermute_b32": 12,
+          "s_barrier": 2,
+          "v_fma_f32": 3,
+          "s_waitcnt": 25,
+          "v_rsq_f32": 0
+        },
+        "candidate": {
+          "symbol": "_Z26aiter_shape_vec8_candidatePK6__halfS1_PS_if",
+          "total_instructions": 192,
+          "global_load": {
+            "global_load_dwordx4": 2
+          },
+          "global_store": {
+            "global_store_dwordx4": 1
+          },
+          "ds_bpermute_b32": 12,
+          "s_barrier": 2,
+          "v_fma_f32": 3,
+          "s_waitcnt": 22,
+          "v_rsq_f32": 0
+        }
+      }
+    },
+    "delta": "prototype 203 -> 192 static instructions; global_load_dword x8/global_store_dword x4 become global_load_dwordx4 x2/global_store_dwordx4 x1; ds_bpermute_b32 stays 12 = 6 shuffles for the wave reduction in each of the 2 passes",
+    "deployed_observation": "the shipped kernel uses 32-bit buffer/global accesses (buffer_load_dword x16 and buffer_load_ushort x8 across its variants) and 12 ds_bpermute_b32 per ck_tile kernel; no 128-bit access appears",
+    "excerpt": "DEPLOYED (aiter module_rmsnorm.so, gfx936, llvm-objdump):\n  rmsnorm2d_fwd_bf16_pras_scalar: 240 instr, loads={'global_load_ushort': 6, 'global_store_short': 2}, ds_bpermute_b32=1\n  ck_tile_kentry_block128_tile2x1024: 552 instr, loads={'buffer_load_dword': 16, 'buffer_store_dword': 1, 'buffer_store_short': 8}, ds_bpermute_b32=12\n  ck_tile_kentry_block256_tile1x1024: 318 instr, loads={'buffer_load_ushort': 8, 'buffer_store_dword': 1, 'buffer_store_byte': 4}, ds_bpermute_b32=12\n\nPROTOTYPE baseline _Z26aiter_shape_dword_baselinePK6__halfS1_PS_if total=203\n  global_load_dword x8\n  global_store_dword x4\n  ds_bpermute_b32 x12\nPROTOTYPE candidate _Z26aiter_shape_vec8_candidatePK6__halfS1_PS_if total=192\n  global_load_dwordx4 x2\n  global_store_dwordx4 x1\n  ds_bpermute_b32 x12",
+    "profile_counters": "none: rocprof/rocprofv3 not installed"
+  },
+  "correctness": {
+    "scope": "host emulation of each prototype's exact per-thread FP32 accumulation order and wave64 reduction (2 waves, 128 threads); NOT device execution",
+    "shape": {
+      "batch": 1,
+      "hidden": 4096
+    },
+    "dtype": "float16",
+    "reference": "float64 accumulation, quantized to float16",
+    "tolerance": {
+      "atol": 0.01,
+      "rtol": 0.002,
+      "source": "vLLM IR rms_norm FP16 tolerance"
+    },
+    "result": {
+      "mode": "cpu_emulation",
+      "hidden": 4096,
+      "dtype": "float16",
+      "geometry": {
+        "threads": 128,
+        "waves": 2,
+        "tile_cols": 1024,
+        "tiles_per_row": 4,
+        "elems_per_thread": 8
+      },
+      "atol": 0.01,
+      "rtol": 0.002,
+      "seeds": [
+        {
+          "seed": 20261119,
+          "baseline_bad": 0,
+          "candidate_bad": 0
+        },
+        {
+          "seed": 20269038,
+          "baseline_bad": 0,
+          "candidate_bad": 0
+        },
+        {
+          "seed": 20276957,
+          "baseline_bad": 0,
+          "candidate_bad": 0
+        }
+      ],
+      "worst_max_abs": {
+        "baseline": 0.0009765625,
+        "candidate": 0.00048828125
+      },
+      "passed": true
+    },
+    "device_correctness": "not executed: hipGetDeviceCount=0; runner exits before any hipMalloc",
+    "caveats": "host uses accurate 1/sqrt while the kernel uses rsqrtf; the fused residual add is not exercised by this prototype (the deployed aiter entry is rms_norm, not the fused-add variant); no GPU memory-layout check"
+  },
+  "pairs": [],
+  "limitations": [
+    "No device timing: HIP enumerates 0 devices and libhsa-runtime64.so is unresolved; pairs is empty by design and no speedup, bandwidth or end-to-end gain is claimed.",
+    "Container is bw1100, not BW1101; no BW1101 measurement is possible and none is claimed.",
+    "The disassembled aiter module proves the installed RMSNorm device code shape and access widths, but which of its three kernels is dispatched at runtime could not be observed because vLLM cannot be imported here.",
+    "The prototype reproduces the deployed geometry and access width, not the deployed kernel: it omits fused residual add, cross-tile pipelining and the ck_tile quant epilogue variants.",
+    "Correctness is host emulation only, with a single tolerance and accurate 1/sqrt; the candidate's 128-bit alignment is argued from 2048 B tiles + 16 B thread offsets and is measured only at runtime by the device gate.",
+    "Occupancy is coarse sysfs without per-process attribution, so the single card cannot be declared idle."
+  ],
+  "next_direction": "On an authorized BW1101 container with a working vendor runtime: make a Python 3.10 interpreter able to import triton+flag_gems (or set VLLM_FL_PER_OP=rms_norm=vendor) so the actually dispatched kernel is logged, then run tools/run.sh / aiter_shape_runner on one verified-idle card for same-input output checks plus warmed-up, synchronised interleaved baseline_us/candidate_us; only after that attempt an end-to-end decode benchmark with token/logit agreement."
+}

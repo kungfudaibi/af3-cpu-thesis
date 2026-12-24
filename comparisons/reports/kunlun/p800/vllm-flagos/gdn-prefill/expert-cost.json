@@ -1,0 +1,49 @@
+{
+  "8a9da234b8154917baf08fd79ccd3174": {
+    "model_usage": [
+      {
+        "inputTokens": 23,
+        "outputTokens": 20464,
+        "totalTokens": 29703,
+        "cacheWriteTokens": 9216
+      },
+      {
+        "inputTokens": 36,
+        "outputTokens": 443,
+        "totalTokens": 13919,
+        "cacheReadTokens": 9216,
+        "cacheWriteTokens": 4224
+      },
+      {
+        "inputTokens": 30,
+        "outputTokens": 810,
+        "totalTokens": 10056,
+        "cacheWriteTokens": 9216
+      }
+    ],
+    "output_tokens": 21717,
+    "reported_total_tokens": 53678,
+    "tool_calls": 2
+  },
+  "0dfe4d1ea6284e0281438b794dace0b7": {
+    "model_usage": [
+      {
+        "inputTokens": 13,
+        "outputTokens": 13537,
+        "totalTokens": 30574,
+        "cacheReadTokens": 13312,
+        "cacheWriteTokens": 3712
+      },
+      {
+        "inputTokens": 58,
+        "outputTokens": 815,
+        "totalTokens": 16873,
+        "cacheReadTokens": 4096,
+        "cacheWriteTokens": 11904
+      }
+    ],
+    "output_tokens": 14352,
+    "reported_total_tokens": 47447,
+    "tool_calls": 1
+  }
+}

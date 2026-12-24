@@ -1,0 +1,22 @@
+{
+  "usage": {
+    "prompt_tokens": 128,
+    "total_tokens": 129,
+    "completion_tokens": 1
+  },
+  "text": "一句话",
+  "chunk_s": [
+    0.6428229091688991
+  ],
+  "wall_s": 0.6429187478497624,
+  "metric_delta": {
+    "vllm:request_queue_time_seconds_count": 1.0,
+    "vllm:request_queue_time_seconds_sum": 2.3009255528450012e-05,
+    "vllm:request_inference_time_seconds_count": 1.0,
+    "vllm:request_inference_time_seconds_sum": 0.6393337268382311,
+    "vllm:request_prefill_time_seconds_count": 1.0,
+    "vllm:request_prefill_time_seconds_sum": 0.6393337268382311,
+    "vllm:request_decode_time_seconds_count": 1.0,
+    "vllm:request_decode_time_seconds_sum": 0.0
+  }
+}

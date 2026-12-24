@@ -1,0 +1,13 @@
+{
+  "parent": "91a9cf8f003f55de91ff2cc2464aefc0",
+  "node": "bw1000",
+  "reviewed": "2026-11-20T06:28:01.355329+00:00",
+  "handled": "2026-11-20T06:28:02.403698+00:00",
+  "reviewer": "Codex CLI configured GPT",
+  "action": "follow_up",
+  "next_direction": "在已授权容器内对单 token、hidden size 4096、FP16 配置做一次只读静态追踪。从实际框架 decode 入口找到被分派算子的注册签名与实现，按参数位置和调用传递关系核对注册声明中的 residual 是否为实现写入的同一参数，并记录对应材料的位置。若无法定位注册或实现，记录具体缺失项。",
+  "outcome": "queued",
+  "child": "7e137e2bf98a5af496d082c7329f74ef",
+  "candidate_id": null,
+  "evidence_assessment": null
+}

@@ -1,0 +1,56 @@
+{
+  "hardware": {
+    "assigned_node": "c550",
+    "vendor": "metax",
+    "gpu": "MetaX C550",
+    "pci": "0000:2b:00.0",
+    "uuid": "GPU-5c38962c-012a-0a94-0488-8a14cbaece1c",
+    "render_node": "/dev/dri/renderD128",
+    "occupancy_at_call1": {
+      "used_mib": 63132,
+      "total_mib": 65536,
+      "used_pct": 96.3,
+      "gpu_util": "0%",
+      "temp_c": 41,
+      "state": "Available",
+      "processes_in_container_pidns": "none ('no process found')"
+    },
+    "device_work_admissible": false,
+    "reason": "96.3% VRAM held outside container PID namespace; device load DEFERRED, workload preserved"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "torch": "2.10.0+metax3.8.1.0",
+    "vllm_plugin_fl": "0.3.0+maca3.8.1.3"
+  },
+  "sdk": {
+    "maca": "3.8.1.3",
+    "driver": "3.8.1",
+    "mx_smi": "2.3.4",
+    "compiler": "mxcc 1.0.0",
+    "triton": "3.6.0+metax3.8.1.0 at /opt/triton",
+    "offload_arch": "xcore1500",
+    "device_triple": "mxc-metax-macahca"
+  },
+  "operator": {
+    "name": "flag_gems fused_moe Triton K-tile selection (W8A8, bf16 activations)",
+    "open_item": "hunt for a real trace naming a served model + TP degree to resolve coverage"
+  },
+  "reproduction": {
+    "project": "/workspace/moe_dispatch",
+    "prior_run": "8c4c4aed92424326940740e2880a9ca7",
+    "cmdlog": "bin/rec.sh writes <out>.cmds and <out>.rc with UTC timestamps",
+    "status": "in progress"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "Device busy at 96.3% VRAM -> offline only; pairs empty per offline rule"
+  ],
+  "next_direction": "Search the container for any real trace (vLLM log, autotune cache, launcher args) that names a served model and TP degree."
+}

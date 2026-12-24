@@ -1,0 +1,11 @@
+[Unit]
+Description=Plan Kunpeng AF3 experiments independently of SCNet
+[Service]
+Type=oneshot
+WorkingDirectory=%h/thesis-kunpeng
+EnvironmentFile=-%h/.config/af3-planner.env
+ExecStart=/usr/bin/python3 -B %h/thesis-kunpeng/controller.py
+ExecStartPost=/usr/bin/python3 -B %h/thesis-kunpeng/summary.py
+TimeoutStartSec=180
+UMask=0077
+

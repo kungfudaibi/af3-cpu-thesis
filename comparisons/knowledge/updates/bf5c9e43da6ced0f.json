@@ -1,0 +1,45 @@
+{
+  "decision_source": "OpenCode",
+  "model": "deepseek-research",
+  "experiments": [
+    {
+      "id": "8f12137f8789e86f",
+      "scope": "synthetic",
+      "runtime": "torch",
+      "question": "At 37-token transition shape (768->2*1536), does torch GEMM scale with threads, i.e. is it compute-bound on CPU?",
+      "rationale": "Evidence claims oneDNN prepack halves this op (803->416us). Before trusting it, need baseline thread scaling to know if the op is thread-limited (launch overhead) vs compute-bound; informs whether the gain can persist at scale.",
+      "gate": "Matmul output must match reference within 1e-4 relative; report medians across threads 1/4/10.",
+      "image": "researcher/af3-xfold-research:e53d831-cpu",
+      "cpus": "0-3",
+      "returncode": 0,
+      "output": "{1: {'median_us': 2425.433020107448, 'min_us': 2229.982055723667, 'max_abs_err': 0.0}, 4: {'median_us': 760.7890293002129, 'min_us': 733.6740382015705, 'max_abs_err': 0.0}, 10: {'median_us': 1125.3905249759555, 'min_us': 932.3100093752146, 'max_abs_err': 0.0}}\n",
+      "program_sha256": "6600a137f75420e4e4aa77747b075168a029631ad759508c483b47aa091a4c03"
+    },
+    {
+      "id": "05e4a9bf772da8ac",
+      "scope": "synthetic",
+      "runtime": "jax",
+      "question": "Is the JAX (Eigen-off) transition matmul at 37x768x3072 launch-bound or compute-bound, and does it match torch's ~800us budget?",
+      "rationale": "Torch showed compute-bound scaling. Checking JAX same shape tests whether the oneDNN prepack finding could transfer and whether Eigen-off JAX has headroom.",
+      "gate": "JAX result must match its eager reference (exact); report median over 200 synchronized jitted calls.",
+      "image": "researcher/af3-v305-cpu:78618da",
+      "cpus": "0-3",
+      "returncode": 0,
+      "output": "{'median_us': 471.21953684836626, 'min_us': 451.05000026524067, 'max_abs_err': 0.0, 'devices': '[CpuDevice(id=0)]'}\n",
+      "program_sha256": "3462a5dd877340cf7a81ecca1a792bf2399fa9511ad332c53236d77e2d1b1f60"
+    },
+    {
+      "id": "45213d01643b11a2",
+      "scope": "synthetic",
+      "runtime": "torch",
+      "question": "With torch threads=4 on 4 cores, confirm the fair-baseline median and rule out the 10-thread oversubscription artifact.",
+      "rationale": "First torch run had 10 threads on 4 cores and regressed; need a threads-matched measurement to compare honestly with the JAX 471us result.",
+      "gate": "Outputs match reference exactly; report median over 200 calls at threads=4 on 4 cores.",
+      "image": "researcher/af3-xfold-research:e53d831-cpu",
+      "cpus": "0-3",
+      "returncode": 0,
+      "output": "{'threads': 4, 'median_us': 843.8320364803076, 'min_us': 781.1631076037884, 'max_abs_err': 0.0}\n",
+      "program_sha256": "ae42e8e0bbfac901ad9afcf4555f5f28448365f43d02d7b493841b206419f1eb"
+    }
+  ]
+}

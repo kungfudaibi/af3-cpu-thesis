@@ -1,0 +1,12 @@
+{
+  "batch": "af3-cpu-20261120-pilot-v1",
+  "planner": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "order": [
+    "af3-eigen",
+    "scheduler-replay"
+  ],
+  "jobs": {
+    "af3-eigen": "5beac54dda294fb9bb1c8789afa01530",
+    "scheduler-replay": "85216e956dd14c4581bdb83daa2ecde3"
+  }
+}

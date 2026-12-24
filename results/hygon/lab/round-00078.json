@@ -1,0 +1,1439 @@
+{
+  "id": "7debfbf0dbd43a3b",
+  "spec": {
+    "target": "gemm",
+    "mode": "audit",
+    "threads": 8,
+    "block": 1,
+    "formula": "fp64"
+  },
+  "agents": [
+    {
+      "role": "math",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "hypothesis": "在固定 CPU FP32 GEMM 基准中，将 K 维按 32 分段并用双精度累加（k32）可降低 FP32 累加误差，使 max_abs 从当前约 2.3e-5–6.1e-5 降至 1e-5 以下，同时保持逐元素门槛不变；该收益来自减少长 K 归约中的舍入与消去误差，而非改变线程数或门槛。",
+        "prediction": "对 K128 与 K267 的 GEMM 及 K32 与 K583 的 BMM，k32 方案在 FP64 参考下 max_abs 应低于 1e-5（K583 可放宽至 2e-5），且不出现新的 FP32 不匹配；若性能可测，额外双精度累加开销应小于 15%。",
+        "falsifier": "若任一形状在 k32 下 max_abs 不低于 1e-5（K583 不低于 2e-5），或出现新的 FP32 不匹配，或额外开销超过 15%，则假设被证伪。",
+        "program": "k32 aten",
+        "extension": "分段双精度累加：沿 K 维以 32 为块，每块内用 FP32 FMA 计算局部和，块间以 FP64 累加，最后舍入回 FP32；块边界固定且不改变逐元素门槛。"
+      }
+    },
+    {
+      "role": "compiler",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "hypothesis": "在固定CPU FP32 GEMM基准中，将aten::mm的输入布局通过pack连续化并配合k32分段双精度累加，可减少库派发前的布局转换开销并降低长K累加误差，从而在保持FP32质量门槛的同时获得可复现的时延收益。",
+        "prediction": "与未变换的aten leaf相比，pack k32 aten在K128和K267两个GEMM形状上均降低中位时延，且max_abs不超过现有FP32质量门槛；若收益来自布局与累加策略而非线程或后端变化，则同一程序在fresh worker中重复测量仍保持方向一致。",
+        "falsifier": "若pack k32 aten在任一GEMM形状上中位时延不降反升，或max_abs超过质量门槛，或fresh worker重复测量方向不一致，则假设被证伪。",
+        "program": "pack k32 aten",
+        "extension": "提出一种面向固定CPU FP32 GEMM的“布局感知分段累加调度器”：在进入BLAS前按K维将A/B分块并连续化打包，使每个K段内数据对缓存行和向量加载对齐；对每段使用双精度局部累加器，段间以FP32归约并保留可配置的残差重算窗口，仅对低于阈值的尾部小值用高精度重算；调度器根据矩阵形状选择分段长度与打包顺序，但不改变线程数、后端或质量门槛。"
+      }
+    },
+    {
+      "role": "memory",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "hypothesis": "在固定 CPU FP32 GEMM 基准中，对 aten 叶子施加 pack 连续化并配合 k32 分段双精度累加，可减少小 K 矩阵乘法的缓存行分裂与累加误差，从而在不改变线程数或门槛的前提下，使 aten 路径的延迟下降且 max_abs 不超过 1e-4。",
+        "prediction": "program 为 pack k32 aten 时，gemm_onednn_0/1 对应形状的 aten 延迟相对当前 aten 基线下降至少 5%，且两个形状的 max_abs 均小于 1e-4；若 pack 仅改变布局而不改善缓存局部性，则延迟变化小于 2%。",
+        "falsifier": "若 pack k32 aten 在任一 GEMM 形状上 max_abs 大于等于 1e-4，或延迟相对 aten 基线未下降 5%，或出现线程竞争导致的方差超过 10%，则假设被证伪。",
+        "program": "pack k32 aten",
+        "extension": "提出一种面向小 K GEMM 的缓存行对齐分块打包算法：在进入 BLAS 前按 64 字节缓存行边界将 A/B 的 K 维重排为连续微块，并在每个微块内使用双精度局部累加器，最后一次性舍入回 FP32；该算法不改变线程数，仅通过布局与累加顺序降低缓存行分裂和舍入误差。"
+      }
+    },
+    {
+      "role": "profile",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "hypothesis": "在固定CPU FP32 GEMM基准上，对aten::mm路径施加rows+cols+pack（左外右内）可减少MKL sgemm_copyan/copybn的布局拷贝开销，使K128与K267两种形状的端到端延迟均下降，且不改变FP32数值结果（max_abs≤1e-4且close=true）。",
+        "prediction": "若假设成立，则program='rows cols pack aten'在gemm_onednn_0/1对应形状上的中位延迟较当前aten基线（约7.15/4.02 ms）下降≥10%，且max_abs与基线同量级（≤1e-4），close=true；bmm不受影响。",
+        "falsifier": "若rows cols pack aten任一形状延迟下降<5%，或max_abs>1e-4/close=false，或copyan/copybn符号占比未下降，则假设被证伪。",
+        "program": "rows cols pack aten",
+        "extension": "提出“布局感知的分块预打包+双精度分段累加”新算法：在GEMM入口按M/N/K的L2缓存分块尺寸对A、B做一次性pack（A行主、B列主），使内层kernel连续读取；对K维按k32分段，每段内用FP32 FMA，段间用双精度累加器归约，最后转回FP32。该算法与现有rows/cols/pack/k32组合不同之处在于：pack块尺寸由运行时形状与缓存容量自适应选择，且双精度累加仅发生在段边界（每32个K一次），不改变单段内FP32舍入语义，从而在保持FP32可接受误差的同时降低长K（如K267/K583）的累加误差与拷贝开销。"
+      }
+    }
+  ],
+  "source": "diagnostic",
+  "facts": {
+    "arch": "x86_64",
+    "target": "gemm",
+    "evidence": {
+      "softmax": {
+        "scope": "attention",
+        "op": "aten::_softmax",
+        "sampled_pct": 19.02591859425132,
+        "scope_pct": 23.926254311819783,
+        "approx_wall_pct": 4.552189668020378
+      },
+      "sigmoid": {
+        "scope": "multiplication",
+        "op": "aten::sigmoid",
+        "sampled_pct": 4.3780853460626785,
+        "scope_pct": 14.493384763764272,
+        "approx_wall_pct": 0.6345327544908446
+      },
+      "silu": {
+        "scope": "conditioning",
+        "op": "aten::silu",
+        "sampled_pct": 5.031167011914834,
+        "scope_pct": 15.078340461840797,
+        "approx_wall_pct": 0.758616491260341
+      },
+      "layout": {
+        "scope": "multiplication",
+        "op": "aten::copy_",
+        "sampled_pct": 21.86828711702357,
+        "scope_pct": 14.493384763764272,
+        "approx_wall_pct": 3.169454993114919
+      },
+      "gemm": {
+        "scope": "conditioning",
+        "op": "aten::mm",
+        "sampled_pct": 76.2677644852684,
+        "scope_pct": 15.078340461840797,
+        "approx_wall_pct": 11.499913191723671
+      },
+      "bmm": {
+        "scope": "attention",
+        "op": "aten::bmm",
+        "sampled_pct": 47.27696579527202,
+        "scope_pct": 23.926254311819783,
+        "approx_wall_pct": 11.311607067088836
+      }
+    },
+    "diagnosis": null,
+    "runtime": {
+      "arch": "x86_64",
+      "dispatch": {
+        "torch": {
+          "gflops": 149.43,
+          "meta": {
+            "max_abs": 0.0,
+            "close": true
+          },
+          "instructions": [
+            "mulps  %xmm0,%xmm1",
+            "addps  %xmm1,%xmm12"
+          ],
+          "symbols": [
+            [
+              "?",
+              298
+            ],
+            [
+              "mkl_blas_def_sgemm_copyan",
+              5
+            ],
+            [
+              "mkl_blas_def_sgemm_copybn",
+              1
+            ]
+          ]
+        },
+        "openblas": {
+          "gflops": 520.15,
+          "meta": {
+            "backend": "openblas",
+            "config": "OpenBLAS 0.3.20 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64",
+            "cpu": "Zen",
+            "threads": 8,
+            "max_abs": 0.0001068115234375,
+            "close": false
+          },
+          "instructions": [
+            "vfmadd231ps %ymm2,%ymm3,%ymm9",
+            "vfmadd231ps %ymm2,%ymm3,%ymm9"
+          ],
+          "symbols": [
+            [
+              "sgemm_kernel_ZEN",
+              216
+            ],
+            [
+              "sgemm_oncopy_ZEN",
+              12
+            ],
+            [
+              "sgemm_beta_ZEN",
+              5
+            ]
+          ]
+        },
+        "onednn": {
+          "gflops": 553.99,
+          "meta": {
+            "backend": "onednn",
+            "threads": 8,
+            "max_abs": 0.0001392364501953125,
+            "close": false
+          },
+          "instructions": [],
+          "symbols": [
+            [
+              "?",
+              10
+            ]
+          ]
+        },
+        "bmm": {
+          "gflops": 158.23,
+          "meta": {},
+          "instructions": [
+            "addps  %xmm1,%xmm4",
+            "addps  %xmm1,%xmm12"
+          ],
+          "symbols": [
+            [
+              "?",
+              266
+            ],
+            [
+              "mkl_blas_def_sgemm_pst",
+              9
+            ],
+            [
+              "mkl_blas_def_sgemm_copyan",
+              2
+            ]
+          ]
+        }
+      },
+      "shapes": {
+        "gemm_onednn_0": {
+          "max_abs": 2.288818359375e-05,
+          "ok": false,
+          "ms": [
+            7.152731530368328,
+            2.177317626774311
+          ]
+        },
+        "gemm_onednn_1": {
+          "max_abs": 5.7220458984375e-05,
+          "ok": false,
+          "ms": [
+            4.0181828662753105,
+            1.118939369916916
+          ]
+        },
+        "gemm_openblas_0": {
+          "max_abs": 2.288818359375e-05,
+          "ok": false,
+          "ms": [
+            29.381042812019587,
+            8.099421858787537
+          ]
+        },
+        "gemm_openblas_1": {
+          "max_abs": 5.7220458984375e-05,
+          "ok": false,
+          "ms": [
+            24.014190770685673,
+            4.980059806257486
+          ]
+        },
+        "gemm_simd_0": {
+          "max_abs": 1.52587890625e-05,
+          "ok": false,
+          "ms": [
+            7.120735943317413,
+            5.324891302734613
+          ]
+        },
+        "gemm_simd_1": {
+          "max_abs": 4.9591064453125e-05,
+          "ok": false,
+          "ms": [
+            4.0088533423841,
+            2.663188613951206
+          ]
+        },
+        "bmm_onednn_0": {
+          "max_abs": 7.62939453125e-06,
+          "ok": false,
+          "ms": [
+            1.0888781398534775,
+            1.2411423958837986
+          ]
+        },
+        "bmm_onednn_1": {
+          "max_abs": 6.103515625e-05,
+          "ok": false,
+          "ms": [
+            1.5935194678604603,
+            0.850088894367218
+          ]
+        },
+        "bmm_openblas_0": {
+          "max_abs": 7.62939453125e-06,
+          "ok": false,
+          "ms": [
+            14.262637123465538,
+            134.5052793622017
+          ]
+        },
+        "bmm_openblas_1": {
+          "max_abs": 6.103515625e-05,
+          "ok": false,
+          "ms": [
+            6.787058897316456,
+            8.197274524718523
+          ]
+        },
+        "bmm_simd_0": {
+          "max_abs": 6.198883056640625e-06,
+          "ok": true,
+          "ms": [
+            1.0743485763669014,
+            1.7624981701374054
+          ]
+        },
+        "bmm_simd_1": {
+          "max_abs": 9.1552734375e-05,
+          "ok": false,
+          "ms": [
+            1.5756790526211262,
+            1.1261049658060074
+          ]
+        }
+      },
+      "caution": "Diagnostic only. Reject FP32 mismatches. Core threads/backend interaction may affect times. Matmul K128 and K267, BMM K32 and K583. OpenBLAS changes thread behavior; compare in fresh workers."
+    },
+    "recent": [
+      {
+        "round": 29,
+        "program": "none",
+        "status": "rejected_quality",
+        "gain": [
+          0.6986197030031975
+        ],
+        "predicted": 8.034065938564545,
+        "full": [],
+        "max_abs": [
+          6.103515625e-05,
+          6.866455078125e-05
+        ],
+        "reason": "FP32 mismatch; timings not eligible",
+        "hypothesis": null,
+        "lesson": null
+      },
+      {
+        "round": 31,
+        "program": "none",
+        "status": "rejected_quality",
+        "gain": [
+          0.693541007571831
+        ],
+        "predicted": 7.975661381976626,
+        "full": [],
+        "max_abs": [
+          5.340576171875e-05,
+          6.866455078125e-05
+        ],
+        "reason": "FP32 mismatch; timings not eligible",
+        "hypothesis": null,
+        "lesson": null
+      },
+      {
+        "round": 34,
+        "program": "none",
+        "status": "rejected_quality",
+        "gain": [
+          0.6577144453574881
+        ],
+        "predicted": 7.563659026553795,
+        "full": [],
+        "max_abs": [
+          6.103515625e-05,
+          6.866455078125e-05
+        ],
+        "reason": "FP32 mismatch; timings not eligible",
+        "hypothesis": null,
+        "lesson": null
+      },
+      {
+        "round": 37,
+        "program": "none",
+        "status": "rejected_quality",
+        "gain": [
+          0.5955969644397524
+        ],
+        "predicted": 6.849313388311283,
+        "full": [],
+        "max_abs": [
+          6.103515625e-05,
+          6.866455078125e-05
+        ],
+        "reason": "FP32 mismatch; timings not eligible",
+        "hypothesis": null,
+        "lesson": null
+      }
+    ],
+    "used": [],
+    "ops": [
+      "rows",
+      "cols",
+      "pack",
+      "transpose",
+      "k32",
+      "k64",
+      "wide",
+      "residual"
+    ],
+    "leaves": [
+      "aten",
+      "onednn",
+      "openblas",
+      "simd"
+    ]
+  },
+  "study": "chunk32-20261222T055536Z",
+  "arch": "x86_64",
+  "created": 1798094189.4045887,
+  "lesson": null,
+  "hypothesis": "双种子对照FP64并配对计时，区分库间差异与真实误差",
+  "falsifier": null,
+  "prediction": null,
+  "round": 78,
+  "wire": {
+    "id": "7debfbf0dbd43a3b",
+    "study": "chunk32-20261222T055536Z",
+    "spec": {
+      "target": "gemm",
+      "mode": "audit",
+      "threads": 8,
+      "block": 1,
+      "formula": "fp64"
+    },
+    "arch": "x86_64"
+  },
+  "status": "diagnosed",
+  "receipt": {
+    "id": "7debfbf0dbd43a3b",
+    "arch": "x86_64",
+    "study": "chunk32-20261222T055536Z",
+    "status": "done",
+    "cores": [
+      56,
+      50,
+      59,
+      51,
+      54,
+      63,
+      55,
+      58
+    ],
+    "started": 1798094199.9354346,
+    "scripts": {
+      "design.py": "3c55941448aaba93c493e900e293c2188117137054d9d9b79742d47e0d18d50c",
+      "node_lab.py": "468678b0150b7868a02f2506c027ab5781a7edb8080de2729f024feb02809bd5",
+      "checks.py": "a6a5780d7029c695f3fe3efbf563eda951885741057d26bc0b2c04c485eb8951",
+      "lower2.py": "8b1bc08d2e7990c2928a648f799e75c41074a311588c669f48f63e2abbe18754",
+      "kernels2.py": "4748ff02f67b24bfb221856370535cffeabc834643110502ff0b8268cfcfa8d5",
+      "programs.py": "58f148ee0f7c83f4f659f6c99f7bcacdd7b01d7a2989fbf58b2fb265c4177bb8",
+      "audit64.py": "2a3464b98f1c7f293e46267a46d2d9faf7006c27ec9dd5cda55b0e326489ade6",
+      "attribution.py": "ee9fecfd932876ebe0bfbcbf6267aea933cbe530d0c208cd217f887250c9c72d",
+      "matrix.py": "6fe43c4b2f81b69e6f4412e9d27b2dd1e6ea0c59abb44ef65d8295ae228773a0",
+      "lower.py": "2ebbe8eb9e8eaf3418a268f9fd223ed1477f1f67b4be480984396f18e6084589",
+      "kernels.py": "2d36ff004444dcf169a0afc8b752edf148c50d4475af07d5e32f0d8dde11b78d",
+      "dispatch.py": "888e08e4ae65e21cc6bf07996693377ac268084352b70957dee50a8da4781aca",
+      "replay.py": "c0aa1aec8c527c340a86eb0afd3fffdb4463b4bd12c34e76317a8d991393f0b1",
+      "trace53.py": "21df27d36b212a39d317d29a4466db689139b0d40cc8921d5f5f91d563cbf7e4"
+    },
+    "diagnosis": {
+      "torch": "2.5.1+cpu",
+      "samples": [
+        {
+          "seed": 173,
+          "k": 128,
+          "n": 512,
+          "backend": "onednn",
+          "info": {
+            "backend": "onednn",
+            "threads": 8
+          },
+          "stock": {
+            "rms": 2.089989252479985e-06,
+            "max_abs": 3.216031714003975e-05
+          },
+          "candidate": {
+            "rms": 2.2909864951090546e-06,
+            "max_abs": 3.597501440566475e-05
+          },
+          "mismatches": 1145,
+          "closer_on_mismatch": 651,
+          "ms": [
+            [
+              7.064744,
+              2.144597
+            ],
+            [
+              7.107836,
+              2.121526
+            ],
+            [
+              7.063824,
+              2.131107
+            ],
+            [
+              7.058685,
+              2.139696
+            ],
+            [
+              7.066714,
+              2.175028
+            ],
+            [
+              7.084625,
+              2.115426
+            ],
+            [
+              7.079644,
+              2.115426
+            ],
+            [
+              7.065895,
+              2.135647
+            ],
+            [
+              7.612606,
+              2.124626
+            ],
+            [
+              7.061874,
+              2.143647
+            ],
+            [
+              7.941444,
+              2.152547
+            ],
+            [
+              7.078074,
+              2.131327
+            ]
+          ],
+          "gain": 0.6985950467065718
+        },
+        {
+          "seed": 173,
+          "k": 128,
+          "n": 512,
+          "backend": "openblas",
+          "info": {
+            "backend": "openblas",
+            "config": "OpenBLAS 0.3.20 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64",
+            "cpu": "Zen",
+            "threads": 8
+          },
+          "stock": {
+            "rms": 2.089989252479985e-06,
+            "max_abs": 3.216031714003975e-05
+          },
+          "candidate": {
+            "rms": 2.2212164342427818e-06,
+            "max_abs": 3.597501440566475e-05
+          },
+          "mismatches": 1897,
+          "closer_on_mismatch": 1043,
+          "ms": [
+            [
+              31.754113,
+              11.995992
+            ],
+            [
+              28.154895,
+              11.852589
+            ],
+            [
+              39.988703,
+              8.771282
+            ],
+            [
+              24.22635,
+              6.987602
+            ],
+            [
+              32.005319,
+              11.515722
+            ],
+            [
+              27.532961,
+              8.929195
+            ],
+            [
+              31.07163,
+              12.922142
+            ],
+            [
+              20.708702,
+              7.276529
+            ],
+            [
+              32.0035,
+              12.011852
+            ],
+            [
+              32.06952,
+              7.910713
+            ],
+            [
+              28.004031,
+              12.008493
+            ],
+            [
+              29.392982,
+              6.590624
+            ]
+          ],
+          "gain": 0.6444090337337415
+        },
+        {
+          "seed": 173,
+          "k": 128,
+          "n": 512,
+          "backend": "simd",
+          "info": {
+            "backend": "simd",
+            "threads": 8,
+            "binary": "a8b936e0be5e59330df141c28f68ec87b70326e9abddf9b76af97d907f1127e8"
+          },
+          "stock": {
+            "rms": 2.089989252479985e-06,
+            "max_abs": 3.216031714003975e-05
+          },
+          "candidate": {
+            "rms": 2.3285275197064994e-06,
+            "max_abs": 3.5965373477608864e-05
+          },
+          "mismatches": 12,
+          "closer_on_mismatch": 5,
+          "ms": [
+            [
+              7.069545,
+              5.320206
+            ],
+            [
+              7.061374,
+              5.171523
+            ],
+            [
+              7.072045,
+              5.378717
+            ],
+            [
+              7.080414,
+              5.185184
+            ],
+            [
+              7.096765,
+              5.344447
+            ],
+            [
+              7.061484,
+              5.181754
+            ],
+            [
+              7.100115,
+              5.348487
+            ],
+            [
+              7.155687,
+              5.176523
+            ],
+            [
+              7.097795,
+              5.311026
+            ],
+            [
+              7.053504,
+              5.194063
+            ],
+            [
+              7.081955,
+              5.313306
+            ],
+            [
+              7.052104,
+              5.177753
+            ]
+          ],
+          "gain": 0.2576776287588546
+        },
+        {
+          "seed": 173,
+          "k": 267,
+          "n": 128,
+          "backend": "onednn",
+          "info": {
+            "backend": "onednn",
+            "threads": 8
+          },
+          "stock": {
+            "rms": 3.069797405765325e-06,
+            "max_abs": 3.0857642883574954e-05
+          },
+          "candidate": {
+            "rms": 4.795831788545512e-06,
+            "max_abs": 6.081669325652683e-05
+          },
+          "mismatches": 4402,
+          "closer_on_mismatch": 1989,
+          "ms": [
+            [
+              3.996458,
+              1.129074
+            ],
+            [
+              3.997537,
+              1.113555
+            ],
+            [
+              4.050959,
+              1.141695
+            ],
+            [
+              3.984037,
+              1.109974
+            ],
+            [
+              4.034988,
+              1.126775
+            ],
+            [
+              3.993647,
+              1.117764
+            ],
+            [
+              4.025868,
+              1.125495
+            ],
+            [
+              3.997178,
+              1.107374
+            ],
+            [
+              4.056278,
+              1.135085
+            ],
+            [
+              4.194481,
+              1.263758
+            ],
+            [
+              4.08642,
+              1.142705
+            ],
+            [
+              3.996847,
+              1.106404
+            ]
+          ],
+          "gain": 0.7203997303018836
+        },
+        {
+          "seed": 173,
+          "k": 267,
+          "n": 128,
+          "backend": "openblas",
+          "info": {
+            "backend": "openblas",
+            "config": "OpenBLAS 0.3.20 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64",
+            "cpu": "Zen",
+            "threads": 8
+          },
+          "stock": {
+            "rms": 3.069797405765325e-06,
+            "max_abs": 3.0857642883574954e-05
+          },
+          "candidate": {
+            "rms": 4.176535094015574e-06,
+            "max_abs": 6.081669325652683e-05
+          },
+          "mismatches": 5391,
+          "closer_on_mismatch": 2488,
+          "ms": [
+            [
+              16.327067,
+              10.417608
+            ],
+            [
+              16.189993,
+              4.899987
+            ],
+            [
+              15.9936,
+              6.056522
+            ],
+            [
+              16.02963,
+              6.42162
+            ],
+            [
+              15.969228,
+              3.64547
+            ],
+            [
+              10.52842,
+              6.091723
+            ],
+            [
+              24.113637,
+              7.061744
+            ],
+            [
+              22.098393,
+              5.560372
+            ],
+            [
+              23.960414,
+              8.891514
+            ],
+            [
+              18.965014,
+              4.147241
+            ],
+            [
+              23.990454,
+              13.217589
+            ],
+            [
+              23.055494,
+              3.731831
+            ]
+          ],
+          "gain": 0.6631264382900033
+        },
+        {
+          "seed": 173,
+          "k": 267,
+          "n": 128,
+          "backend": "simd",
+          "info": {
+            "backend": "simd",
+            "threads": 8,
+            "binary": "a8b936e0be5e59330df141c28f68ec87b70326e9abddf9b76af97d907f1127e8"
+          },
+          "stock": {
+            "rms": 3.069797405765325e-06,
+            "max_abs": 3.0857642883574954e-05
+          },
+          "candidate": {
+            "rms": 4.839299634513392e-06,
+            "max_abs": 5.700199599090183e-05
+          },
+          "mismatches": 3630,
+          "closer_on_mismatch": 1579,
+          "ms": [
+            [
+              4.005808,
+              2.654228
+            ],
+            [
+              4.003048,
+              2.656328
+            ],
+            [
+              4.045948,
+              2.673388
+            ],
+            [
+              4.000587,
+              2.630168
+            ],
+            [
+              4.045469,
+              2.659898
+            ],
+            [
+              4.013888,
+              2.666998
+            ],
+            [
+              4.061989,
+              2.650877
+            ],
+            [
+              3.992207,
+              2.621607
+            ],
+            [
+              4.044338,
+              2.662769
+            ],
+            [
+              3.983137,
+              2.621877
+            ],
+            [
+              4.044448,
+              2.674749
+            ],
+            [
+              4.002567,
+              2.654628
+            ]
+          ],
+          "gain": 0.34042441786343075
+        },
+        {
+          "seed": 409,
+          "k": 128,
+          "n": 512,
+          "backend": "onednn",
+          "info": {
+            "backend": "onednn",
+            "threads": 8
+          },
+          "stock": {
+            "rms": 2.0901115845547466e-06,
+            "max_abs": 2.822090620568929e-05
+          },
+          "candidate": {
+            "rms": 2.2904763775231653e-06,
+            "max_abs": 3.131936053790696e-05
+          },
+          "mismatches": 1240,
+          "closer_on_mismatch": 652,
+          "ms": [
+            [
+              7.134636,
+              2.165118
+            ],
+            [
+              7.141426,
+              2.203688
+            ],
+            [
+              7.086285,
+              2.202908
+            ],
+            [
+              7.163726,
+              2.136027
+            ],
+            [
+              7.121946,
+              2.222458
+            ],
+            [
+              7.147876,
+              2.132897
+            ],
+            [
+              7.121366,
+              2.173407
+            ],
+            [
+              7.128096,
+              2.132097
+            ],
+            [
+              7.091835,
+              2.152107
+            ],
+            [
+              7.137006,
+              2.143316
+            ],
+            [
+              7.113976,
+              2.188368
+            ],
+            [
+              7.134006,
+              2.795421
+            ]
+          ],
+          "gain": 0.6956694818891563
+        },
+        {
+          "seed": 409,
+          "k": 128,
+          "n": 512,
+          "backend": "openblas",
+          "info": {
+            "backend": "openblas",
+            "config": "OpenBLAS 0.3.20 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64",
+            "cpu": "Zen",
+            "threads": 8
+          },
+          "stock": {
+            "rms": 2.0901115845547466e-06,
+            "max_abs": 2.822090620568929e-05
+          },
+          "candidate": {
+            "rms": 2.2215482740639267e-06,
+            "max_abs": 3.131936053790696e-05
+          },
+          "mismatches": 1947,
+          "closer_on_mismatch": 998,
+          "ms": [
+            [
+              20.772973,
+              9.544428
+            ],
+            [
+              34.413032,
+              8.106047
+            ],
+            [
+              34.610006,
+              10.236133
+            ],
+            [
+              46.274341,
+              4.784665
+            ],
+            [
+              59.97278,
+              9.216131
+            ],
+            [
+              29.170857,
+              5.609062
+            ],
+            [
+              38.211985,
+              19.410744
+            ],
+            [
+              38.776497,
+              7.637428
+            ],
+            [
+              43.93657,
+              9.062058
+            ],
+            [
+              31.229413,
+              7.699288
+            ],
+            [
+              39.983123,
+              9.750523
+            ],
+            [
+              28.924912,
+              9.326594
+            ]
+          ],
+          "gain": 0.7602911832120876
+        },
+        {
+          "seed": 409,
+          "k": 128,
+          "n": 512,
+          "backend": "simd",
+          "info": {
+            "backend": "simd",
+            "threads": 8,
+            "binary": "a8b936e0be5e59330df141c28f68ec87b70326e9abddf9b76af97d907f1127e8"
+          },
+          "stock": {
+            "rms": 2.0901115845547466e-06,
+            "max_abs": 2.822090620568929e-05
+          },
+          "candidate": {
+            "rms": 2.327637615460633e-06,
+            "max_abs": 3.131936053790696e-05
+          },
+          "mismatches": 11,
+          "closer_on_mismatch": 6,
+          "ms": [
+            [
+              7.053234,
+              5.195233
+            ],
+            [
+              7.060664,
+              5.081691
+            ],
+            [
+              7.089865,
+              5.199184
+            ],
+            [
+              7.082405,
+              5.087161
+            ],
+            [
+              7.089095,
+              5.189683
+            ],
+            [
+              7.069355,
+              5.089351
+            ],
+            [
+              7.104475,
+              5.184044
+            ],
+            [
+              7.068414,
+              5.093581
+            ],
+            [
+              7.107176,
+              5.187453
+            ],
+            [
+              7.110716,
+              5.090411
+            ],
+            [
+              7.133646,
+              5.225524
+            ],
+            [
+              7.045224,
+              5.095851
+            ]
+          ],
+          "gain": 0.2735035601682492
+        },
+        {
+          "seed": 409,
+          "k": 267,
+          "n": 128,
+          "backend": "onednn",
+          "info": {
+            "backend": "onednn",
+            "threads": 8
+          },
+          "stock": {
+            "rms": 3.0668903759084523e-06,
+            "max_abs": 2.8822641667147764e-05
+          },
+          "candidate": {
+            "rms": 4.775349207278742e-06,
+            "max_abs": 5.303535309764129e-05
+          },
+          "mismatches": 4332,
+          "closer_on_mismatch": 1991,
+          "ms": [
+            [
+              4.015528,
+              1.120714
+            ],
+            [
+              4.014237,
+              1.105414
+            ],
+            [
+              4.059629,
+              1.143315
+            ],
+            [
+              4.013048,
+              1.103534
+            ],
+            [
+              4.051438,
+              1.117785
+            ],
+            [
+              3.996838,
+              1.111324
+            ],
+            [
+              4.063988,
+              1.125455
+            ],
+            [
+              3.995497,
+              1.101264
+            ],
+            [
+              4.09269,
+              1.117594
+            ],
+            [
+              4.003458,
+              1.109444
+            ],
+            [
+              4.058799,
+              1.116064
+            ],
+            [
+              3.991857,
+              1.100494
+            ]
+          ],
+          "gain": 0.7242084697321165
+        },
+        {
+          "seed": 409,
+          "k": 267,
+          "n": 128,
+          "backend": "openblas",
+          "info": {
+            "backend": "openblas",
+            "config": "OpenBLAS 0.3.20 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64",
+            "cpu": "Zen",
+            "threads": 8
+          },
+          "stock": {
+            "rms": 3.0668903759084523e-06,
+            "max_abs": 2.8822641667147764e-05
+          },
+          "candidate": {
+            "rms": 4.15707440479031e-06,
+            "max_abs": 5.241055370674985e-05
+          },
+          "mismatches": 5295,
+          "closer_on_mismatch": 2501,
+          "ms": [
+            [
+              15.167561,
+              10.404358
+            ],
+            [
+              33.164115,
+              5.885708
+            ],
+            [
+              16.621103,
+              5.337637
+            ],
+            [
+              16.134342,
+              5.544281
+            ],
+            [
+              23.980734,
+              9.008887
+            ],
+            [
+              22.45678,
+              5.527251
+            ],
+            [
+              15.983419,
+              8.399694
+            ],
+            [
+              19.020976,
+              4.58482
+            ],
+            [
+              24.399023,
+              8.468395
+            ],
+            [
+              18.352191,
+              4.769844
+            ],
+            [
+              23.991054,
+              8.742211
+            ],
+            [
+              19.394663,
+              3.859195
+            ]
+          ],
+          "gain": 0.667615777350686
+        },
+        {
+          "seed": 409,
+          "k": 267,
+          "n": 128,
+          "backend": "simd",
+          "info": {
+            "backend": "simd",
+            "threads": 8,
+            "binary": "a8b936e0be5e59330df141c28f68ec87b70326e9abddf9b76af97d907f1127e8"
+          },
+          "stock": {
+            "rms": 3.0668903759084523e-06,
+            "max_abs": 2.8822641667147764e-05
+          },
+          "candidate": {
+            "rms": 4.822082609318143e-06,
+            "max_abs": 5.5486240576385626e-05
+          },
+          "mismatches": 3492,
+          "closer_on_mismatch": 1530,
+          "ms": [
+            [
+              3.977727,
+              2.635827
+            ],
+            [
+              3.981597,
+              2.621988
+            ],
+            [
+              4.032378,
+              2.653768
+            ],
+            [
+              3.989867,
+              2.619817
+            ],
+            [
+              4.035318,
+              2.654168
+            ],
+            [
+              3.989227,
+              2.626628
+            ],
+            [
+              4.030868,
+              2.636808
+            ],
+            [
+              3.984717,
+              2.615187
+            ],
+            [
+              4.035318,
+              2.652158
+            ],
+            [
+              3.977047,
+              2.619817
+            ],
+            [
+              4.033138,
+              2.643988
+            ],
+            [
+              3.982727,
+              2.609747
+            ]
+          ],
+          "gain": 0.34251451806276484
+        }
+      ]
+    },
+    "ended": 1798094212.022136
+  },
+  "compiler": null,
+  "reason": null,
+  "outcome": {
+    "diagnosis": [
+      {
+        "backend": "onednn",
+        "seed": 173,
+        "k": 128,
+        "gain": 0.6985950467065718,
+        "stock_rms": 2.089989252479985e-06,
+        "rms": 2.2909864951090546e-06,
+        "mismatch": 1145,
+        "closer": 651
+      },
+      {
+        "backend": "openblas",
+        "seed": 173,
+        "k": 128,
+        "gain": 0.6444090337337415,
+        "stock_rms": 2.089989252479985e-06,
+        "rms": 2.2212164342427818e-06,
+        "mismatch": 1897,
+        "closer": 1043
+      },
+      {
+        "backend": "simd",
+        "seed": 173,
+        "k": 128,
+        "gain": 0.2576776287588546,
+        "stock_rms": 2.089989252479985e-06,
+        "rms": 2.3285275197064994e-06,
+        "mismatch": 12,
+        "closer": 5
+      },
+      {
+        "backend": "onednn",
+        "seed": 173,
+        "k": 267,
+        "gain": 0.7203997303018836,
+        "stock_rms": 3.069797405765325e-06,
+        "rms": 4.795831788545512e-06,
+        "mismatch": 4402,
+        "closer": 1989
+      },
+      {
+        "backend": "openblas",
+        "seed": 173,
+        "k": 267,
+        "gain": 0.6631264382900033,
+        "stock_rms": 3.069797405765325e-06,
+        "rms": 4.176535094015574e-06,
+        "mismatch": 5391,
+        "closer": 2488
+      },
+      {
+        "backend": "simd",
+        "seed": 173,
+        "k": 267,
+        "gain": 0.34042441786343075,
+        "stock_rms": 3.069797405765325e-06,
+        "rms": 4.839299634513392e-06,
+        "mismatch": 3630,
+        "closer": 1579
+      },
+      {
+        "backend": "onednn",
+        "seed": 409,
+        "k": 128,
+        "gain": 0.6956694818891563,
+        "stock_rms": 2.0901115845547466e-06,
+        "rms": 2.2904763775231653e-06,
+        "mismatch": 1240,
+        "closer": 652
+      },
+      {
+        "backend": "openblas",
+        "seed": 409,
+        "k": 128,
+        "gain": 0.7602911832120876,
+        "stock_rms": 2.0901115845547466e-06,
+        "rms": 2.2215482740639267e-06,
+        "mismatch": 1947,
+        "closer": 998
+      },
+      {
+        "backend": "simd",
+        "seed": 409,
+        "k": 128,
+        "gain": 0.2735035601682492,
+        "stock_rms": 2.0901115845547466e-06,
+        "rms": 2.327637615460633e-06,
+        "mismatch": 11,
+        "closer": 6
+      },
+      {
+        "backend": "onednn",
+        "seed": 409,
+        "k": 267,
+        "gain": 0.7242084697321165,
+        "stock_rms": 3.0668903759084523e-06,
+        "rms": 4.775349207278742e-06,
+        "mismatch": 4332,
+        "closer": 1991
+      },
+      {
+        "backend": "openblas",
+        "seed": 409,
+        "k": 267,
+        "gain": 0.667615777350686,
+        "stock_rms": 3.0668903759084523e-06,
+        "rms": 4.15707440479031e-06,
+        "mismatch": 5295,
+        "closer": 2501
+      },
+      {
+        "backend": "simd",
+        "seed": 409,
+        "k": 267,
+        "gain": 0.34251451806276484,
+        "stock_rms": 3.0668903759084523e-06,
+        "rms": 4.822082609318143e-06,
+        "mismatch": 3492,
+        "closer": 1530
+      }
+    ]
+  }
+}

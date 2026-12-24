@@ -1,0 +1,98 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "clang -x ivcore",
+    "disassembler": "ixobjdump --sass"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16/float16, fp32 accumulate",
+    "eps": 1e-05
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {
+    "roles": {
+      "tool": "tools/role_breakdown.py",
+      "rules": {
+        "R1": "store descriptor is output, never a load role",
+        "R2": "weight only if scalar descriptor AND once per tile; a64 vector loads are never weight",
+        "R3": "other post-barrier load = row re-read",
+        "R4": "pre-barrier load = first pass",
+        "R5": "entry sl_lsa_load_b32x8 = kernarg, excluded",
+        "R6": "each store ends a tile; offset = s11 live at the load, simulated (noreg = 0)"
+      },
+      "table": {
+        "h2_t256": {
+          "first_pass_B": 32,
+          "weight_B": 32,
+          "reread_B": 28,
+          "total_B": 92,
+          "per_tile": {
+            "0": "0x0",
+            "1": "0x400",
+            "2": "0x800",
+            "3": "0xc00 (no row load)",
+            "4": "0x1000",
+            "5": "0x1400",
+            "6": "0x1800",
+            "7": "0x1c00"
+          }
+        },
+        "v4_t256": {
+          "first_pass_B": 32,
+          "weight_B": 32,
+          "reread_B": 32,
+          "total_B": 96,
+          "note": "a64 vector re-read, 8 loads"
+        },
+        "u4_t256": {
+          "first_pass_B": 32,
+          "weight_B": 32,
+          "reread_B": 0,
+          "total_B": 64
+        }
+      },
+      "corrections": {
+        "duplicate_0x400": {
+          "cause": "bucketing bug: s11 is set after the store it applies to (prefetch of the next tile), so shifting each store's offset by one duplicated 0x400",
+          "fix": "simulate s11 at each load; offsets are 0x0..0x1c00, all distinct"
+        },
+        "v4_misclassification": {
+          "cause": "R2 accepted any descriptor loaded once per tile, including v4's eight a64 vector re-reads",
+          "effect": "v4 was reported as 96 B with 0 B re-read; it is 96 B with a 32 B re-read and 32 B weight",
+          "totals_unaffected": true
+        }
+      }
+    }
+  },
+  "correctness": {},
+  "pairs": [],
+  "limitations": [
+    "Device unavailable (cuInit=1001).",
+    "pairs empty; no timing data."
+  ],
+  "next_direction": "Fix the role rule, re-verify all three kernels, then finalize."
+}

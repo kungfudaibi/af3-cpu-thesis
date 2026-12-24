@@ -1,0 +1,307 @@
+{
+  "hardware": {
+    "node": "bw1100",
+    "hostname": "53c929388881",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6430",
+    "device_nodes": [
+      "/dev/kfd",
+      "/dev/dri/renderD128"
+    ],
+    "gpu_busy_percent": "0",
+    "mem_busy_percent": "100",
+    "vram_used_bytes": "2150400",
+    "vram_total_bytes": "154602045440",
+    "observation_source": "sysfs /sys/class/drm/renderD128/device + /etc/hostname",
+    "device_id_note": "PCI 0x1d94:0x6430 with 154,602,045,440 B VRAM; sysfs alone does not prove the BW1101 SKU label"
+  },
+  "framework": {
+    "vllm": "unknown",
+    "aiter": "unknown",
+    "deployed_device_code": "/usr/local/lib/python3.10/dist-packages/aiter/jit/module_rmsnorm.so",
+    "so_bytes": 68259776,
+    "so_sha256": "2a463c56026c782fc72e95bf595a2f148c9e331be8a2bd4f1fbc22d5a9bf014c",
+    "dispatch_status": "offline: the target kernel is identified inside the deployed code object by tile shape, fusion enum and absence of the quant epilogue; no runtime trace exists in this container",
+    "versions_note": "aiter/vllm metadata is not importable in this container (packages live under /usr/local/lib/python3.10/dist-packages and no python3.10 is on PATH); the deployed artifact is identified by its SHA-256 instead"
+  },
+  "sdk": {
+    "name": "DTK",
+    "root": "/opt/dtk-26.04",
+    "offload_target": "gfx936 (wave64)",
+    "disassembler": "/opt/dtk-26.04-DCC2602-0317/aillvm/bin/llvm-objdump -d --arch-name=amdgcn --mcpu=gfx936"
+  },
+  "operator": {
+    "name": "fused_add_rms_norm",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16 in/out, float32 accumulation",
+    "strides": "contiguous, row stride 4096 halves = 8192 B",
+    "fusion": "FusedAddEnumE1",
+    "quantization": "none"
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1100-decode-rmsnorm",
+    "extract": "llvm-objdump -d --arch-name=amdgcn --mcpu=gfx936 build/imgs/42393600.s",
+    "bind": "/opt/worker-python/bin/python3 tools/bind_decode.py build/imgs/42393600.s --json build/recheck_bind.json"
+  },
+  "instruction_evidence": {
+    "kernel_symbol": "_ZN7ck_tile6kentryILi256ELi1ENS_12Rmsnorm2dFwdINS_27Rmsnorm2dFwdPipelineOnePassINS_27Rmsnorm2dFwdPipelineProblemIttftttffNS_19Generic2dBlockShapeINS_8sequenceIJLi1ELi4096EEEENS5_IJLi1ELi4EEEENS5_IJLi1ELi512EEEENS5_IJLi1ELi8EEEEEENS_18Rmsnorm2dFwdTraitsILb1ELb0ELb0ELb0ELNS_21Rmsnorm2dFusedAddEnumE1ELNS_23Rmsnorm2dFusedQuantEnumE0EEEEENS_33Rmsnorm2dFwdPipelineDefaultPolicyEEENS_17Default2DEpilogueINS_24Default2DEpilogueProblemIftLb0ELb1ELb0ELNS_21memory_operation_enumE0EEEvEEEEJNSN_5KargsEEEEvDpT2_",
+    "kernel_instructions": 634,
+    "selection_basis": "module_rmsnorm.so holds 8 gfx936 images whose 1x4096 kernel uses FusedAddEnumE1 with no dynamic-quant epilogue; this is the 256-thread 634-instruction one, the only 16 B-load variant that also carries the split-store pairs",
+    "kargs_layout": [
+      {
+        "field": "p_x",
+        "offset": 0
+      },
+      {
+        "field": "p_x_residual",
+        "offset": 8
+      },
+      {
+        "field": "p_sm_scale",
+        "offset": 16
+      },
+      {
+        "field": "p_gamma",
+        "offset": 24
+      },
+      {
+        "field": "p_y",
+        "offset": 32
+      },
+      {
+        "field": "p_y_residual",
+        "offset": 40
+      },
+      {
+        "field": "p_y_scale",
+        "offset": 48
+      },
+      {
+        "field": "p_invRms",
+        "offset": 56
+      },
+      {
+        "field": "p_y_unquant",
+        "offset": 64
+      },
+      {
+        "field": "epsilon",
+        "offset": 72
+      },
+      {
+        "field": "m",
+        "offset": 76
+      },
+      {
+        "field": "n",
+        "offset": 80
+      }
+    ],
+    "per_argument": {
+      "p_x": {
+        "role": "r",
+        "load_sites": 2,
+        "load_widths_bytes": [
+          16
+        ],
+        "load_bytes": 32,
+        "load_imms": [
+          0
+        ],
+        "store_sites": 0,
+        "store_widths_bytes": [],
+        "store_bytes": 0,
+        "store_imms": []
+      },
+      "p_x_residual": {
+        "role": "r",
+        "load_sites": 2,
+        "load_widths_bytes": [
+          16
+        ],
+        "load_bytes": 32,
+        "load_imms": [
+          0
+        ],
+        "store_sites": 0,
+        "store_widths_bytes": [],
+        "store_bytes": 0,
+        "store_imms": []
+      },
+      "p_gamma": {
+        "role": "r",
+        "load_sites": 2,
+        "load_widths_bytes": [
+          16
+        ],
+        "load_bytes": 32,
+        "load_imms": [
+          0
+        ],
+        "store_sites": 0,
+        "store_widths_bytes": [],
+        "store_bytes": 0,
+        "store_imms": []
+      },
+      "p_y": {
+        "role": "w",
+        "load_sites": 0,
+        "load_widths_bytes": [],
+        "load_bytes": 0,
+        "load_imms": [],
+        "store_sites": 4,
+        "store_widths_bytes": [
+          8
+        ],
+        "store_bytes": 32,
+        "store_imms": [
+          0,
+          8
+        ]
+      },
+      "p_y_residual": {
+        "role": "w",
+        "load_sites": 0,
+        "load_widths_bytes": [],
+        "load_bytes": 0,
+        "load_imms": [],
+        "store_sites": 4,
+        "store_widths_bytes": [
+          8
+        ],
+        "store_bytes": 32,
+        "store_imms": [
+          0,
+          8
+        ]
+      }
+    },
+    "width_conclusion": "the deployed kernel already uses 16 B loads for x (2x16=32 B), residual (2x16=32 B) and weight (2x16=32 B) per thread; the widest gfx9 buffer load is dwordx4, so the load side has no remaining widening",
+    "store_finding": "each 16 B output block is emitted as two 8 B stores through one address register with consecutive data registers",
+    "store_pairs": [
+      {
+        "address_operand": "v9",
+        "base": "v9",
+        "bytes_together": 16,
+        "data_regs_together": "v[0:3]",
+        "first": "buffer_store_dwordx2 v[0:1], v9, s[16:19], 0 offen",
+        "insns": [
+          625,
+          626
+        ],
+        "replace_with": "buffer_store_dwordx4",
+        "resource": "s[16:19]",
+        "second": "buffer_store_dwordx2 v[2:3], v9, s[16:19], 8 offen"
+      },
+      {
+        "address_operand": "v0",
+        "base": "v0",
+        "bytes_together": 16,
+        "data_regs_together": "v[4:7]",
+        "first": "buffer_store_dwordx2 v[4:5], v0, s[16:19], 0 offen",
+        "insns": [
+          631,
+          632
+        ],
+        "replace_with": "buffer_store_dwordx4",
+        "resource": "s[16:19]",
+        "second": "buffer_store_dwordx2 v[6:7], v0, s[16:19], 8 offen"
+      }
+    ],
+    "residual_read_write": "residual is read at +0/+16 through one address register and written at +0/+8 through another, 32 B per thread in both directions; the write interval [0,32) equals the read interval, so the in-place update touches the same 32 B",
+    "coverage": {
+      "x": 32,
+      "residual_read": 32,
+      "residual_write": 32,
+      "weight": 32,
+      "out": 32,
+      "thread_owns_columns": "8 halves per pass x 2 passes = 16 halves = 32 B"
+    },
+    "twin": {
+      "baseline": {
+        "symbol": "_Z13rmsnorm_storeILb0EEvPK6__halfS2_S2_PS0_if",
+        "instructions": 231,
+        "memory": {
+          "global_load_dwordx4": 6,
+          "global_store_dwordx2": 4
+        }
+      },
+      "candidate": {
+        "symbol": "_Z13rmsnorm_storeILb1EEvPK6__halfS2_S2_PS0_if",
+        "instructions": 240,
+        "memory": {
+          "global_load_dwordx4": 6,
+          "global_store_dwordx4": 2
+        }
+      }
+    },
+    "excerpt": "[deployed kernel] _ZN7ck_tile6kentryILi256ELi1ENS_12Rmsnorm2dFwdINS_27Rmsnorm2dFwdPipelineOnePassINS_27Rmsnorm2dFwdPipelineProblemIttftttffNS_19Generic2dBlockShapeINS_8\n  prologue:  s_load_dwordx8 s[8:15], s[4:5], 0x48                       // 000000005A00: C00E0202 00000048\n  loads:     buffer_load_dwordx4 v[0:3], v4, s[16:19], 0 offen          // 000000005AA0: E05C1000 80040004\n             buffer_load_dwordx4 v[4:7], v4, s[16:19], 0 offen          // 000000005AB0: E05C1000 80040404\n  stores:    buffer_store_dwordx2 v[0:1], v9, s[16:19], 0 offen\n             buffer_store_dwordx2 v[2:3], v9, s[16:19], 8 offen\n  -> same address operand v9, data v[0:3] -> one buffer_store_dwordx4 covers 16 B\n[twin, DTK 26.02 gfx936]\n  baseline:  global_store_dwordx2 v[23:24], v[0:1], off offset:0\n             global_store_dwordx2 v[27:28], v[2:3], off offset:8\n  candidate: global_store_dwordx4 v[4:5], v[0:3], off",
+    "profile_counters": "none: rocprof/rocprofv3 are not installed in this container"
+  },
+  "correctness": {
+    "scope": "host emulation of the twin's exact per-thread FP32 order (2 passes x 8 halves) plus the shared wave64/block reduction, covering the normalised output",
+    "shape": {
+      "batch": 1,
+      "hidden": 4096
+    },
+    "dtype": "float16",
+    "reference": "float64 accumulation quantised to float16",
+    "tolerance": {
+      "atol": 0.01,
+      "rtol": 0.002
+    },
+    "result": {
+      "mode": "cpu_emulation",
+      "hidden": 4096,
+      "dtype": "float16",
+      "geometry": {
+        "threads": 256,
+        "waves": 4,
+        "halves_per_thread": 8,
+        "passes": 2,
+        "bytes_per_thread": 16,
+        "blocks_per_row": 1,
+        "store_alignment": 16
+      },
+      "atol": 0.01,
+      "rtol": 0.002,
+      "seeds": [
+        {
+          "seed": 20261119,
+          "out_bad": 0
+        },
+        {
+          "seed": 20269038,
+          "out_bad": 0
+        },
+        {
+          "seed": 20276957,
+          "out_bad": 0
+        },
+        {
+          "seed": 20284876,
+          "out_bad": 0
+        }
+      ],
+      "worst_max_abs": 0.00048828125,
+      "passed": true
+    },
+    "device_correctness": "not executed: hipGetDeviceCount=0, the runner returns before any hipMalloc",
+    "note": "baseline and candidate differ only in store width and offsets, so one emulation model covers both; on the host the two variants compute bit-identical values"
+  },
+  "pairs": [],
+  "limitations": [
+    "No device timing: HIP enumerates 0 devices (`no ROCm-capable device is detected`), so pairs is empty and no speedup, bandwidth gain or end-to-end benefit is claimed.",
+    "The deployed kernel stores through a resource descriptor (MUBUF buffer_store_*); the twin uses FLAT global_store_*. It reproduces the merge at the same width and offsets, not aiter's exact instruction, so it does not show that patching aiter is a one-line change.",
+    "The target kernel is identified inside the deployed code object by tile shape, fusion enum and absence of the quant epilogue. There is no runtime dispatch trace in this container, so this is an offline attribution rather than a recorded launch.",
+    "Per-lane predicates for tail handling were not reconstructed; the kernel has no branch over the access sites, but execution masks were not modelled lane by lane.",
+    "The 16 B store twin uses a typed store (`*reinterpret_cast<uint4*>`), because this compiler rejects a vector register as an inline-asm input (`Don't know how to handle indirect register inputs yet for constraint 'v'`); the emitted opcode is still global_store_dwordx4.",
+    "Host check covers one shape (hidden 4096) and four seeds, and uses accurate 1/sqrt rather than the device rsqrtf.",
+    "Occupancy is coarse sysfs (0 % busy / 100 % mem-busy) with no per-process attribution, so the card cannot be declared idle and no device work was submitted.",
+    "bw1100 only; no BW1000 data consulted or merged."
+  ],
+  "next_direction": "The load side is already at the 16 B ISA maximum, so the only defensible remaining change is the split store. Two things are missing before it can be called a win: (1) a real dispatch record - run one decode step on the aiter RMSNorm path with a profiler or AMD_LOG_LEVEL to capture the launched symbol and confirm the 634-instruction variant is the one selected at hidden 4096; (2) an aiter-side implementation, i.e. change the ck_tile epilogue's two 8 B writes into one buffer_store_dwordx4 and rebuild module_rmsnorm.so, because the twin only shows the ISA can express it. Then measure interleaved pairs on an idle card and check token/logit agreement before any model-level claim."
+}

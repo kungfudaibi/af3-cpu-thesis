@@ -1,0 +1,47 @@
+{
+  "hardware": {
+    "node": "bw1100",
+    "hostname": "53c929388881",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6430",
+    "device_nodes": [
+      "/dev/kfd",
+      "/dev/dri/renderD128"
+    ],
+    "gpu_busy_percent": "0",
+    "mem_busy_percent": "100",
+    "vram_used_bytes": "2150400",
+    "vram_total_bytes": "154602045440",
+    "observation_source": "sysfs /sys/class/drm/renderD128/device + /etc/hostname"
+  },
+  "framework": {
+    "torch_version": "2.10.0+das.opt1.dtk2604.20260325.g6b060a",
+    "torch_hip_library": "/usr/local/lib/python3.10/dist-packages/torch/lib/libtorch_hip.so",
+    "vllm_root": "/usr/local/lib/python3.10/dist-packages/vllm"
+  },
+  "sdk": {
+    "status": "not_yet_probed"
+  },
+  "operator": {
+    "name": "fused_add_rms_norm",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16"
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1100-decode-rmsnorm"
+  },
+  "instruction_evidence": {
+    "status": "not_yet_collected"
+  },
+  "correctness": {
+    "status": "not_yet_tested"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only; no device work submitted; occupancy not attributed."
+  ],
+  "next_direction": "Search installed libraries for real amdgcn code (hip_fatbin sections) implementing rms/layernorm, disassemble it for access width and wave-reduction opcodes, then compare with the offline prototype."
+}

@@ -1,0 +1,1360 @@
+{
+  "id": "99f6a1ab6c4d92fc",
+  "spec": {
+    "target": "gemm",
+    "formula": "none",
+    "block": 1,
+    "threads": 8,
+    "mode": "openblas"
+  },
+  "source": "author",
+  "agents": [
+    {
+      "role": "math",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "target": "gemm",
+        "reason": "已试矩阵后端为 onednn（gemm/bmm 均因 FP32 max_abs 超阈值被拒）与 simd；openblas 尚未作为新实验在 gemm 上跑过，menu 中候选 2（gemm/openblas/8 线程）是唯一未试的矩阵后端组合。算子级证据：runtime.dispatch 显示 openblas sgemm 520.15 GFLOPS、onednn 553.99、torch/simd 149.43，说明算子峰值可提升约 3.5x，但这是微基准峰值而非端到端。Amdahl 上限：gemm 在 conditioning scope 占 76.27%，该 scope 仅占 attention+multiplication+conditioning 采样 15.08%，故 gemm 近似墙钟占比约 11.5%（与 evidence.gemm.approx_wall_pct 一致）；即使 gemm 算子时间降为 1/3.5，端到端理论上限约 11.5%×(1-1/3.5)≈8.2%，且实际受 copy_（21.87% self_pct）、mm 调用 11 次、K=128/267 小 K 形状与线程同步开销限制，收益会显著低于上限。归约误差：openblas 在 K=128/267 上 max_abs 2.3e-5~5.7e-5，与 onednn 同量级，但 runtime 中 openblas close=false（max_abs 1.07e-4），需按 caution 在全新 worker 中复测并严格按 FP32 阈值判定，不得沿用 onednn 的拒绝结论。估算假设：8 线程、无其他负载、OpenBLAS 0.3.20 Zen 内核、线程亲和性未固定（NO_AFFINITY），因此线程交互可能放大方差。边界测试：K=128 与 K=267 两组形状各 ≥2 次重复，另加 K=1 与 K=4096 边界确认小 K 下 openblas 不劣化；同时检查是否触发 OpenBLAS 线程池与 torch 线程数不一致导致的 oversubscription。",
+        "prediction": "可测结果：在全新 worker 中 gemm/openblas/8 线程相对当前 simd 基线，K=128 与 K=267 两组形状的算子级中位耗时下降 ≥30%（对应算子 GFLOPS 从 ~149 提升到 ≥300），且 max_abs 与基线同量级（≤1e-4）并通过 FP32 精度门。端到端预测：整模型墙钟收益 2%~6%，低于 8.2% 的 Amdahl 上限。否决标准：任一形状组算子加速 <2%、或 10/12 次配对胜出未达成、或加权收益 <2%、或 FP32 max_abs 超阈值（close=false 且超容差）、或出现线程 oversubscription 导致整模型墙钟回退，则否决该候选。注意此为算子级局部样本预测，非整模型实测，PMU 数据不可得故不引用。"
+      }
+    },
+    {
+      "role": "compiler",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "target": "gemm",
+        "reason": "已试过 onednn 的 gemm/bmm 因 FP32 不匹配被拒，softmax/sigmoid/silu 多组线程与 block 组合也已试过且多为负收益；未试的矩阵后端是 OpenBLAS。证据显示 aten::mm 在 conditioning 占 76.3%、attention 占 20.2%，合计约 11.5% 端到端墙钟，且 OpenBLAS 微基准 520 GFLOPS 高于 torch 149 GFLOPS，但 bmm OpenBLAS 出现 134 ms 异常长尾，说明收益高度依赖形状与线程绑定。选择 menu 中未试的 gemm+OpenBLAS+8 线程（编号 2）作为新实验，重点区分算子峰值与整模型端到端收益。假设：OpenBLAS 的 Zen sgemm 内核（vfmadd231ps 证据）在 K=128/267 的 mm 形状上能降低算子时间，但若线程调度或 copy_ 布局开销抵消，则端到端无收益。",
+        "prediction": "可测结果：在全新 worker 中对比 gemm OpenBLAS 8 线程与当前 torch 基线，要求 mm 算子局部时间下降且整模型墙钟下降≥2%；同时 FP32 误差需满足与基线一致的容差（注意现有 OpenBLAS 诊断 max_abs 约 1e-4 且 close=false，需先确认精度门禁）。否决标准：若 10/12 配对样本未胜出、加权收益<2%、或出现 FP32 精度不匹配/长尾（如 bmm OpenBLAS 的 134 ms 异常），则否决该候选。",
+        "pick": 2
+      }
+    },
+    {
+      "role": "author",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "pick": "2",
+        "hypothesis": "在全新 worker 中，gemm 使用 OpenBLAS 8 线程相对当前 torch/simd 基线，在 K=128 与 K=267 两组 mm 形状上算子中位耗时下降≥30%，且整模型墙钟收益≥2%；若任一形状组算子加速<2%、10/12 配对未胜出、加权收益<2%、FP32 max_abs 超原门槛或出现线程 oversubscription/长尾导致整模型回退，则否决。"
+      }
+    }
+  ],
+  "facts": {
+    "allowed": [
+      "gemm",
+      "bmm",
+      "softmax",
+      "silu",
+      "sigmoid"
+    ],
+    "arch": "x86_64",
+    "torch": "2.5.1+cpu",
+    "hardware": [
+      [
+        1,
+        18.871108826818123,
+        20.843126341734912
+      ],
+      [
+        2,
+        38.2739334754672,
+        30.896104163666955
+      ],
+      [
+        4,
+        75.16214029490436,
+        39.49097734173441
+      ],
+      [
+        8,
+        148.57248201344748,
+        38.48404585361938
+      ]
+    ],
+    "units": "threads / GFLOPS FP32 / GBps logical copy",
+    "ridge": 3.762188024058721,
+    "time_s": 11864.36344941426,
+    "rss_gib": 13.706329345703125,
+    "limit": 59.0,
+    "evidence": {
+      "softmax": {
+        "scope": "attention",
+        "op": "aten::_softmax",
+        "sampled_pct": 19.02591859425132,
+        "scope_pct": 23.926254311819783,
+        "approx_wall_pct": 4.552189668020378
+      },
+      "sigmoid": {
+        "scope": "multiplication",
+        "op": "aten::sigmoid",
+        "sampled_pct": 4.3780853460626785,
+        "scope_pct": 14.493384763764272,
+        "approx_wall_pct": 0.6345327544908446
+      },
+      "silu": {
+        "scope": "conditioning",
+        "op": "aten::silu",
+        "sampled_pct": 5.031167011914834,
+        "scope_pct": 15.078340461840797,
+        "approx_wall_pct": 0.758616491260341
+      },
+      "layout": {
+        "scope": "multiplication",
+        "op": "aten::copy_",
+        "sampled_pct": 21.86828711702357,
+        "scope_pct": 14.493384763764272,
+        "approx_wall_pct": 3.169454993114919
+      },
+      "gemm": {
+        "scope": "conditioning",
+        "op": "aten::mm",
+        "sampled_pct": 76.2677644852684,
+        "scope_pct": 15.078340461840797,
+        "approx_wall_pct": 11.499913191723671
+      },
+      "bmm": {
+        "scope": "attention",
+        "op": "aten::bmm",
+        "sampled_pct": 47.27696579527202,
+        "scope_pct": 23.926254311819783,
+        "approx_wall_pct": 11.311607067088836
+      }
+    },
+    "menu": {
+      "1": {
+        "target": "gemm",
+        "formula": "none",
+        "block": 1,
+        "threads": 8,
+        "mode": "simd"
+      },
+      "2": {
+        "target": "gemm",
+        "formula": "none",
+        "block": 1,
+        "threads": 8,
+        "mode": "openblas"
+      },
+      "3": {
+        "target": "gemm",
+        "formula": "none",
+        "block": 1,
+        "threads": 6,
+        "mode": "simd"
+      },
+      "4": {
+        "target": "gemm",
+        "formula": "none",
+        "block": 1,
+        "threads": 4,
+        "mode": "simd"
+      },
+      "5": {
+        "target": "gemm",
+        "formula": "none",
+        "block": 1,
+        "threads": 6,
+        "mode": "openblas"
+      },
+      "6": {
+        "target": "gemm",
+        "formula": "none",
+        "block": 1,
+        "threads": 4,
+        "mode": "openblas"
+      },
+      "7": {
+        "target": "bmm",
+        "formula": "none",
+        "block": 1,
+        "threads": 8,
+        "mode": "simd"
+      },
+      "8": {
+        "target": "bmm",
+        "formula": "none",
+        "block": 1,
+        "threads": 8,
+        "mode": "openblas"
+      },
+      "9": {
+        "target": "bmm",
+        "formula": "none",
+        "block": 1,
+        "threads": 6,
+        "mode": "simd"
+      },
+      "10": {
+        "target": "bmm",
+        "formula": "none",
+        "block": 1,
+        "threads": 4,
+        "mode": "simd"
+      },
+      "11": {
+        "target": "bmm",
+        "formula": "none",
+        "block": 1,
+        "threads": 6,
+        "mode": "openblas"
+      },
+      "12": {
+        "target": "bmm",
+        "formula": "none",
+        "block": 1,
+        "threads": 4,
+        "mode": "openblas"
+      },
+      "13": {
+        "target": "softmax",
+        "formula": "x exp",
+        "threads": 8,
+        "mode": "recompute",
+        "block": 4
+      },
+      "14": {
+        "target": "softmax",
+        "formula": "x exp",
+        "threads": 4,
+        "mode": "reuse",
+        "block": 4
+      },
+      "15": {
+        "target": "softmax",
+        "formula": "x exp",
+        "threads": 4,
+        "mode": "recompute",
+        "block": 4
+      },
+      "16": {
+        "target": "softmax",
+        "formula": "x exp",
+        "threads": 6,
+        "mode": "reuse",
+        "block": 4
+      },
+      "17": {
+        "target": "softmax",
+        "formula": "x exp",
+        "threads": 6,
+        "mode": "recompute",
+        "block": 4
+      },
+      "18": {
+        "target": "softmax",
+        "formula": "x exp",
+        "threads": 8,
+        "mode": "recompute",
+        "block": 16
+      },
+      "19": {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 6,
+        "mode": "dynamic",
+        "block": 1
+      },
+      "20": {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 8,
+        "mode": "static",
+        "block": 4
+      },
+      "21": {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 8,
+        "mode": "dynamic",
+        "block": 4
+      },
+      "22": {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 4,
+        "mode": "static",
+        "block": 4
+      },
+      "23": {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 4,
+        "mode": "dynamic",
+        "block": 4
+      },
+      "24": {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 6,
+        "mode": "static",
+        "block": 4
+      },
+      "25": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 6,
+        "mode": "dynamic",
+        "block": 1
+      },
+      "26": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 8,
+        "mode": "static",
+        "block": 4
+      },
+      "27": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 8,
+        "mode": "dynamic",
+        "block": 4
+      },
+      "28": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 4,
+        "mode": "static",
+        "block": 4
+      },
+      "29": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 4,
+        "mode": "dynamic",
+        "block": 4
+      },
+      "30": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 6,
+        "mode": "static",
+        "block": 4
+      }
+    },
+    "used": [
+      {
+        "target": "softmax",
+        "formula": "x exp",
+        "mode": "reuse",
+        "threads": 8,
+        "block": 16
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 8,
+        "mode": "static",
+        "block": 1
+      },
+      {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "mode": "static",
+        "threads": 8,
+        "block": 64
+      },
+      {
+        "target": "softmax",
+        "formula": "x exp",
+        "threads": 8,
+        "mode": "reuse",
+        "block": 1
+      },
+      {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "mode": "static",
+        "threads": 8,
+        "block": 1
+      },
+      {
+        "target": "softmax",
+        "formula": "x exp",
+        "mode": "reuse",
+        "threads": 8,
+        "block": 64
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "mode": "static",
+        "threads": 8,
+        "block": 64
+      },
+      {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "mode": "dynamic",
+        "threads": 8,
+        "block": 16
+      },
+      {
+        "target": "softmax",
+        "formula": "x exp",
+        "threads": 8,
+        "mode": "recompute",
+        "block": 1
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "mode": "static",
+        "threads": 8,
+        "block": 16
+      },
+      {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 8,
+        "mode": "dynamic",
+        "block": 1
+      },
+      {
+        "target": "softmax",
+        "formula": "x exp",
+        "threads": 4,
+        "mode": "reuse",
+        "block": 1
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 8,
+        "mode": "dynamic",
+        "block": 1
+      },
+      {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 4,
+        "mode": "static",
+        "block": 1
+      },
+      {
+        "target": "softmax",
+        "formula": "x exp",
+        "threads": 4,
+        "mode": "recompute",
+        "block": 1
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 4,
+        "mode": "static",
+        "block": 1
+      },
+      {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 4,
+        "mode": "dynamic",
+        "block": 1
+      },
+      {
+        "target": "softmax",
+        "formula": "x exp",
+        "threads": 6,
+        "mode": "reuse",
+        "block": 1
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 4,
+        "mode": "dynamic",
+        "block": 1
+      },
+      {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "mode": "static",
+        "threads": 8,
+        "block": 16
+      },
+      {
+        "target": "softmax",
+        "formula": "x exp",
+        "threads": 6,
+        "mode": "recompute",
+        "block": 1
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 6,
+        "mode": "static",
+        "block": 1
+      },
+      {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 6,
+        "mode": "static",
+        "block": 1
+      },
+      {
+        "target": "softmax",
+        "formula": "x exp",
+        "threads": 8,
+        "mode": "reuse",
+        "block": 4
+      },
+      {
+        "target": "gemm",
+        "formula": "none",
+        "block": 1,
+        "threads": 8,
+        "mode": "onednn"
+      },
+      {
+        "target": "bmm",
+        "formula": "none",
+        "block": 1,
+        "threads": 8,
+        "mode": "onednn"
+      }
+    ],
+    "runtime": {
+      "arch": "x86_64",
+      "dispatch": {
+        "torch": {
+          "gflops": 149.43,
+          "meta": {
+            "max_abs": 0.0,
+            "close": true
+          },
+          "instructions": [
+            "mulps  %xmm0,%xmm1",
+            "addps  %xmm1,%xmm12"
+          ],
+          "symbols": [
+            [
+              "?",
+              298
+            ],
+            [
+              "mkl_blas_def_sgemm_copyan",
+              5
+            ],
+            [
+              "mkl_blas_def_sgemm_copybn",
+              1
+            ]
+          ]
+        },
+        "openblas": {
+          "gflops": 520.15,
+          "meta": {
+            "backend": "openblas",
+            "config": "OpenBLAS 0.3.20 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64",
+            "cpu": "Zen",
+            "threads": 8,
+            "max_abs": 0.0001068115234375,
+            "close": false
+          },
+          "instructions": [
+            "vfmadd231ps %ymm2,%ymm3,%ymm9",
+            "vfmadd231ps %ymm2,%ymm3,%ymm9"
+          ],
+          "symbols": [
+            [
+              "sgemm_kernel_ZEN",
+              216
+            ],
+            [
+              "sgemm_oncopy_ZEN",
+              12
+            ],
+            [
+              "sgemm_beta_ZEN",
+              5
+            ]
+          ]
+        },
+        "onednn": {
+          "gflops": 553.99,
+          "meta": {
+            "backend": "onednn",
+            "threads": 8,
+            "max_abs": 0.0001392364501953125,
+            "close": false
+          },
+          "instructions": [],
+          "symbols": [
+            [
+              "?",
+              10
+            ]
+          ]
+        },
+        "bmm": {
+          "gflops": 158.23,
+          "meta": {},
+          "instructions": [
+            "addps  %xmm1,%xmm4",
+            "addps  %xmm1,%xmm12"
+          ],
+          "symbols": [
+            [
+              "?",
+              266
+            ],
+            [
+              "mkl_blas_def_sgemm_pst",
+              9
+            ],
+            [
+              "mkl_blas_def_sgemm_copyan",
+              2
+            ]
+          ]
+        }
+      },
+      "shapes": {
+        "gemm_onednn_0": {
+          "max_abs": 2.288818359375e-05,
+          "ok": false,
+          "ms": [
+            7.152731530368328,
+            2.177317626774311
+          ]
+        },
+        "gemm_onednn_1": {
+          "max_abs": 5.7220458984375e-05,
+          "ok": false,
+          "ms": [
+            4.0181828662753105,
+            1.118939369916916
+          ]
+        },
+        "gemm_openblas_0": {
+          "max_abs": 2.288818359375e-05,
+          "ok": false,
+          "ms": [
+            29.381042812019587,
+            8.099421858787537
+          ]
+        },
+        "gemm_openblas_1": {
+          "max_abs": 5.7220458984375e-05,
+          "ok": false,
+          "ms": [
+            24.014190770685673,
+            4.980059806257486
+          ]
+        },
+        "gemm_simd_0": {
+          "max_abs": 1.52587890625e-05,
+          "ok": false,
+          "ms": [
+            7.120735943317413,
+            5.324891302734613
+          ]
+        },
+        "gemm_simd_1": {
+          "max_abs": 4.9591064453125e-05,
+          "ok": false,
+          "ms": [
+            4.0088533423841,
+            2.663188613951206
+          ]
+        },
+        "bmm_onednn_0": {
+          "max_abs": 7.62939453125e-06,
+          "ok": false,
+          "ms": [
+            1.0888781398534775,
+            1.2411423958837986
+          ]
+        },
+        "bmm_onednn_1": {
+          "max_abs": 6.103515625e-05,
+          "ok": false,
+          "ms": [
+            1.5935194678604603,
+            0.850088894367218
+          ]
+        },
+        "bmm_openblas_0": {
+          "max_abs": 7.62939453125e-06,
+          "ok": false,
+          "ms": [
+            14.262637123465538,
+            134.5052793622017
+          ]
+        },
+        "bmm_openblas_1": {
+          "max_abs": 6.103515625e-05,
+          "ok": false,
+          "ms": [
+            6.787058897316456,
+            8.197274524718523
+          ]
+        },
+        "bmm_simd_0": {
+          "max_abs": 6.198883056640625e-06,
+          "ok": true,
+          "ms": [
+            1.0743485763669014,
+            1.7624981701374054
+          ]
+        },
+        "bmm_simd_1": {
+          "max_abs": 9.1552734375e-05,
+          "ok": false,
+          "ms": [
+            1.5756790526211262,
+            1.1261049658060074
+          ]
+        }
+      },
+      "caution": "Diagnostic only. Reject FP32 mismatches. Core threads/backend interaction may affect times. Matmul K128 and K267, BMM K32 and K583. OpenBLAS changes thread behavior; compare in fresh workers."
+    },
+    "micro_gate": "both groups >=2%, 10/12 wins, weighted benefit >=2%, same precision",
+    "samples": {
+      "multiplication": [
+        {
+          "op": "aten::bmm",
+          "self_pct": 36.34797183749694,
+          "calls": 1,
+          "net_bytes": -87011584
+        },
+        {
+          "op": "aten::mm",
+          "self_pct": 27.523466734433896,
+          "calls": 4,
+          "net_bytes": 522069504
+        },
+        {
+          "op": "aten::copy_",
+          "self_pct": 21.86828711702357,
+          "calls": 129,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::sigmoid",
+          "self_pct": 4.3780853460626785,
+          "calls": 2,
+          "net_bytes": 261034752
+        },
+        {
+          "op": "aten::native_layer_norm",
+          "self_pct": 4.174659609439421,
+          "calls": 2,
+          "net_bytes": -87011584
+        }
+      ],
+      "attention": [
+        {
+          "op": "aten::bmm",
+          "self_pct": 47.27696579527202,
+          "calls": 2,
+          "net_bytes": 3344507760
+        },
+        {
+          "op": "aten::mm",
+          "self_pct": 20.163453680011635,
+          "calls": 6,
+          "net_bytes": 875554064
+        },
+        {
+          "op": "aten::_softmax",
+          "self_pct": 19.02591859425132,
+          "calls": 1,
+          "net_bytes": 3170484592
+        },
+        {
+          "op": "aten::add_",
+          "self_pct": 5.22766232453206,
+          "calls": 1,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::copy_",
+          "self_pct": 2.5544379246984725,
+          "calls": 6,
+          "net_bytes": 0
+        }
+      ],
+      "conditioning": [
+        {
+          "op": "aten::mm",
+          "self_pct": 76.2677644852684,
+          "calls": 11,
+          "net_bytes": 1924106752
+        },
+        {
+          "op": "aten::mul",
+          "self_pct": 5.118018401749453,
+          "calls": 12,
+          "net_bytes": 878673972
+        },
+        {
+          "op": "aten::silu",
+          "self_pct": 5.031167011914834,
+          "calls": 4,
+          "net_bytes": 699674624
+        },
+        {
+          "op": "aten::cat",
+          "self_pct": 4.9365843009735375,
+          "calls": 3,
+          "net_bytes": 742895912
+        },
+        {
+          "op": "aten::native_layer_norm",
+          "self_pct": 4.374494110583853,
+          "calls": 7,
+          "net_bytes": 0
+        }
+      ]
+    },
+    "rejected_or_tested": [
+      {
+        "code": "tile128",
+        "scope": "attention",
+        "covered_pct": 23.926254311819783,
+        "local_pct": -0.13168664362240845,
+        "copy_reference_s": null,
+        "forecast_wall_s_saved": -3.7381858177216087,
+        "forecast_time_pct": -0.03150768124779726,
+        "rss_proxy_gib": 0.3393788346361549,
+        "score": 0.3215,
+        "eligible": false
+      },
+      {
+        "code": "tile64",
+        "scope": "attention",
+        "covered_pct": 23.926254311819783,
+        "local_pct": -0.6973815062041422,
+        "copy_reference_s": null,
+        "forecast_wall_s_saved": -19.79655327467127,
+        "forecast_time_pct": -0.16685727269800232,
+        "rss_proxy_gib": 0.38711563774981184,
+        "score": 0.2358,
+        "eligible": false
+      }
+    ],
+    "legacy_sdpa_trials": 6,
+    "examples": {
+      "gemm": "none",
+      "bmm": "none",
+      "softmax": "x exp",
+      "sigmoid": "1 1 x neg exp + /",
+      "silu": "x 1 x neg exp + /",
+      "layout": "none"
+    },
+    "recent": [
+      {
+        "spec": {
+          "target": "softmax",
+          "formula": "x exp",
+          "threads": 6,
+          "mode": "recompute",
+          "block": 1
+        },
+        "status": "rejected",
+        "result": {
+          "local_change": [
+            0.006149217447214028
+          ],
+          "estimated_wall_saving_pct": 0.027992404129618342
+        },
+        "compiler": {
+          "sha256": "563b6990ec681c2ddbdc48554c9ffb95ecdd19af6a16cee7e4b0d348f76fd114",
+          "binary": "1316c64b69a8a8f7fc951cc630ee4b3d4c2c9837eeee1427027646fb2c446176",
+          "flags": [
+            "-O3",
+            "-fopenmp",
+            "-fPIC",
+            "-shared",
+            "-fno-math-errno",
+            "-ffp-contract=off",
+            "-march=native"
+          ],
+          "version": "11.4.0",
+          "vectorized": [
+            "op.cpp:10:9: optimized: loop vectorized using 64 byte vectors",
+            "op.cpp:10:9: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 64 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:9:41: optimized: loop vectorized using 64 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 64 byte vectors"
+          ],
+          "opcodes": {
+            "sve": 0,
+            "neon": 0,
+            "avx512": 15,
+            "avx2_width": 5,
+            "exp_symbol": 4
+          }
+        },
+        "reason": null
+      },
+      {
+        "spec": {
+          "target": "sigmoid",
+          "formula": "1 1 x neg exp + /",
+          "threads": 6,
+          "mode": "static",
+          "block": 1
+        },
+        "status": "rejected",
+        "result": {
+          "local_change": [
+            -3.3014729567190053
+          ],
+          "estimated_wall_saving_pct": -2.094892729103943
+        },
+        "compiler": {
+          "sha256": "bb4b856e0ccc2ce8ddf2e1bb0efaf75c865b3e44769c17949d903c0136ae7189",
+          "binary": "f5a486a51101c35d7c3c3a232b570fb107eec137e4c7222ab3212641072d7c92",
+          "flags": [
+            "-O3",
+            "-fopenmp",
+            "-fPIC",
+            "-shared",
+            "-fno-math-errno",
+            "-ffp-contract=off",
+            "-march=native"
+          ],
+          "version": "11.4.0",
+          "vectorized": [
+            "op.cpp:5:9: optimized: basic block part vectorized using 64 byte vectors"
+          ],
+          "opcodes": {
+            "sve": 0,
+            "neon": 0,
+            "avx512": 0,
+            "avx2_width": 0,
+            "exp_symbol": 3
+          }
+        },
+        "reason": null
+      },
+      {
+        "spec": {
+          "target": "silu",
+          "formula": "x 1 x neg exp + /",
+          "threads": 6,
+          "mode": "static",
+          "block": 1
+        },
+        "status": "rejected",
+        "result": {
+          "local_change": [
+            -2.182839234232496
+          ],
+          "estimated_wall_saving_pct": -1.6559378408588659
+        },
+        "compiler": {
+          "sha256": "a151b0f475ecb8806832cef4d00922893e3e7d5136c942df2856bad62194b427",
+          "binary": "314fc1a3acce039d172570b2cf9b554727a97bbfd109f7b5f62b0d2ac5238563",
+          "flags": [
+            "-O3",
+            "-fopenmp",
+            "-fPIC",
+            "-shared",
+            "-fno-math-errno",
+            "-ffp-contract=off",
+            "-march=native"
+          ],
+          "version": "11.4.0",
+          "vectorized": [
+            "op.cpp:5:9: optimized: basic block part vectorized using 64 byte vectors"
+          ],
+          "opcodes": {
+            "sve": 0,
+            "neon": 0,
+            "avx512": 0,
+            "avx2_width": 0,
+            "exp_symbol": 3
+          }
+        },
+        "reason": null
+      },
+      {
+        "spec": {
+          "target": "softmax",
+          "formula": "x exp",
+          "threads": 8,
+          "mode": "reuse",
+          "block": 4
+        },
+        "status": "rejected",
+        "result": {
+          "local_change": [
+            -3.3481701229172995
+          ],
+          "estimated_wall_saving_pct": -15.24150544031865
+        },
+        "compiler": {
+          "sha256": "9540b30d2af2c4dc1b784781d1f13f6ee0f51bee28bf0db5d42901805c5cc39c",
+          "binary": "a526e7a47b15be69801183160d343774f6eb259adcb3bd99b3073d62b8b430fc",
+          "flags": [
+            "-O3",
+            "-fopenmp",
+            "-fPIC",
+            "-shared",
+            "-fno-math-errno",
+            "-ffp-contract=off",
+            "-march=native"
+          ],
+          "version": "11.4.0",
+          "vectorized": [
+            "op.cpp:13:33: optimized: loop vectorized using 64 byte vectors",
+            "op.cpp:13:33: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:10:9: optimized: loop vectorized using 64 byte vectors",
+            "op.cpp:10:9: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 64 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 32 byte vectors"
+          ],
+          "opcodes": {
+            "sve": 0,
+            "neon": 0,
+            "avx512": 23,
+            "avx2_width": 11,
+            "exp_symbol": 3
+          }
+        },
+        "reason": null
+      },
+      {
+        "spec": {
+          "target": "gemm",
+          "formula": "none",
+          "block": 1,
+          "threads": 8,
+          "mode": "onednn"
+        },
+        "status": "rejected_quality",
+        "result": {
+          "local_change": [
+            0.6986197030031975
+          ],
+          "estimated_wall_saving_pct": 8.034065938564545
+        },
+        "compiler": {
+          "backend": "onednn",
+          "threads": 8
+        },
+        "reason": "FP32 mismatch; timings not eligible"
+      },
+      {
+        "spec": {
+          "target": "bmm",
+          "formula": "none",
+          "block": 1,
+          "threads": 8,
+          "mode": "onednn"
+        },
+        "status": "rejected_quality",
+        "result": {
+          "local_change": [
+            0.2012930455377605
+          ],
+          "estimated_wall_saving_pct": 2.2769478364607667
+        },
+        "compiler": {
+          "backend": "onednn",
+          "threads": 8
+        },
+        "reason": "FP32 mismatch; timings not eligible"
+      }
+    ]
+  },
+  "repair_errors": [],
+  "study": "chunk32-20261222T055536Z",
+  "arch": "x86_64",
+  "created": 1797990120.010753,
+  "round": 31,
+  "wire": {
+    "id": "99f6a1ab6c4d92fc",
+    "study": "chunk32-20261222T055536Z",
+    "spec": {
+      "target": "gemm",
+      "formula": "none",
+      "block": 1,
+      "threads": 8,
+      "mode": "openblas"
+    },
+    "arch": "x86_64"
+  },
+  "status": "rejected_quality",
+  "receipt": {
+    "id": "99f6a1ab6c4d92fc",
+    "arch": "x86_64",
+    "study": "chunk32-20261222T055536Z",
+    "status": "done",
+    "cores": [
+      2,
+      3,
+      12,
+      6,
+      9,
+      13,
+      15,
+      0
+    ],
+    "started": 1797990125.8745124,
+    "scripts": {
+      "design.py": "04eccee3c2b0fd24ae4a6cf5e6813428dd0c4728b0f9a729e6be7a9021696af0",
+      "node_lab.py": "7108d5d34ae624e7d1024e7d7afafcaf7b28cbb6660d61c95df5f425f4b4b2c9",
+      "checks.py": "a6a5780d7029c695f3fe3efbf563eda951885741057d26bc0b2c04c485eb8951",
+      "lower2.py": "8925e48667be35c475bd83e35bdfcc90ebc2fe51ee8d0913e6c1f9c27fd879e9",
+      "kernels2.py": "4748ff02f67b24bfb221856370535cffeabc834643110502ff0b8268cfcfa8d5",
+      "lower.py": "2ebbe8eb9e8eaf3418a268f9fd223ed1477f1f67b4be480984396f18e6084589",
+      "kernels.py": "2d36ff004444dcf169a0afc8b752edf148c50d4475af07d5e32f0d8dde11b78d",
+      "matrix.py": "6fe43c4b2f81b69e6f4412e9d27b2dd1e6ea0c59abb44ef65d8295ae228773a0",
+      "dispatch.py": "888e08e4ae65e21cc6bf07996693377ac268084352b70957dee50a8da4781aca",
+      "replay.py": "c0aa1aec8c527c340a86eb0afd3fffdb4463b4bd12c34e76317a8d991393f0b1"
+    },
+    "micro": {
+      "groups": [
+        {
+          "seed": 173,
+          "pairs": [
+            [
+              23.986626,
+              8.003494
+            ],
+            [
+              18.497745,
+              6.991673
+            ],
+            [
+              23.460934,
+              10.858037
+            ],
+            [
+              25.216292,
+              6.942552
+            ],
+            [
+              16.288467,
+              11.707265
+            ],
+            [
+              21.269485,
+              6.723257
+            ],
+            [
+              23.804142,
+              8.312891
+            ],
+            [
+              16.357728,
+              4.629752
+            ],
+            [
+              23.988925,
+              5.01353
+            ],
+            [
+              13.595577,
+              3.696321
+            ],
+            [
+              24.334903,
+              7.223068
+            ],
+            [
+              26.535941,
+              6.290468
+            ]
+          ],
+          "by_path": [
+            [
+              [
+                23.986626,
+                8.003494
+              ],
+              [
+                18.497745,
+                6.991673
+              ],
+              [
+                23.460934,
+                10.858037
+              ],
+              [
+                25.216292,
+                6.942552
+              ],
+              [
+                16.288467,
+                11.707265
+              ],
+              [
+                21.269485,
+                6.723257
+              ]
+            ],
+            [
+              [
+                23.804142,
+                8.312891
+              ],
+              [
+                16.357728,
+                4.629752
+              ],
+              [
+                23.988925,
+                5.01353
+              ],
+              [
+                13.595577,
+                3.696321
+              ],
+              [
+                24.334903,
+                7.223068
+              ],
+              [
+                26.535941,
+                6.290468
+              ]
+            ]
+          ],
+          "quality": false,
+          "max_abs": 5.340576171875e-05
+        },
+        {
+          "seed": 409,
+          "pairs": [
+            [
+              26.863468,
+              11.987863
+            ],
+            [
+              42.193444,
+              11.992062
+            ],
+            [
+              65.79995,
+              12.002963
+            ],
+            [
+              29.892984,
+              5.708735
+            ],
+            [
+              40.362334,
+              12.016993
+            ],
+            [
+              33.706497,
+              6.275397
+            ],
+            [
+              22.270387,
+              9.08873
+            ],
+            [
+              23.442483,
+              4.273823
+            ],
+            [
+              24.540686,
+              8.628469
+            ],
+            [
+              15.769485,
+              3.956557
+            ],
+            [
+              15.98808,
+              3.751662
+            ],
+            [
+              33.017752,
+              8.23256
+            ]
+          ],
+          "by_path": [
+            [
+              [
+                26.863468,
+                11.987863
+              ],
+              [
+                42.193444,
+                11.992062
+              ],
+              [
+                65.79995,
+                12.002963
+              ],
+              [
+                29.892984,
+                5.708735
+              ],
+              [
+                40.362334,
+                12.016993
+              ],
+              [
+                33.706497,
+                6.275397
+              ]
+            ],
+            [
+              [
+                22.270387,
+                9.08873
+              ],
+              [
+                23.442483,
+                4.273823
+              ],
+              [
+                24.540686,
+                8.628469
+              ],
+              [
+                15.769485,
+                3.956557
+              ],
+              [
+                15.98808,
+                3.751662
+              ],
+              [
+                33.017752,
+                8.23256
+              ]
+            ]
+          ],
+          "quality": false,
+          "max_abs": 6.866455078125e-05
+        }
+      ],
+      "torch": "2.5.1+cpu",
+      "unit": "ms",
+      "version": 2,
+      "peak_kib": 418184
+    },
+    "error": "elementwise mismatch",
+    "compiler": {
+      "backend": "openblas",
+      "config": "OpenBLAS 0.3.20 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64",
+      "cpu": "Zen",
+      "threads": 8
+    },
+    "ended": 1797990131.9246023
+  },
+  "compiler": {
+    "backend": "openblas",
+    "config": "OpenBLAS 0.3.20 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64",
+    "cpu": "Zen",
+    "threads": 8
+  },
+  "reason": "FP32 mismatch; timings not eligible",
+  "outcome": {
+    "local_change": [
+      0.693541007571831
+    ],
+    "estimated_wall_saving_pct": 7.975661381976626
+  }
+}

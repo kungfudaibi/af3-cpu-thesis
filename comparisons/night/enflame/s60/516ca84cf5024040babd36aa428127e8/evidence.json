@@ -1,0 +1,274 @@
+{
+  "hardware": {
+    "sdk_product_name": "ZIXIAO C200",
+    "pci_vendor_device": "0x1ea0/0x2a22",
+    "pci_slot": "0000:83:00.0",
+    "hbm_bytes": 45063602176,
+    "container_nodes": [
+      "/dev/gcu0"
+    ],
+    "gcuctl_present": false,
+    "occupancy": {
+      "source": "/sys/bus/pci/drivers/enflame/gcu_processes",
+      "total_gcu_processes": 0,
+      "running": 0,
+      "waiting": 0,
+      "dev_request_mask": "0x0",
+      "dev_running_mask": "0x0"
+    },
+    "mapping": "single card: only /dev/gcu0 (241:0) is mapped; sysfs gcu0..gcu7 are the host card's 8 DTUs, 0 processes on any of them",
+    "kmd": "1.10.6"
+  },
+  "framework": {
+    "dispatch": "vLLM 0.24.0+flagos -> vllm_fl.ops.layernorm.RMSNormFL.forward_oot -> dispatch op 'rms_norm' -> flag_gems._enflame.gcu300.ops.rms_norm.rms_norm_forward",
+    "dispatch_config_proof": "vllm_fl/dispatch/config/gcu.yaml: rms_norm: [flagos, vendor:gcu, reference] -> installed path is the flag_gems one",
+    "vllm": "0.24.0+flagos",
+    "vllm_plugin_fl": "0.3.0",
+    "flag_gems": "5.4.0",
+    "torch": "2.10.0+cpu",
+    "torch_gcu": "2.10.0+3.7.20260408",
+    "triton": "3.6.0",
+    "installed_source": "/flagos/lib/python3.12/site-packages/flag_gems/runtime/backend/_enflame/gcu300/ops/rms_norm.py",
+    "installed_source_sha256": "6fae24d0a7cebb23ed8f287a3c40e942aadbdc74afaac9bc24cb68ab75da15a3"
+  },
+  "sdk": {
+    "topscc": "TOPSCC Version: v1.9.10, Enflame compiler version 5.2.7",
+    "topscc_sha256": "594383913a8fa29f4b84ca2a6e129ab080891c2ab6a6737606bb5c29c863ab5b",
+    "triton_backend_target": "dtu-enflame-tops--gcu300 (GCUDriver.get_arch for COMPILE_ARCH=gcu300)",
+    "target_verified_against_hardware": "device_ids.h: CAPE_PCI_VENDOR_ID 0x1ea0 + DTU_DEVICE_ID_CAPE_SCORPIO_S60 0x2a22 == observed PCI id; efsmi product string ZIXIAO C200 == Scorpio S60 family; emitted .dtu_kernel_code_t reports arch_major_version 3, wavefront_size 32 (gcu300)",
+    "kmd": "1.10.6"
+  },
+  "operator": {
+    "name": "FlagGems GCU300 rms_norm_forward layout conversion (x.contiguous() before the kernel)",
+    "finding": "rms_norm_forward unconditionally calls x = x.contiguous() although rms_norm_kernel already takes x_stride_r/x_stride_c as tl.constexpr and advances in_ptr by pid*x_stride_r; for a 2-D activation with unit last stride the copy is redundant work plus an extra device kernel.",
+    "shape": [
+      8,
+      2048
+    ],
+    "dtype": "float32",
+    "padded_row_stride": 2112,
+    "baseline_strides": [
+      2048,
+      1
+    ],
+    "candidate_strides": [
+      2112,
+      1
+    ]
+  },
+  "reproduction": {
+    "project": "/workspace/projects/s60-op-night",
+    "baseline_src": "src/rms_norm_baseline.py (sha256 6fae24d0a7cebb23ed8f287a3c40e942aadbdc74afaac9bc24cb68ab75da15a3, byte-identical to the installed file)",
+    "candidate_src": "src/rms_norm_candidate.py (sha256 3e2dbc6a259f83e19facce4a1a20f668631f27b1aaa8b4af15ebffa3f5416e8b)",
+    "compile_cmd": "PYTHONPATH=/opt/flagtree COMPILE_ARCH=gcu300 /workspace/.uv-python/cpython-3.12-linux-x86_64-gnu/bin/python3.12 tools/tt_compile_real.py",
+    "compile_rc": 0,
+    "compile_output": {
+      "baseline": {
+        "strides": [
+          2048,
+          1
+        ],
+        "asm_keys": [
+          "fatbin",
+          "gcuir",
+          "llir",
+          "source",
+          "ttgir",
+          "ttir"
+        ],
+        "ttir_len": 6468,
+        "ttgir_len": 6468,
+        "llir_len": 48068,
+        "fatbin_bytes": 73718
+      },
+      "candidate": {
+        "strides": [
+          2112,
+          1
+        ],
+        "asm_keys": [
+          "fatbin",
+          "gcuir",
+          "llir",
+          "source",
+          "ttgir",
+          "ttir"
+        ],
+        "ttir_len": 6733,
+        "ttgir_len": 6733,
+        "llir_len": 48399,
+        "fatbin_bytes": 75254
+      }
+    },
+    "unbundle_cmd": "/opt/tops/llvm11/bin/clang-offload-bundler --unbundle --type=o --targets=tops-dtu-enflame-tops--gcu300 --inputs out/<label>.fatbin --outputs out/<label>.gcu300.o",
+    "disasm_cmd": "/opt/tops/llvm11/bin/llvm-objdump -d -mcpu=gcu300 out/<label>.gcu300.o",
+    "correctness_cmd": "PYTHONPATH= /workspace/.uv-python/cpython-3.12-linux-x86_64-gnu/bin/python3.12 -c \"import sys;sys.path.append('/flagos/lib/python3.12/site-packages');exec(open('tools/check_layouts.py').read())\"",
+    "runtime_probe": {
+      "rc": 134,
+      "first_stderr": "EE: [2026-11-19 12:01:58.657] [tid:2595] ase/device_enumerator.c:66:efDeviceEnumeratorCreate open gcuctl failed, err info:No such file or directory.",
+      "cmd": "gcc -O2 -I/opt/tops/include src/probe.c -L/opt/tops/lib -ltopsrt -o build/probe && LD_LIBRARY_PATH=/opt/tops/lib ./build/probe"
+    }
+  },
+  "instruction_evidence": {
+    "source": "real Triton compile of the INSTALLED kernel (sha256 6fae24d0a7cebb23ed8f287a3c40e942aadbdc74afaac9bc24cb68ab75da15a3), not a hand-written analogue",
+    "ir_excerpt_baseline": "%in_ptr_2 = tt.addptr %in_ptr, %out_ptr_0 : !tt.ptr<f32>, i32   (row advance reuses the %pid*2048 value)",
+    "ir_excerpt_candidate": "%in_ptr_2 = arith.muli %pid, %c2112_i32 : i32 ; %in_ptr_3 = tt.addptr %in_ptr, %in_ptr_2 : !tt.ptr<f32>, i32   (row advance is pid*2112)",
+    "baseline_asm": {
+      "entry": "0x1b90",
+      "size": "0x9760",
+      "instructions": 7182,
+      "global_ld_w": 44,
+      "global_st_w": 337
+    },
+    "candidate_asm": {
+      "entry": "0x1b90",
+      "size": "0x9d50",
+      "instructions": 7421,
+      "global_ld_w": 45,
+      "global_st_w": 338
+    },
+    "asm_excerpt_baseline": "1cca: 31 89 40 00   l.ld.w r4, [r17]",
+    "asm_excerpt_candidate": "1cca: 31 91 40 00   l.ld.w r4, [r18]",
+    "interpretation": "Only the row-advance addressing changes (r17 -> r18 base register, +239 instructions, +239 bytes); the load/store widths stay l.ld.w / l.st.w. The candidate kernel itself is not slower per element in instruction mix; the win is the whole copy kernel and its global traffic that the baseline executes before it.",
+    "claim": "NO speedup claimed: no device timing was possible (pairs empty)."
+  },
+  "correctness": {
+    "method": "CPU emulation of the exact addresses the kernel reads (row r at storage_offset + r*x_stride_r, column step x_stride_c), baseline (always copy, strides N,1) vs candidate (guarded), against a torch RMSNorm reference; 5 layouts covering both branches",
+    "result": {
+      "N": 2048,
+      "dtype": "torch.float32",
+      "eps": 1e-06,
+      "cases": {
+        "A_row_strided_2d": {
+          "layout": "A_row_strided_2d",
+          "shape": [
+            10,
+            2048
+          ],
+          "stride": [
+            2112,
+            1
+          ],
+          "guard_skips_copy": true,
+          "copy_retained": false,
+          "baseline_max_abs": 0.0,
+          "candidate_max_abs": 0.0,
+          "cand_vs_base_max_abs": 0.0,
+          "inv_rms_max_abs": 0.0,
+          "bitwise_equal_to_baseline": true,
+          "ok": true
+        },
+        "B_contiguous_2d": {
+          "layout": "B_contiguous_2d",
+          "shape": [
+            10,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "guard_skips_copy": true,
+          "copy_retained": false,
+          "baseline_max_abs": 0.0,
+          "candidate_max_abs": 0.0,
+          "cand_vs_base_max_abs": 0.0,
+          "inv_rms_max_abs": 0.0,
+          "bitwise_equal_to_baseline": true,
+          "ok": true
+        },
+        "C_3d_contiguous": {
+          "layout": "C_3d_contiguous",
+          "shape": [
+            2,
+            4,
+            2048
+          ],
+          "stride": [
+            8192,
+            2048,
+            1
+          ],
+          "guard_skips_copy": false,
+          "copy_retained": true,
+          "baseline_max_abs": 0.0,
+          "candidate_max_abs": 0.0,
+          "cand_vs_base_max_abs": 0.0,
+          "inv_rms_max_abs": 0.0,
+          "bitwise_equal_to_baseline": true,
+          "ok": true
+        },
+        "D_transposed_2d": {
+          "layout": "D_transposed_2d",
+          "shape": [
+            10,
+            2048
+          ],
+          "stride": [
+            1,
+            10
+          ],
+          "guard_skips_copy": false,
+          "copy_retained": true,
+          "baseline_max_abs": 1.430511474609375e-06,
+          "candidate_max_abs": 1.430511474609375e-06,
+          "cand_vs_base_max_abs": 0.0,
+          "inv_rms_max_abs": 0.0,
+          "bitwise_equal_to_baseline": true,
+          "ok": true
+        },
+        "E_expanded_rows": {
+          "layout": "E_expanded_rows",
+          "shape": [
+            10,
+            2048
+          ],
+          "stride": [
+            0,
+            1
+          ],
+          "guard_skips_copy": true,
+          "copy_retained": false,
+          "baseline_max_abs": 0.0,
+          "candidate_max_abs": 0.0,
+          "cand_vs_base_max_abs": 0.0,
+          "inv_rms_max_abs": 0.0,
+          "bitwise_equal_to_baseline": true,
+          "ok": true
+        }
+      },
+      "pass": true,
+      "skip_cases": [
+        "A_row_strided_2d",
+        "B_contiguous_2d",
+        "E_expanded_rows"
+      ],
+      "retain_cases": [
+        "C_3d_contiguous",
+        "D_transposed_2d"
+      ]
+    },
+    "pass": true,
+    "branch_coverage": {
+      "skip_copy": [
+        "A_row_strided_2d",
+        "B_contiguous_2d",
+        "E_expanded_rows"
+      ],
+      "retain_copy": [
+        "C_3d_contiguous",
+        "D_transposed_2d"
+      ]
+    },
+    "device_result_verified": false,
+    "scope_limit": "The Triton kernel was compiled but NOT executed: GCU runtime cannot init (no /dev/gcuctl)."
+  },
+  "pairs": [],
+  "limitations": [
+    "Device work blocked: only /dev/gcu0 (241:0) is mapped, the control node /dev/gcuctl (238:0) is absent and CapEff=0, so it cannot be created; a C probe calling topsGetDeviceCount aborts rc=134 with 'open gcuctl failed, err info:No such file or directory' and efsmi -L prints 'Error, driver not loaded'.",
+    "Consequently no GCU kernel was executed: no profiler counters, no device trace, no interleaved pairs, and no end-to-end vLLM measurement or token/logit check. No speedup is claimed.",
+    "Instruction counts are static disassembly of the offline-compiled kernel, not runtime counts. The copy kernel that the baseline executes is identified from installed source (contiguous() -> copy() -> copy_ pointwise kernel), not measured on device.",
+    "The offline compile stubs two flag_gems runtime imports; the kernel body itself is the shipped source (sha256 recorded)."
+  ],
+  "next_direction": "Map /dev/gcuctl (238:0) into the container, then re-run tools/tt_compile_real.py unchanged, execute baseline vs candidate rms_norm_forward on /dev/gcu0 with identical inputs, verify allclose, and collect warmed-up synchronized interleaved pairs; confirm with a TOPS profiler counter or device trace that one copy kernel disappears. Only then measure end-to-end vLLM latency/throughput and check token or logit agreement on a small local model."
+}

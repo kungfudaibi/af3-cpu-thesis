@@ -1,0 +1,36 @@
+{
+  "hardware": {
+    "mapping": "/dev/xpu0 single card",
+    "card0": "live service; no device work submitted",
+    "device_work_submitted": false,
+    "device_open_calls": 0,
+    "identity": "unverified offline",
+    "occupancy": "not queried by opening device"
+  },
+  "framework": {
+    "installed_vllm": "0.24.0+flagos",
+    "trace_vllm": "0.32.0",
+    "build_mismatch": true
+  },
+  "sdk": {
+    "compiler": "KUNLUNXIN 4.0.0 / clang 22.1.8",
+    "target": "xpu3-baidu-none-gnu"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather + masked zero"
+  },
+  "reproduction": {
+    "first_observation": "UTC=2026-11-19T18:20:49Z\n--- does the callee accept initial_state=None? (mode-0 branch) ---\n[chunk.py] chunk_gated_delta_rule signature default:\n145:    initial_state: torch.Tensor = None,\n[chunk_delta_h.py] fwd_h:\n324:    initial_state: torch.Tensor | None = None,\n[kernel] how h0=None is consumed:\n26:        \"USE_INITIAL_STATE\": lambda args: args[\"h0\"] is not None,\n51:    h0,\n106:        h0 = h0 + i_nh * V * K\n112:        p_h0_1 = tl.make_block_ptr(h0, (V, K), (K, 1), (i_v * BV, 0), (BV, 64), (1, 0))\n113:        b_h1 += tl.load(p_h0_1, boundary_check=(0, 1)).to(tl.float32)\n115:            p_h0_2 = tl.make_block_ptr(\n116:                h0, (V, K), (K, 1), (i_v * BV, 64), (BV, 64), (1, 0)\n118:            b_h2 += tl.load(p_h0_2, boundary_check=(0, 1)).to(tl.float32)\n120:            p_h0_3 = tl.make_block_ptr(\n121:                h0, (V, K), (K, 1), (i_v * BV, 128), (BV, 64), (1, 0)\n123:            b_h3 += tl.load(p_h0_3, boundary_check=(0, 1)).to(tl.float32)\n125:            p_h0_4 = tl.make_block_ptr(\n--- carried artifacts ---\nfiles 17 artifacts 5\n"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only."
+  ],
+  "next_direction": "Confirm the HAS_INITIAL_STATE constexpr so mode 0 is provably equivalent, then re-verify replay and suite."
+}

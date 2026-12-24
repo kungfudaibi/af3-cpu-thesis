@@ -1,0 +1,42 @@
+{
+  "hardware": {
+    "mapping": "/dev/xpu0 single card",
+    "card0": "live service",
+    "device_work_submitted": false,
+    "device_open_calls": 0,
+    "identity": "unverified offline",
+    "occupancy": "not probed"
+  },
+  "framework": {
+    "installed_vllm": "0.24.0+flagos",
+    "trace_vllm": "0.32.0",
+    "build_mismatch": true
+  },
+  "sdk": {
+    "compiler": "KUNLUNXIN 4.0.0 / clang 22.1.8",
+    "target": "xpu3-baidu-none-gnu"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather + masked zero"
+  },
+  "reproduction": {
+    "first_observation": "UTC=2026-11-19T21:40:00Z\n--- REVIEW CONTRADICTION: 'one place says 20/214, another says 19/214' ---\ncurrent ledger artifact: /workspace/jobs/bfd205c33cf34a16904bc48dc7a70b9d/checks-ledger.json\n  check_lines      = 20\n  total_assertions = 214\n  records emitted  = 19\n  by_count_source  = {'line': 12, 'artifact': 0, 'single': 7}\nlog summary PASS lines = 20\n\nTHE GAP IS REAL AND I CAN NOW NAME IT:\n  records = 19 <- the ledger emits a record for every line EXCEPT its own\n  lines   = 20 <- includes the ledger's own summary line\n  so 19 records describe 20 lines; the 20th record was never created.\n  'check_lines=20' was computed as len(records)+1, i.e. patched arithmetic,\n  not a 20th record. That is why by_count_source sums to 19, not 20.\n\n  The earlier 'run1=19 run2=19' figures came from the PRE-FIX ledger,\n  which used len(records)+ (0 if seen else 1) and so reported 19 standalone.\n  Both numbers are from different code revisions of the same script.\n\n--- SECOND REVIEW ITEM: 207 has no surviving raw log ---\n  9e21116bcf964d7582c7da9e83530280: check_lines=18 assertions=207\n  c6feb5c6f9a3401495d5ad6a2ad0b56a: check_lines=19 assertions=214\n  the 207 revision left no checks-ledger.json with 207; status = MISSING, not reconstructible\n"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "ledger_defect_confirmed": {
+      "records_emitted": 19,
+      "summary_lines": 20,
+      "cause": "the ledger skipped its own line instead of emitting a record for it, then patched the total with +1",
+      "consequence": "by_count_source sums to 19 while check_lines claimed 20; the 20th record never existed",
+      "prior_19_figures": "came from an earlier revision of the same script (len(records)+(0 if seen else 1))"
+    }
+  },
+  "pairs": [],
+  "limitations": [
+    "In progress: defect confirmed, not yet fixed."
+  ],
+  "next_direction": "Emit a real record for the ledger's own line so records==lines; make unknown checks fatal."
+}

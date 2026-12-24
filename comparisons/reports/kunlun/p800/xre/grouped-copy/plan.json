@@ -1,0 +1,5 @@
+{
+  "objective": "Measure whether grouping host-to-device copies reduces staging latency on Kunlun P800 XRE for small-batch MoE dispatch. Compare the grouped candidate with the 16-copy baseline over 16 alternating-order pairs using the same 1 MiB payload. Require every byte check to pass and include host-side metadata preparation in the timed interval for both paths.",
+  "hypothesis": "Reducing XRE copy submissions will lower staging latency if the savings exceed the cost of grouping and preparing metadata on the host. Report the paired latency differences and check whether the direction holds in both execution orders.",
+  "lesson_from_prior": "There are no prior measurements or reviews to guide the choice. Use this experiment as the first decision point and advance the grouped path to a representative MoE dispatch benchmark if byte checks pass and staging latency improves across both execution orders."
+}

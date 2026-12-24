@@ -1,0 +1,186 @@
+{
+  "hardware": {
+    "node": "bw1100",
+    "pci_id": "1d94:6430",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6430",
+    "driver": "hycu",
+    "device_nodes": [
+      "/dev/kfd",
+      "/dev/dri/renderD128"
+    ],
+    "vram_total_bytes": 154602045440,
+    "occupancy_observed": {
+      "gpu_busy_percent": 0,
+      "mem_busy_percent": 100,
+      "vram_used_bytes": 2150400,
+      "measured_before_and_after": true,
+      "per_process_attribution": "unavailable: hy-smi cannot read HCU utilisation (open /dev/mkfd failed) and reports no KFD PIDs",
+      "interpretation": "coarse sysfs only; card not verifiably idle, so no device work was submitted"
+    }
+  },
+  "framework": {
+    "name": "vLLM",
+    "version": "0.24.0+empty",
+    "root": "/usr/local/lib/python3.10/dist-packages/vllm",
+    "decode_path": "model_executor/layers/layernorm.py::RMSNorm.forward_native -> ir/ops/layernorm.py::fused_add_rms_norm",
+    "rocm_ir_priority": "['vllm_c','native'] (platforms/rocm.py:1011)",
+    "installed_extension_present": false,
+    "extension_evidence": "find /usr/local/lib/python3.10/dist-packages/vllm -name '*.so' -> 0 files",
+    "plugin_dispatch": "not applicable on bw1100: vllm_fl is not installed here (it exists only on bw1000)",
+    "execution_status": "vLLM not executed: torch import fails (libgalaxyhip.so.5) and no compiled extension; no decode trace, no token/logit check"
+  },
+  "sdk": {
+    "name": "DTK",
+    "root": "/opt/dtk-26.04",
+    "version": "26.04",
+    "hipcc_banner": "dcc 26.02.0-0, clang 17.0.0, InstalledDir /opt/dtk-26.04-DCC2602-0317/llvm/bin",
+    "offload_target": "gfx936 (wave64)",
+    "target_evidence": [
+      ".amdgcn_target \"amdgcn-amd-amdhsa--gfx936:sramecc+\""
+    ]
+  },
+  "operator": {
+    "name": "fused_add_rms_norm (decode RMSNorm + residual fusion)",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16 in/out, float32 accumulation",
+    "semantics": "x32=x.f32+residual.f32; residual=x32.to(fp16); y=(x32*rsqrt(mean(x32^2)+eps)*w).to(fp16)",
+    "baseline": "one __half2 (2 FP16) per global load, 32-bit LDG/STG",
+    "candidate": "one uint4 (8 FP16) per global load, 128-bit LDG/STG",
+    "changed": "global access width only; block size, wave64 reduction, math unchanged",
+    "mapping_verification": {
+      "method": "enumerated every thread's element index list for both variants at hidden=4096, block=256",
+      "baseline_partition": "thread t -> 2t,2t+1, 2t+512,2t+513, ...",
+      "candidate_partition": "thread t -> 8t..8t+7, 8t+2048..8t+2055, ...",
+      "coverage": "both cover all 4096 elements exactly once, zero overlap between threads",
+      "order_difference": "element->thread assignment differs, so FP32 summation order differs; equivalence is tolerance-based, not bitwise",
+      "alignment": "row stride 8192 B divisible by 16; hidden%8==0; base 256 B aligned -> every uint4 address is 16-byte aligned",
+      "negative_offset_check": "grep -c 'offset:-' build/kernel.s = 0; all six 128-bit accesses use plain 'off'. An earlier report of offset:-8 is withdrawn as not present in this build"
+    }
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1100-decode-rmsnorm",
+    "patch": "/workspace/jobs/c32fb01a18e74261ad039ee54804a36a/change.patch",
+    "compiler_command": "/opt/dtk/bin/hipcc --offload-arch=gfx936 -O3 -std=c++17 --cuda-device-only -S src/fused_add_rmsnorm.hip -o build/kernel.s",
+    "binary_command": "/opt/dtk/bin/hipcc --offload-arch=gfx936 -O3 -std=c++17 src/fused_add_rmsnorm.hip -o build/runner",
+    "cpu_check_command": "./build/runner --cpu-check --batch 1 --hidden 4096",
+    "device_command": "HIP_VISIBLE_DEVICES=0 ./build/runner --batch 1 --hidden 4096 --pairs 15 --reps 100",
+    "runner_script": "tools/run.sh",
+    "partial_result": "partial/FINDINGS_v2.md",
+    "device_gate": {
+      "mode": "blocked",
+      "hipGetDeviceCount": "no ROCm-capable device is detected",
+      "count": 0,
+      "pairs": [],
+      "note": "no usable HIP device in this container; device timing not attempted"
+    },
+    "device_gate_reason": "hipGetDeviceCount=0 ('no ROCm-capable device is detected'); libhydmi.so unresolved; runner exits before any hipMalloc"
+  },
+  "instruction_evidence": {
+    "source": "DTK 26.04 dcc/clang 17 offline device assembly, -O3, gfx936",
+    "assembly_file": "build/kernel.s",
+    "summary_file": "build/asm_summary.json",
+    "baseline": {
+      "symbol": "_Z12far_baselinePK6__halfS1_S1_PS_S2_if",
+      "total_instructions": 218,
+      "watched_opcodes": {
+        "global_load_dword": 4,
+        "global_store_dword": 2,
+        "ds_bpermute_b32": 12,
+        "v_fma_f32": 3,
+        "s_barrier": 2,
+        "s_waitcnt": 24
+      },
+      "global_memory_ops": [
+        "global_load_dword v9, v[3:4], off",
+        "global_load_dword v10, v[1:2], off",
+        "global_store_dword v[5:6], v9, off",
+        "global_load_dword v9, v[3:4], off",
+        "global_load_dword v11, v[1:2], off",
+        "global_store_dword v[5:6], v9, off"
+      ]
+    },
+    "candidate": {
+      "symbol": "_Z8far_vec8PK6__halfS1_S1_PS_S2_if",
+      "total_instructions": 278,
+      "watched_opcodes": {
+        "global_load_dwordx4": 4,
+        "global_store_dwordx4": 2,
+        "ds_bpermute_b32": 12,
+        "v_fma_f32": 3,
+        "s_barrier": 2,
+        "s_waitcnt": 24
+      },
+      "global_memory_ops": [
+        "global_load_dwordx4 v[4:7], v[12:13], off",
+        "global_load_dwordx4 v[8:11], v[14:15], off",
+        "global_store_dwordx4 v[8:9], v[4:7], off",
+        "global_load_dwordx4 v[4:7], v[14:15], off",
+        "global_load_dwordx4 v[8:11], v[12:13], off",
+        "global_store_dwordx4 v[16:17], v[4:7], off"
+      ]
+    },
+    "observed_delta": "baseline 218 -> candidate 278 static instructions; global_load_dword/global_store_dword become global_load_dwordx4/global_store_dwordx4; ds_bpermute_b32 stays 12 in both",
+    "reduction_lowering": "__shfl_down wave reduction lowers to ds_bpermute_b32 (6 per pass, 12 per kernel), observed in both",
+    "address_arithmetic": "candidate computes v_lshlrev_b32 v2,4,v0 (t*16 B) then adds row base; no byte offset folded into the memory operand",
+    "excerpt": "[baseline] _Z12far_baselinePK6__halfS1_S1_PS_S2_if total=218\n  global_load_dword x4\n  global_store_dword x2\n  ds_bpermute_b32 x12\n  v_fma_f32 x3\n  s_barrier x2\n  s_waitcnt x24\n  global_load_dword v9, v[3:4], off\n  global_load_dword v10, v[1:2], off\n  global_store_dword v[5:6], v9, off\n  global_load_dword v9, v[3:4], off\n  global_load_dword v11, v[1:2], off\n  global_store_dword v[5:6], v9, off\n[candidate] _Z8far_vec8PK6__halfS1_S1_PS_S2_if total=278\n  global_load_dwordx4 x4\n  global_store_dwordx4 x2\n  ds_bpermute_b32 x12\n  v_fma_f32 x3\n  s_barrier x2\n  s_waitcnt x24\n  global_load_dwordx4 v[4:7], v[12:13], off\n  global_load_dwordx4 v[8:11], v[14:15], off\n  global_store_dwordx4 v[8:9], v[4:7], off\n  global_load_dwordx4 v[4:7], v[14:15], off\n  global_load_dwordx4 v[8:11], v[12:13], off\n  global_store_dwordx4 v[16:17], v[4:7], off",
+    "profile_counters": "none: rocprof/rocprofv3 not installed"
+  },
+  "correctness": {
+    "scope": "host emulation of each kernel's exact per-thread FP32 accumulation order and wave64 reduction tree; NOT device execution",
+    "shape": {
+      "batch": 1,
+      "hidden": 4096
+    },
+    "dtype": "float16",
+    "reference": "float64 accumulation, quantized to float16",
+    "tolerance": {
+      "atol": 0.01,
+      "rtol": 0.002,
+      "source": "vLLM IR fused_add_rms_norm FP16 tolerance"
+    },
+    "result": {
+      "mode": "cpu_emulation",
+      "shape": {
+        "batch": 1,
+        "hidden": 4096
+      },
+      "dtype": "float16",
+      "atol": 0.01,
+      "rtol": 0.002,
+      "baseline": {
+        "max_abs": 0,
+        "bad": 0
+      },
+      "candidate": {
+        "max_abs": 0,
+        "bad": 0
+      },
+      "baseline_residual": {
+        "max_abs": 0,
+        "bad": 0
+      },
+      "candidate_residual": {
+        "max_abs": 0,
+        "bad": 0
+      },
+      "passed": true
+    },
+    "device_correctness": "not executed: no enumerable device; gated before allocation",
+    "caveats": "host uses accurate 1/sqrt, device uses rsqrtf (v_rsq_f32); host emulation cannot catch GPU memory-layout or codegen faults; only one input seed tested"
+  },
+  "pairs": [],
+  "limitations": [
+    "No device timing: HIP enumerates 0 devices; pairs is empty by design and no speedup, bandwidth or end-to-end gain is claimed.",
+    "Container is bw1100, not BW1101; no BW1101 measurement is possible and none is claimed.",
+    "The installed vLLM has no compiled extension, so the actually-executed RMSNorm device code could not be located or disassembled; the prototype is not the shipped kernel.",
+    "vLLM could not be executed (libgalaxyhip.so.5 missing), so there is no decode trace and no token/logit check.",
+    "Correctness is host emulation only, with a single seed and accurate 1/sqrt instead of rsqrtf; GPU kernels were compiled but never run.",
+    "Occupancy is coarse sysfs without per-process attribution, so the single card cannot be declared idle.",
+    "Instruction evidence is compile-time and shows emitted widths, not achieved throughput."
+  ],
+  "next_direction": "On an authorized BW1101 container with a working vendor runtime, first confirm hostname/PCI and per-process idle status; then make the vLLM interpreter and libhydmi.so usable, capture a real decode dispatch of fused_add_rms_norm, and only then run tools/run.sh device stage for same-input output+residual checks and warmed-up, synchronised interleaved baseline_us/candidate_us; add token/logit checks before any model-level statement."
+}

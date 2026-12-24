@@ -1,0 +1,544 @@
+{
+  "pid": 5875,
+  "arch": "x86_64",
+  "after": "chunk32-20261222T055536Z",
+  "scripts": {
+    "policy.py": "b65855cbd27bd644f8e65267a4425e3398d4a5bf348879d2d471163a1cf9cfeb",
+    "ceilings.py": "a3d23385be2db84d642c098ced4652ce3927dcaa95362072fd7d7a13903a9972",
+    "runner.py": "7ac1a6e702316f6257c6811086c776de77e4f5f3ef8fd38d88ddccdb1c51ab57",
+    "observe.py": "ce4f4aae187c68c341237cd3f35cba55ba26fe5886283430f36eb61da4d1e52a"
+  },
+  "phase": "complete",
+  "utc": "2026-12-22T16:05:30.097756+00:00",
+  "cores": [
+    19,
+    16,
+    18,
+    23,
+    17,
+    24,
+    29,
+    25
+  ],
+  "baseline": {
+    "elapsed_s": 11864.36344941426,
+    "peak_rss_kib": 14372128,
+    "torch": "2.5.1+cpu",
+    "program": "stock",
+    "calls": 0,
+    "verified": true,
+    "folder": "583aa_1CF3-0"
+  },
+  "results": [],
+  "signature": {
+    "xfold-env/instrument.py": "669c74482e403daf89652296d321e3143163a9465898c48fbd762b14bc112191",
+    "xfold-env/requirements-resolved.txt": "c4c051d0eb0f34030f7db1fbcbc017b8590b743c0d61bd5c616ddce129ef47b8",
+    "xfold-env/assets/run_xfold_research.py": "0e18df44141d1ed1d7210d8eb3329fbf24ad6b3a5e7a123196d380b5025f4509",
+    "native_kernel.py": "1fb3340766da378386a58bec5240ca7423025a493261da89028ef6f65bf5b4ed",
+    "xfold-env/processed/37aa_2JO9.json": "8c1d06cf2108c818e785af5e84f2f0a8f46e660b03d5e366f4b292648246c3ce",
+    "xfold-env/processed/583aa_1CF3.json": "20c6c8d7bb3b897476299445cf757567b249c3663e9d8848a54acef942617e59"
+  },
+  "hardware": {
+    "arch": "x86_64",
+    "torch": "2.5.1+cpu",
+    "cores": [
+      16,
+      17,
+      18,
+      19,
+      23,
+      24,
+      25,
+      29
+    ],
+    "fp32_n": 2048,
+    "copy_total_bytes": 268435456,
+    "semantics": "warmed FP32 MM and copy logical read+write, median of 7, not hardware counters",
+    "curve": [
+      [
+        1,
+        18.871108826818123,
+        20.843126341734912
+      ],
+      [
+        2,
+        38.2739334754672,
+        30.896104163666955
+      ],
+      [
+        4,
+        75.16214029490436,
+        39.49097734173441
+      ],
+      [
+        8,
+        148.57248201344748,
+        38.48404585361938
+      ]
+    ]
+  },
+  "profile": {
+    "elapsed_s": 12134.113397822715,
+    "peak_rss_kib": 14271820,
+    "torch": "2.5.1+cpu",
+    "observer_sha256": "ce4f4aae187c68c341237cd3f35cba55ba26fe5886283430f36eb61da4d1e52a",
+    "targets": {
+      "attention": {
+        "calls": 1184,
+        "seconds": 2903.2388300476596,
+        "by_axis": {
+          "False": {
+            "seconds": 1422.4872852060944,
+            "calls": 592
+          },
+          "True": {
+            "seconds": 1480.7515448415652,
+            "calls": 592
+          }
+        }
+      },
+      "multiplication": {
+        "calls": 1360,
+        "seconds": 1758.6437424179167,
+        "by_axis": {
+          "cik,cjk->cij": {
+            "seconds": 865.3331866962835,
+            "calls": 680
+          },
+          "ckj,cki->cij": {
+            "seconds": 893.3105557216331,
+            "calls": 680
+          }
+        }
+      },
+      "conditioning": {
+        "calls": 1000,
+        "seconds": 1829.6229301495478,
+        "by_axis": {
+          "default": {
+            "seconds": 1829.6229301495478,
+            "calls": 1000
+          }
+        }
+      }
+    },
+    "stages": {
+      "atom_encoder": {
+        "seconds": 966.4826600234956,
+        "calls": 1001
+      },
+      "target_embedding": {
+        "seconds": 3.5370894949883223,
+        "calls": 1
+      },
+      "pairformer_block": {
+        "seconds": 5452.683529703878,
+        "calls": 636
+      },
+      "template_embedding": {
+        "seconds": 443.27369758859277,
+        "calls": 11
+      },
+      "msa_block": {
+        "seconds": 722.8339550569654,
+        "calls": 44
+      },
+      "msa": {
+        "seconds": 724.1085818875581,
+        "calls": 11
+      },
+      "trunk": {
+        "seconds": 6016.851302183233,
+        "calls": 11
+      },
+      "diffusion_conditioning": {
+        "seconds": 1829.655733462423,
+        "calls": 1000
+      },
+      "diffusion_transformer": {
+        "seconds": 2584.0855499412864,
+        "calls": 1000
+      },
+      "atom_decoder": {
+        "seconds": 495.84171625226736,
+        "calls": 1000
+      },
+      "denoise": {
+        "seconds": 5891.047721821815,
+        "calls": 1000
+      },
+      "diffusion_step": {
+        "seconds": 5893.1080705737695,
+        "calls": 1000
+      },
+      "diffusion": {
+        "seconds": 5893.218232742511,
+        "calls": 1
+      },
+      "confidence": {
+        "seconds": 186.10785174462944,
+        "calls": 5
+      },
+      "distogram": {
+        "seconds": 0.08583646826446056,
+        "calls": 1
+      },
+      "model": {
+        "seconds": 12099.940259814262,
+        "calls": 1
+      }
+    },
+    "samples": {
+      "multiplication": [
+        {
+          "op": "aten::bmm",
+          "self_pct": 36.34797183749694,
+          "calls": 1,
+          "net_bytes": -87011584
+        },
+        {
+          "op": "aten::mm",
+          "self_pct": 27.523466734433896,
+          "calls": 4,
+          "net_bytes": 522069504
+        },
+        {
+          "op": "aten::copy_",
+          "self_pct": 21.86828711702357,
+          "calls": 129,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::sigmoid",
+          "self_pct": 4.3780853460626785,
+          "calls": 2,
+          "net_bytes": 261034752
+        },
+        {
+          "op": "aten::native_layer_norm",
+          "self_pct": 4.174659609439421,
+          "calls": 2,
+          "net_bytes": -87011584
+        },
+        {
+          "op": "aten::mul_",
+          "self_pct": 3.6070652858300734,
+          "calls": 3,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::reshape",
+          "self_pct": 0.5558988358913705,
+          "calls": 7,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::linear",
+          "self_pct": 0.4499440793926285,
+          "calls": 4,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::clone",
+          "self_pct": 0.3573951485858984,
+          "calls": 129,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::narrow",
+          "self_pct": 0.20341286291101682,
+          "calls": 2,
+          "net_bytes": 0
+        }
+      ],
+      "attention": [
+        {
+          "op": "aten::bmm",
+          "self_pct": 47.27696579527202,
+          "calls": 2,
+          "net_bytes": 3344507760
+        },
+        {
+          "op": "aten::mm",
+          "self_pct": 20.163453680011635,
+          "calls": 6,
+          "net_bytes": 875554064
+        },
+        {
+          "op": "aten::_softmax",
+          "self_pct": 19.02591859425132,
+          "calls": 1,
+          "net_bytes": 3170484592
+        },
+        {
+          "op": "aten::add_",
+          "self_pct": 5.22766232453206,
+          "calls": 1,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::copy_",
+          "self_pct": 2.5544379246984725,
+          "calls": 6,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::masked_fill_",
+          "self_pct": 1.9971624592777055,
+          "calls": 1,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::native_layer_norm",
+          "self_pct": 1.0555622993114602,
+          "calls": 1,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::matmul",
+          "self_pct": 1.010665360762795,
+          "calls": 8,
+          "net_bytes": -522069504
+        },
+        {
+          "op": "aten::sigmoid",
+          "self_pct": 0.6789479653535976,
+          "calls": 1,
+          "net_bytes": 174023168
+        },
+        {
+          "op": "aten::mul",
+          "self_pct": 0.5519274352852899,
+          "calls": 1,
+          "net_bytes": 174023164
+        }
+      ],
+      "conditioning": [
+        {
+          "op": "aten::mm",
+          "self_pct": 76.2677644852684,
+          "calls": 11,
+          "net_bytes": 1924106752
+        },
+        {
+          "op": "aten::mul",
+          "self_pct": 5.118018401749453,
+          "calls": 12,
+          "net_bytes": 878673972
+        },
+        {
+          "op": "aten::silu",
+          "self_pct": 5.031167011914834,
+          "calls": 4,
+          "net_bytes": 699674624
+        },
+        {
+          "op": "aten::cat",
+          "self_pct": 4.9365843009735375,
+          "calls": 3,
+          "net_bytes": 742895912
+        },
+        {
+          "op": "aten::native_layer_norm",
+          "self_pct": 4.374494110583853,
+          "calls": 7,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::fill_",
+          "self_pct": 1.5943243028762104,
+          "calls": 12,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::copy_",
+          "self_pct": 1.1464918109019135,
+          "calls": 16,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::add_",
+          "self_pct": 1.1258679158672142,
+          "calls": 5,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::scatter_",
+          "self_pct": 0.17498002916440347,
+          "calls": 3,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::where",
+          "self_pct": 0.018193194001555876,
+          "calls": 3,
+          "net_bytes": 4078668
+        }
+      ]
+    },
+    "probes": {
+      "packmul": {
+        "valid": false,
+        "error": "Tensor-likes are not close!\n\nMismatched elements: 240 / 21752896 (0.0%)\nGreatest absolute difference: 7.867813110351562e-06 at index (502, 581, 22) (up to 2e-06 allowed)\nGreatest relative difference: 0.11352129280567169 "
+      },
+      "tile64": {
+        "valid": true,
+        "pairs": [
+          [
+            1.0,
+            1.0079800403139807
+          ],
+          [
+            1.0,
+            1.0128438593557294
+          ],
+          [
+            1.0,
+            1.0059675898101021
+          ],
+          [
+            1.0,
+            0.8895054796714589
+          ]
+        ],
+        "seconds_by_axis": {
+          "False": [
+            [
+              2.565950487740338,
+              2.5598682649433613
+            ],
+            [
+              2.5617829160764813,
+              2.605779335834086
+            ],
+            [
+              2.5649984031915665,
+              2.558705468662083
+            ],
+            [
+              3.387570138089359,
+              2.5617266949266195
+            ]
+          ],
+          "True": [
+            [
+              2.5851890575140715,
+              2.6315238513052464
+            ],
+            [
+              2.6156158139929175,
+              2.6383297303691506
+            ],
+            [
+              2.602353014051914,
+              2.638934863731265
+            ],
+            [
+              2.5809349045157433,
+              2.6262370171025395
+            ]
+          ]
+        }
+      },
+      "tile128": {
+        "valid": true,
+        "pairs": [
+          [
+            1.0,
+            1.0226624986687014
+          ],
+          [
+            1.0,
+            1.0029673824462595
+          ],
+          [
+            1.0,
+            0.9774184087432747
+          ],
+          [
+            1.0,
+            0.9996663504261887
+          ]
+        ],
+        "seconds_by_axis": {
+          "False": [
+            [
+              2.762028578668833,
+              2.8766996674239635
+            ],
+            [
+              2.5869934782385826,
+              2.548538994975388
+            ],
+            [
+              2.6337424209341407,
+              2.5796279162168503
+            ],
+            [
+              2.572474230080843,
+              2.553851021453738
+            ]
+          ],
+          "True": [
+            [
+              2.58736783452332,
+              2.5991400936618447
+            ],
+            [
+              2.5982179045677185,
+              2.6504360157996416
+            ],
+            [
+              2.6744172805920243,
+              2.6087964652106166
+            ],
+            [
+              2.6068893829360604,
+              2.6233138013631105
+            ]
+          ]
+        }
+      },
+      "cond4": {
+        "valid": false,
+        "error": "Tensor-likes are not close!\n\nMismatched elements: 10 / 43505792 (0.0%)\nGreatest absolute difference: 9.298324584960938e-06 at index (145, 436, 13) (up to 2e-06 allowed)\nGreatest relative difference: 0.0003391656500753015"
+      }
+    }
+  },
+  "plan": {
+    "ranking": [
+      {
+        "code": "tile128",
+        "scope": "attention",
+        "covered_pct": 23.926254311819783,
+        "local_pct": -0.13168664362240845,
+        "copy_reference_s": null,
+        "forecast_wall_s_saved": -3.7381858177216087,
+        "forecast_time_pct": -0.03150768124779726,
+        "rss_proxy_gib": 0.3393788346361549,
+        "score": 0.3215,
+        "eligible": false
+      },
+      {
+        "code": "tile64",
+        "scope": "attention",
+        "covered_pct": 23.926254311819783,
+        "local_pct": -0.6973815062041422,
+        "copy_reference_s": null,
+        "forecast_wall_s_saved": -19.79655327467127,
+        "forecast_time_pct": -0.16685727269800232,
+        "rss_proxy_gib": 0.38711563774981184,
+        "score": 0.2358,
+        "eligible": false
+      }
+    ],
+    "rss_weight": 0.14254977606505295,
+    "baseline_rss_gib": 13.706329345703125,
+    "limit_gib": 59.0,
+    "sgemm_gflops": 148.57248201344748,
+    "copy_gbs": 39.49097734173441,
+    "ridge_flops_per_byte": 3.762188024058721,
+    "bandwidth_scaling_4_to_8": 0.9745022393494704,
+    "compute_scaling_4_to_8": 1.9766930722104517
+  }
+}

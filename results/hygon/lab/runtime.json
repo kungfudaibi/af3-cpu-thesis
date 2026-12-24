@@ -1,0 +1,196 @@
+{
+  "arch": "x86_64",
+  "dispatch": {
+    "torch": {
+      "gflops": 149.43,
+      "meta": {
+        "max_abs": 0.0,
+        "close": true
+      },
+      "instructions": [
+        "mulps  %xmm0,%xmm1",
+        "addps  %xmm1,%xmm12"
+      ],
+      "symbols": [
+        [
+          "?",
+          298
+        ],
+        [
+          "mkl_blas_def_sgemm_copyan",
+          5
+        ],
+        [
+          "mkl_blas_def_sgemm_copybn",
+          1
+        ]
+      ]
+    },
+    "openblas": {
+      "gflops": 520.15,
+      "meta": {
+        "backend": "openblas",
+        "config": "OpenBLAS 0.3.20 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64",
+        "cpu": "Zen",
+        "threads": 8,
+        "max_abs": 0.0001068115234375,
+        "close": false
+      },
+      "instructions": [
+        "vfmadd231ps %ymm2,%ymm3,%ymm9",
+        "vfmadd231ps %ymm2,%ymm3,%ymm9"
+      ],
+      "symbols": [
+        [
+          "sgemm_kernel_ZEN",
+          216
+        ],
+        [
+          "sgemm_oncopy_ZEN",
+          12
+        ],
+        [
+          "sgemm_beta_ZEN",
+          5
+        ]
+      ]
+    },
+    "onednn": {
+      "gflops": 553.99,
+      "meta": {
+        "backend": "onednn",
+        "threads": 8,
+        "max_abs": 0.0001392364501953125,
+        "close": false
+      },
+      "instructions": [],
+      "symbols": [
+        [
+          "?",
+          10
+        ]
+      ]
+    },
+    "bmm": {
+      "gflops": 158.23,
+      "meta": {},
+      "instructions": [
+        "addps  %xmm1,%xmm4",
+        "addps  %xmm1,%xmm12"
+      ],
+      "symbols": [
+        [
+          "?",
+          266
+        ],
+        [
+          "mkl_blas_def_sgemm_pst",
+          9
+        ],
+        [
+          "mkl_blas_def_sgemm_copyan",
+          2
+        ]
+      ]
+    }
+  },
+  "shapes": {
+    "gemm_onednn_0": {
+      "max_abs": 2.288818359375e-05,
+      "ok": false,
+      "ms": [
+        7.152731530368328,
+        2.177317626774311
+      ]
+    },
+    "gemm_onednn_1": {
+      "max_abs": 5.7220458984375e-05,
+      "ok": false,
+      "ms": [
+        4.0181828662753105,
+        1.118939369916916
+      ]
+    },
+    "gemm_openblas_0": {
+      "max_abs": 2.288818359375e-05,
+      "ok": false,
+      "ms": [
+        29.381042812019587,
+        8.099421858787537
+      ]
+    },
+    "gemm_openblas_1": {
+      "max_abs": 5.7220458984375e-05,
+      "ok": false,
+      "ms": [
+        24.014190770685673,
+        4.980059806257486
+      ]
+    },
+    "gemm_simd_0": {
+      "max_abs": 1.52587890625e-05,
+      "ok": false,
+      "ms": [
+        7.120735943317413,
+        5.324891302734613
+      ]
+    },
+    "gemm_simd_1": {
+      "max_abs": 4.9591064453125e-05,
+      "ok": false,
+      "ms": [
+        4.0088533423841,
+        2.663188613951206
+      ]
+    },
+    "bmm_onednn_0": {
+      "max_abs": 7.62939453125e-06,
+      "ok": false,
+      "ms": [
+        1.0888781398534775,
+        1.2411423958837986
+      ]
+    },
+    "bmm_onednn_1": {
+      "max_abs": 6.103515625e-05,
+      "ok": false,
+      "ms": [
+        1.5935194678604603,
+        0.850088894367218
+      ]
+    },
+    "bmm_openblas_0": {
+      "max_abs": 7.62939453125e-06,
+      "ok": false,
+      "ms": [
+        14.262637123465538,
+        134.5052793622017
+      ]
+    },
+    "bmm_openblas_1": {
+      "max_abs": 6.103515625e-05,
+      "ok": false,
+      "ms": [
+        6.787058897316456,
+        8.197274524718523
+      ]
+    },
+    "bmm_simd_0": {
+      "max_abs": 6.198883056640625e-06,
+      "ok": true,
+      "ms": [
+        1.0743485763669014,
+        1.7624981701374054
+      ]
+    },
+    "bmm_simd_1": {
+      "max_abs": 9.1552734375e-05,
+      "ok": false,
+      "ms": [
+        1.5756790526211262,
+        1.1261049658060074
+      ]
+    }
+  },
+  "caution": "Diagnostic only. Reject FP32 mismatches. Core threads/backend interaction may affect times. Matmul K128 and K267, BMM K32 and K583. OpenBLAS changes thread behavior; compare in fresh workers."
+}

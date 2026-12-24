@@ -1,0 +1,573 @@
+{
+  "history": [],
+  "queue": [],
+  "attempts": 4,
+  "digest": "28a000106c0510335fa1dce065dded4ea4fc5abfaf0403bceb4b74cbd4442c8f",
+  "runner": "08a0b36f5a4fe7c5e86c8da7d8d43f115a99d5deb05345bca93444e8b646e5a2",
+  "last": "实验暂停。256_reuse_245 执行或数值检查失败",
+  "measurements": {
+    "256_where_245": {
+      "job": "256_where_245",
+      "rows": 256,
+      "cases": [
+        {
+          "profile_ms": [
+            [
+              "aten::_scaled_dot_product_flash_attention_for_cpu",
+              197.8754
+            ],
+            [
+              "aten::where",
+              168.5365
+            ],
+            [
+              "aten::mm",
+              71.3729
+            ],
+            [
+              "aten::sigmoid",
+              14.9606
+            ],
+            [
+              "aten::native_layer_norm",
+              10.4381
+            ],
+            [
+              "aten::copy_",
+              8.3468
+            ],
+            [
+              "aten::cat",
+              7.9239
+            ],
+            [
+              "aten::mul_",
+              2.6471
+            ],
+            [
+              "aten::any",
+              0.222
+            ],
+            [
+              "aten::all",
+              0.0945
+            ],
+            [
+              "aten::index",
+              0.0896
+            ],
+            [
+              "aten::empty",
+              0.0604
+            ],
+            [
+              "aten::as_strided",
+              0.0586
+            ],
+            [
+              "aten::scaled_dot_product_attention",
+              0.0532
+            ],
+            [
+              "aten::matmul",
+              0.0437
+            ]
+          ],
+          "axis": false,
+          "mask": "mixed",
+          "max_error": 3.725290298461914e-08,
+          "kernel": "aten::_scaled_dot_product_flash_attention_for_cpu",
+          "pairs_ms": [
+            [
+              865.5914459959604,
+              615.8801310230047
+            ],
+            [
+              860.2888190071099,
+              611.5724950213917
+            ],
+            [
+              879.0515239816159,
+              612.4366869917139
+            ],
+            [
+              860.6212909799069,
+              611.3361560273916
+            ]
+          ],
+          "ratio": 0.7106174432097736
+        },
+        {
+          "profile_ms": [
+            [
+              "aten::_scaled_dot_product_flash_attention_for_cpu",
+              189.942
+            ],
+            [
+              "aten::mm",
+              71.1069
+            ],
+            [
+              "aten::sigmoid",
+              14.9296
+            ],
+            [
+              "aten::native_layer_norm",
+              10.4399
+            ],
+            [
+              "aten::mul_",
+              4.8635
+            ],
+            [
+              "aten::index",
+              0.6482
+            ],
+            [
+              "aten::copy_",
+              0.311
+            ],
+            [
+              "aten::_index_put_impl_",
+              0.2368
+            ],
+            [
+              "aten::any",
+              0.1617
+            ],
+            [
+              "aten::masked_fill_",
+              0.0646
+            ],
+            [
+              "aten::sum",
+              0.06
+            ],
+            [
+              "aten::all",
+              0.0516
+            ],
+            [
+              "aten::matmul",
+              0.0514
+            ],
+            [
+              "aten::nonzero",
+              0.0376
+            ],
+            [
+              "aten::bitwise_and",
+              0.0361
+            ]
+          ],
+          "axis": false,
+          "mask": "padded",
+          "max_error": 3.5390257835388184e-08,
+          "kernel": "aten::_scaled_dot_product_flash_attention_for_cpu",
+          "pairs_ms": [
+            [
+              871.1839219904505,
+              329.25208599772304
+            ],
+            [
+              872.464477957692,
+              327.8432720107958
+            ],
+            [
+              877.7466620085761,
+              333.0014419625513
+            ],
+            [
+              871.5157239930704,
+              327.82207196578383
+            ]
+          ],
+          "ratio": 0.37704400500982105
+        },
+        {
+          "profile_ms": [
+            [
+              "aten::_scaled_dot_product_flash_attention_for_cpu",
+              185.9938
+            ],
+            [
+              "aten::mm",
+              71.0419
+            ],
+            [
+              "aten::sigmoid",
+              14.9555
+            ],
+            [
+              "aten::native_layer_norm",
+              10.43
+            ],
+            [
+              "aten::mul_",
+              2.6353
+            ],
+            [
+              "aten::matmul",
+              1.0912
+            ],
+            [
+              "aten::copy_",
+              0.6633
+            ],
+            [
+              "aten::any",
+              0.0742
+            ],
+            [
+              "aten::all",
+              0.0427
+            ],
+            [
+              "aten::linear",
+              0.0348
+            ],
+            [
+              "aten::empty",
+              0.0293
+            ],
+            [
+              "aten::as_strided",
+              0.029
+            ],
+            [
+              "aten::transpose",
+              0.0213
+            ],
+            [
+              "aten::scaled_dot_product_attention",
+              0.0159
+            ],
+            [
+              "aten::_unsafe_view",
+              0.0157
+            ]
+          ],
+          "axis": false,
+          "mask": "full",
+          "max_error": 3.5390257835388184e-08,
+          "kernel": "aten::_scaled_dot_product_flash_attention_for_cpu",
+          "pairs_ms": [
+            [
+              851.2079049833119,
+              323.64083896391094
+            ],
+            [
+              851.4153379946947,
+              327.3545280098915
+            ],
+            [
+              851.120860024821,
+              324.1138869780116
+            ],
+            [
+              850.5762559943832,
+              323.8601199700497
+            ]
+          ],
+          "ratio": 0.3807810367668322
+        },
+        {
+          "profile_ms": [
+            [
+              "aten::_scaled_dot_product_flash_attention_for_cpu",
+              196.3872
+            ],
+            [
+              "aten::where",
+              168.5124
+            ],
+            [
+              "aten::bmm",
+              57.1577
+            ],
+            [
+              "aten::mm",
+              16.0905
+            ],
+            [
+              "aten::sigmoid",
+              14.868
+            ],
+            [
+              "aten::native_layer_norm",
+              10.3767
+            ],
+            [
+              "aten::copy_",
+              8.1568
+            ],
+            [
+              "aten::cat",
+              7.9364
+            ],
+            [
+              "aten::mul_",
+              2.6804
+            ],
+            [
+              "aten::any",
+              0.1721
+            ],
+            [
+              "aten::matmul",
+              0.0712
+            ],
+            [
+              "aten::as_strided",
+              0.0596
+            ],
+            [
+              "aten::index",
+              0.0565
+            ],
+            [
+              "aten::all",
+              0.0532
+            ],
+            [
+              "aten::reshape",
+              0.0444
+            ]
+          ],
+          "axis": true,
+          "mask": "mixed",
+          "max_error": 4.470348358154297e-08,
+          "kernel": "aten::_scaled_dot_product_flash_attention_for_cpu",
+          "pairs_ms": [
+            [
+              868.4252430102788,
+              613.7599180219695
+            ],
+            [
+              868.5104660107754,
+              614.8091949871741
+            ],
+            [
+              871.2122800061479,
+              616.4881950244308
+            ],
+            [
+              866.0595149849541,
+              614.7532159811817
+            ]
+          ],
+          "ratio": 0.7077551610041837
+        },
+        {
+          "profile_ms": [
+            [
+              "aten::_scaled_dot_product_flash_attention_for_cpu",
+              188.4607
+            ],
+            [
+              "aten::bmm",
+              57.0107
+            ],
+            [
+              "aten::mm",
+              16.2133
+            ],
+            [
+              "aten::sigmoid",
+              14.8267
+            ],
+            [
+              "aten::native_layer_norm",
+              10.4232
+            ],
+            [
+              "aten::mul_",
+              2.694
+            ],
+            [
+              "aten::index",
+              0.6471
+            ],
+            [
+              "aten::copy_",
+              0.3003
+            ],
+            [
+              "aten::_index_put_impl_",
+              0.2336
+            ],
+            [
+              "aten::any",
+              0.1663
+            ],
+            [
+              "aten::matmul",
+              0.0929
+            ],
+            [
+              "aten::masked_fill_",
+              0.065
+            ],
+            [
+              "aten::sum",
+              0.0586
+            ],
+            [
+              "aten::all",
+              0.0513
+            ],
+            [
+              "aten::select",
+              0.041
+            ]
+          ],
+          "axis": true,
+          "mask": "padded",
+          "max_error": 3.91155481338501e-08,
+          "kernel": "aten::_scaled_dot_product_flash_attention_for_cpu",
+          "pairs_ms": [
+            [
+              899.3999240337871,
+              329.98980302363634
+            ],
+            [
+              878.7595159956254,
+              330.2545299520716
+            ],
+            [
+              890.271637996193,
+              330.24904399644583
+            ],
+            [
+              881.6859849612229,
+              330.57010697666556
+            ]
+          ],
+          "ratio": 0.3729413234349689
+        },
+        {
+          "profile_ms": [
+            [
+              "aten::_scaled_dot_product_flash_attention_for_cpu",
+              185.9191
+            ],
+            [
+              "aten::bmm",
+              57.0818
+            ],
+            [
+              "aten::mm",
+              16.1075
+            ],
+            [
+              "aten::sigmoid",
+              14.9059
+            ],
+            [
+              "aten::native_layer_norm",
+              10.3537
+            ],
+            [
+              "aten::mul_",
+              2.6878
+            ],
+            [
+              "aten::copy_",
+              0.2015
+            ],
+            [
+              "aten::matmul",
+              0.0668
+            ],
+            [
+              "aten::any",
+              0.0538
+            ],
+            [
+              "aten::reshape",
+              0.0355
+            ],
+            [
+              "aten::all",
+              0.0352
+            ],
+            [
+              "aten::linear",
+              0.0283
+            ],
+            [
+              "aten::as_strided",
+              0.024
+            ],
+            [
+              "aten::transpose",
+              0.019
+            ],
+            [
+              "aten::empty",
+              0.018
+            ]
+          ],
+          "axis": true,
+          "mask": "full",
+          "max_error": 3.725290298461914e-08,
+          "kernel": "aten::_scaled_dot_product_flash_attention_for_cpu",
+          "pairs_ms": [
+            [
+              859.1032180120237,
+              325.5543480045162
+            ],
+            [
+              854.9891929724254,
+              326.26780797727406
+            ],
+            [
+              854.6783690107986,
+              334.76148900808766
+            ],
+            [
+              854.1099219582975,
+              326.447157014627
+            ]
+          ],
+          "ratio": 0.38190601370929633
+        }
+      ]
+    }
+  },
+  "decisions": {
+    "1/profile": {
+      "choice": "aten::where",
+      "reason": "热点中 aten::where 自耗时 168.524ms，仅次于 flash attention 的 197.131ms，且远高于 mm(43.732)、bmm(28.579) 等；同时 mixed 用例 ratio 约 0.71 明显高于 padded/full 的约 0.38，说明 where 生成的混合掩码是主要可优化瓶颈。",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "seconds": 1.1272392272949219,
+      "context": "{\"options\": [\"aten::_scaled_dot_product_flash_attention_for_cpu\", \"aten::where\", \"aten::mm\", \"aten::bmm\", \"aten::sigmoid\", \"aten::native_layer_norm\", \"aten::copy_\", \"aten::cat\", \"aten::mul_\", \"aten::any\"], \"evidence\": {\"incumbent\": {\"job\": \"256_where_245\", \"score\": 0.7091863021069786, \"cases\": {\"mixed0\": {\"ratio\": 0.7106174432097736, \"spread\": 0.014811956889977274, \"ms\": 612.0045910065528, \"error\": 3.725290298461914e-08}, \"padded0\": {\"ratio\": 0.37704400500982105, \"spread\": 0.0036152800853327394, \"ms\": 328.5476790042594, \"error\": 3.5390257835388184e-08}, \"full0\": {\"ratio\": 0.3807810367668322, \"spread\": 0.004269150469343175, \"ms\": 323.98700347403064, \"error\": 3.5390257835388184e-08}, \"mixed1\": {\"ratio\": 0.7077551610041837, \"spread\": 0.0030774758817736503, \"ms\": 614.7812054841779, \"error\": 4.470348358154297e-08}, \"padded1\": {\"ratio\": 0.3729413234349689, \"spread\": 0.008919040792222, \"ms\": 330.2517869742587, \"error\": 3.91155481338501e-08}, \"full1\": {\"ratio\": 0.38190601370929633, \"spread\": 0.012734524963905924, \"ms\": 326.35748249595053, \"error\": 3.725290298461914e-08}}, \"hotspots\": {\"aten::_scaled_dot_product_flash_attention_for_cpu\": 197.131, \"aten::where\": 168.524, \"aten::mm\": 43.732, \"aten::bmm\": 28.579, \"aten::sigmoid\": 14.914, \"aten::native_layer_norm\": 10.407, \"aten::copy_\": 8.252, \"aten::cat\": 7.93, \"aten::mul_\": 2.664, \"aten::any\": 0.197}}, \"latest\": null, \"archive\": []}}",
+      "role": "Profiler: identify the actionable bottleneck from measured self times."
+    },
+    "1/layout": {
+      "choice": "256_reuse_245",
+      "reason": "热点 aten::where 自耗时 168.524ms，仅次于 flash attention 197.131ms，mixed ratio 约 0.71 远高于 padded/full 约 0.38，说明每块新建掩码是瓶颈。reuse 预分配 workspace 并用 where(out=) 复用掩码，可减少分配与写入开销，直接针对该热点；代价是额外常驻 workspace 内存及需保证复用前正确覆盖，可能增加少量管理复杂度。",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "seconds": 4.228248834609985,
+      "context": "{\"options\": [\"256_copy_245\", \"256_reuse_245\", \"256_pack_245\", \"256_buffer_245\"], \"evidence\": {\"incumbent\": {\"job\": \"256_where_245\", \"score\": 0.7091863021069786, \"cases\": {\"mixed0\": {\"ratio\": 0.7106174432097736, \"spread\": 0.014811956889977274, \"ms\": 612.0045910065528, \"error\": 3.725290298461914e-08}, \"padded0\": {\"ratio\": 0.37704400500982105, \"spread\": 0.0036152800853327394, \"ms\": 328.5476790042594, \"error\": 3.5390257835388184e-08}, \"full0\": {\"ratio\": 0.3807810367668322, \"spread\": 0.004269150469343175, \"ms\": 323.98700347403064, \"error\": 3.5390257835388184e-08}, \"mixed1\": {\"ratio\": 0.7077551610041837, \"spread\": 0.0030774758817736503, \"ms\": 614.7812054841779, \"error\": 4.470348358154297e-08}, \"padded1\": {\"ratio\": 0.3729413234349689, \"spread\": 0.008919040792222, \"ms\": 330.2517869742587, \"error\": 3.91155481338501e-08}, \"full1\": {\"ratio\": 0.38190601370929633, \"spread\": 0.012734524963905924, \"ms\": 326.35748249595053, \"error\": 3.725290298461914e-08}}, \"hotspots\": {\"aten::_scaled_dot_product_flash_attention_for_cpu\": 197.131, \"aten::where\": 168.524, \"aten::mm\": 43.732, \"aten::bmm\": 28.579, \"aten::sigmoid\": 14.914, \"aten::native_layer_norm\": 10.407, \"aten::copy_\": 8.252, \"aten::cat\": 7.93, \"aten::mul_\": 2.664, \"aten::any\": 0.197}}, \"latest\": null, \"archive\": [], \"focus\": {\"choice\": \"aten::where\", \"reason\": \"热点中 aten::where 自耗时 168.524ms，仅次于 flash attention 的 197.131ms，且远高于 mm(43.732)、bmm(28.579) 等；同时 mixed 用例 ratio 约 0.71 明显高于 padded/full 的约 0.38，说明 where 生成的混合掩码是主要可优化瓶颈。\"}}}",
+      "role": "Memory expert: propose one layout or mask allocation change. State why the change could help and its cost."
+    },
+    "1/blocking": {
+      "choice": "583_where_245",
+      "reason": "热点 aten::where 自耗时 168.524ms，仅次于 flash attention 197.131ms，远高于 mm(43.732)、bmm(28.579)；mixed ratio 约0.71 明显高于 padded/full 约0.38，说明 where 掩码是主要瓶颈。583 长度最接近当前 256 的混合负载规模，可最大化 where 优化收益且改动最小。",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "seconds": 2.79133677482605,
+      "context": "{\"options\": [\"16_where_245\", \"32_where_245\", \"48_where_245\", \"64_where_245\", \"96_where_245\", \"128_where_245\", \"192_where_245\", \"320_where_245\", \"384_where_245\", \"512_where_245\", \"583_where_245\"], \"evidence\": {\"incumbent\": {\"job\": \"256_where_245\", \"score\": 0.7091863021069786, \"cases\": {\"mixed0\": {\"ratio\": 0.7106174432097736, \"spread\": 0.014811956889977274, \"ms\": 612.0045910065528, \"error\": 3.725290298461914e-08}, \"padded0\": {\"ratio\": 0.37704400500982105, \"spread\": 0.0036152800853327394, \"ms\": 328.5476790042594, \"error\": 3.5390257835388184e-08}, \"full0\": {\"ratio\": 0.3807810367668322, \"spread\": 0.004269150469343175, \"ms\": 323.98700347403064, \"error\": 3.5390257835388184e-08}, \"mixed1\": {\"ratio\": 0.7077551610041837, \"spread\": 0.0030774758817736503, \"ms\": 614.7812054841779, \"error\": 4.470348358154297e-08}, \"padded1\": {\"ratio\": 0.3729413234349689, \"spread\": 0.008919040792222, \"ms\": 330.2517869742587, \"error\": 3.91155481338501e-08}, \"full1\": {\"ratio\": 0.38190601370929633, \"spread\": 0.012734524963905924, \"ms\": 326.35748249595053, \"error\": 3.725290298461914e-08}}, \"hotspots\": {\"aten::_scaled_dot_product_flash_attention_for_cpu\": 197.131, \"aten::where\": 168.524, \"aten::mm\": 43.732, \"aten::bmm\": 28.579, \"aten::sigmoid\": 14.914, \"aten::native_layer_norm\": 10.407, \"aten::copy_\": 8.252, \"aten::cat\": 7.93, \"aten::mul_\": 2.664, \"aten::any\": 0.197}}, \"latest\": null, \"archive\": [], \"focus\": {\"choice\": \"aten::where\", \"reason\": \"热点中 aten::where 自耗时 168.524ms，仅次于 flash attention 的 197.131ms，且远高于 mm(43.732)、bmm(28.579) 等；同时 mixed 用例 ratio 约 0.71 明显高于 padded/full 的约 0.38，说明 where 生成的混合掩码是主要可优化瓶颈。\"}}}",
+      "role": "CPU scheduling expert: propose one blocking change. State why the change could help and its cost."
+    },
+    "1/plan": {
+      "choice": "256_reuse_245",
+      "reason": "aten::where 自耗时 168.524ms 是仅次于 flash attention(197.131ms) 的第二热点，mixed ratio 约 0.71 远高于 padded/full 约 0.38，说明每块新建掩码是瓶颈。reuse 用 where(out=) 预分配复用掩码直接针对该热点，比仅换长度 583 的 where 方案信息增益更高、更可能降低 mixed ratio。",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "seconds": 1.0551056861877441,
+      "context": "{\"options\": [\"256_reuse_245\", \"583_where_245\"], \"evidence\": {\"incumbent\": {\"job\": \"256_where_245\", \"score\": 0.7091863021069786, \"cases\": {\"mixed0\": {\"ratio\": 0.7106174432097736, \"spread\": 0.014811956889977274, \"ms\": 612.0045910065528, \"error\": 3.725290298461914e-08}, \"padded0\": {\"ratio\": 0.37704400500982105, \"spread\": 0.0036152800853327394, \"ms\": 328.5476790042594, \"error\": 3.5390257835388184e-08}, \"full0\": {\"ratio\": 0.3807810367668322, \"spread\": 0.004269150469343175, \"ms\": 323.98700347403064, \"error\": 3.5390257835388184e-08}, \"mixed1\": {\"ratio\": 0.7077551610041837, \"spread\": 0.0030774758817736503, \"ms\": 614.7812054841779, \"error\": 4.470348358154297e-08}, \"padded1\": {\"ratio\": 0.3729413234349689, \"spread\": 0.008919040792222, \"ms\": 330.2517869742587, \"error\": 3.91155481338501e-08}, \"full1\": {\"ratio\": 0.38190601370929633, \"spread\": 0.012734524963905924, \"ms\": 326.35748249595053, \"error\": 3.725290298461914e-08}}, \"hotspots\": {\"aten::_scaled_dot_product_flash_attention_for_cpu\": 197.131, \"aten::where\": 168.524, \"aten::mm\": 43.732, \"aten::bmm\": 28.579, \"aten::sigmoid\": 14.914, \"aten::native_layer_norm\": 10.407, \"aten::copy_\": 8.252, \"aten::cat\": 7.93, \"aten::mul_\": 2.664, \"aten::any\": 0.197}}, \"latest\": null, \"archive\": [], \"focus\": {\"choice\": \"aten::where\", \"reason\": \"热点中 aten::where 自耗时 168.524ms，仅次于 flash attention 的 197.131ms，且远高于 mm(43.732)、bmm(28.579) 等；同时 mixed 用例 ratio 约 0.71 明显高于 padded/full 的约 0.38，说明 where 生成的混合掩码是主要可优化瓶颈。\"}, \"proposals\": {\"256_reuse_245\": {\"choice\": \"256_reuse_245\", \"reason\": \"热点 aten::where 自耗时 168.524ms，仅次于 flash attention 197.131ms，mixed ratio 约 0.71 远高于 padded/full 约 0.38，说明每块新建掩码是瓶颈。reuse 预分配 workspace 并用 where(out=) 复用掩码，可减少分配与写入开销，直接针对该热点；代价是额外常驻 workspace 内存及需保证复用前正确覆盖，可能增加少量管理复杂度。\"}, \"583_where_245\": {\"choice\": \"583_where_245\", \"reason\": \"热点 aten::where 自耗时 168.524ms，仅次于 flash attention 197.131ms，远高于 mm(43.732)、bmm(28.579)；mixed ratio 约0.71 明显高于 padded/full 约0.38，说明 where 掩码是主要瓶颈。583 长度最接近当前 256 的混合负载规模，可最大化 where 优化收益且改动最小。\"}}}}",
+      "role": "Planner: choose one proposed experiment by likely impact and information gain."
+    }
+  },
+  "pending": "256_reuse_245"
+}

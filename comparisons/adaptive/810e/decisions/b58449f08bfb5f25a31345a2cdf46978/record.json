@@ -1,0 +1,65 @@
+{
+  "id": "b58449f08bfb5f25a31345a2cdf46978",
+  "created": "2026-11-20T06:03:54.366227+00:00",
+  "scope": "ZW810E / vLLM PPU / GDN / model",
+  "verified": false,
+  "evidence": {
+    "hardware": {
+      "node": "810e",
+      "assigned_device": "/dev/alixpu_ppu0",
+      "device_open": {
+        "open": "error",
+        "errno": 19,
+        "strerror": "No such device"
+      },
+      "identity_status": "UNVERIFIED - open() result above; no device work submitted"
+    },
+    "framework": {
+      "vllm": "0.24.0+empty",
+      "flashinfer": "0.6.8.post1+v0.1.0.ppu2.1.0",
+      "torch": "2.10.0",
+      "triton": null
+    },
+    "operator": {
+      "name": "GDN decode recurrent state update",
+      "status": "locating the state-index transform"
+    },
+    "correctness": {
+      "status": "pending"
+    },
+    "pairs": [],
+    "reproduction": {
+      "project": "/workspace/jobs/b58449f08bfb5f25a31345a2cdf46978",
+      "prior_artifacts": [
+        "/workspace/jobs/3f2f6dd4a9044c0aa1c7c468b7ac9abc",
+        "/workspace/jobs/bad0836692754130abba1155059c7b65"
+      ]
+    },
+    "next_direction": [
+      "read the transform at the reported line numbers and check for the sentinel clamp"
+    ],
+    "instruction_evidence": {
+      "available": false
+    }
+  },
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "6982c89ee2ab45a9b8483ae592c49289",
+      "completed_utc": "2026-11-20T06:00:57.361379+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "Codex CLI configured GPT",
+      "backend": "gpt-codex",
+      "invocation_id": "fc16f342df11454fbf5613823c506815",
+      "completed_utc": "2026-11-20T06:03:54.034097+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 8
+    }
+  }
+}

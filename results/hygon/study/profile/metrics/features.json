@@ -1,0 +1,413 @@
+[
+  {
+    "msa": {
+      "shape": [
+        16384,
+        583
+      ],
+      "dtype": "int8"
+    },
+    "msa_mask": {
+      "shape": [
+        16384,
+        583
+      ],
+      "dtype": "bool"
+    },
+    "deletion_matrix": {
+      "shape": [
+        16384,
+        583
+      ],
+      "dtype": "int8"
+    },
+    "profile": {
+      "shape": [
+        583,
+        31
+      ],
+      "dtype": "float32"
+    },
+    "deletion_mean": {
+      "shape": [
+        583
+      ],
+      "dtype": "float64"
+    },
+    "num_alignments": {
+      "shape": [],
+      "dtype": "int32"
+    },
+    "template_aatype": {
+      "shape": [
+        4,
+        583
+      ],
+      "dtype": "int32"
+    },
+    "template_atom_positions": {
+      "shape": [
+        4,
+        583,
+        24,
+        3
+      ],
+      "dtype": "float32"
+    },
+    "template_atom_mask": {
+      "shape": [
+        4,
+        583,
+        24
+      ],
+      "dtype": "bool"
+    },
+    "residue_index": {
+      "shape": [
+        583
+      ],
+      "dtype": "int32"
+    },
+    "token_index": {
+      "shape": [
+        583
+      ],
+      "dtype": "int32"
+    },
+    "aatype": {
+      "shape": [
+        583
+      ],
+      "dtype": "int32"
+    },
+    "seq_mask": {
+      "shape": [
+        583
+      ],
+      "dtype": "bool"
+    },
+    "entity_id": {
+      "shape": [
+        583
+      ],
+      "dtype": "int32"
+    },
+    "asym_id": {
+      "shape": [
+        583
+      ],
+      "dtype": "int32"
+    },
+    "sym_id": {
+      "shape": [
+        583
+      ],
+      "dtype": "int32"
+    },
+    "seq_length": {
+      "shape": [],
+      "dtype": "int32"
+    },
+    "is_protein": {
+      "shape": [
+        583
+      ],
+      "dtype": "bool"
+    },
+    "is_rna": {
+      "shape": [
+        583
+      ],
+      "dtype": "bool"
+    },
+    "is_dna": {
+      "shape": [
+        583
+      ],
+      "dtype": "bool"
+    },
+    "is_ligand": {
+      "shape": [
+        583
+      ],
+      "dtype": "bool"
+    },
+    "is_nonstandard_polymer_chain": {
+      "shape": [
+        583
+      ],
+      "dtype": "bool"
+    },
+    "is_water": {
+      "shape": [
+        583
+      ],
+      "dtype": "bool"
+    },
+    "ref_pos": {
+      "shape": [
+        583,
+        24,
+        3
+      ],
+      "dtype": "float32"
+    },
+    "ref_mask": {
+      "shape": [
+        583,
+        24
+      ],
+      "dtype": "bool"
+    },
+    "ref_element": {
+      "shape": [
+        583,
+        24
+      ],
+      "dtype": "int32"
+    },
+    "ref_charge": {
+      "shape": [
+        583,
+        24
+      ],
+      "dtype": "float32"
+    },
+    "ref_atom_name_chars": {
+      "shape": [
+        583,
+        24,
+        4
+      ],
+      "dtype": "int32"
+    },
+    "ref_space_uid": {
+      "shape": [
+        583,
+        24
+      ],
+      "dtype": "int32"
+    },
+    "pred_dense_atom_mask": {
+      "shape": [
+        583,
+        24
+      ],
+      "dtype": "bool"
+    },
+    "residue_center_index": {
+      "shape": [
+        583
+      ],
+      "dtype": "int32"
+    },
+    "tokens_to_polymer_ligand_bonds:gather_idxs": {
+      "shape": [
+        583,
+        2
+      ],
+      "dtype": "int64"
+    },
+    "tokens_to_polymer_ligand_bonds:gather_mask": {
+      "shape": [
+        583,
+        2
+      ],
+      "dtype": "bool"
+    },
+    "tokens_to_polymer_ligand_bonds:input_shape": {
+      "shape": [
+        1
+      ],
+      "dtype": "int64"
+    },
+    "token_atoms_to_polymer_ligand_bonds:gather_idxs": {
+      "shape": [
+        583,
+        2
+      ],
+      "dtype": "int64"
+    },
+    "token_atoms_to_polymer_ligand_bonds:gather_mask": {
+      "shape": [
+        583,
+        2
+      ],
+      "dtype": "bool"
+    },
+    "token_atoms_to_polymer_ligand_bonds:input_shape": {
+      "shape": [
+        2
+      ],
+      "dtype": "int64"
+    },
+    "tokens_to_ligand_ligand_bonds:gather_idxs": {
+      "shape": [
+        5830,
+        2
+      ],
+      "dtype": "int64"
+    },
+    "tokens_to_ligand_ligand_bonds:gather_mask": {
+      "shape": [
+        5830,
+        2
+      ],
+      "dtype": "bool"
+    },
+    "tokens_to_ligand_ligand_bonds:input_shape": {
+      "shape": [
+        1
+      ],
+      "dtype": "int64"
+    },
+    "token_atoms_to_pseudo_beta:gather_idxs": {
+      "shape": [
+        583
+      ],
+      "dtype": "int64"
+    },
+    "token_atoms_to_pseudo_beta:gather_mask": {
+      "shape": [
+        583
+      ],
+      "dtype": "bool"
+    },
+    "token_atoms_to_pseudo_beta:input_shape": {
+      "shape": [
+        2
+      ],
+      "dtype": "int64"
+    },
+    "token_atoms_to_queries:gather_idxs": {
+      "shape": [
+        438,
+        32
+      ],
+      "dtype": "int64"
+    },
+    "token_atoms_to_queries:gather_mask": {
+      "shape": [
+        438,
+        32
+      ],
+      "dtype": "bool"
+    },
+    "token_atoms_to_queries:input_shape": {
+      "shape": [
+        2
+      ],
+      "dtype": "int64"
+    },
+    "tokens_to_queries:gather_idxs": {
+      "shape": [
+        438,
+        32
+      ],
+      "dtype": "int64"
+    },
+    "tokens_to_queries:gather_mask": {
+      "shape": [
+        438,
+        32
+      ],
+      "dtype": "bool"
+    },
+    "tokens_to_queries:input_shape": {
+      "shape": [
+        1
+      ],
+      "dtype": "int64"
+    },
+    "tokens_to_keys:gather_idxs": {
+      "shape": [
+        438,
+        128
+      ],
+      "dtype": "int64"
+    },
+    "tokens_to_keys:gather_mask": {
+      "shape": [
+        438,
+        128
+      ],
+      "dtype": "bool"
+    },
+    "tokens_to_keys:input_shape": {
+      "shape": [
+        1
+      ],
+      "dtype": "int64"
+    },
+    "queries_to_keys:gather_idxs": {
+      "shape": [
+        438,
+        128
+      ],
+      "dtype": "int64"
+    },
+    "queries_to_keys:gather_mask": {
+      "shape": [
+        438,
+        128
+      ],
+      "dtype": "bool"
+    },
+    "queries_to_keys:input_shape": {
+      "shape": [
+        2
+      ],
+      "dtype": "int64"
+    },
+    "queries_to_token_atoms:gather_idxs": {
+      "shape": [
+        583,
+        24
+      ],
+      "dtype": "int64"
+    },
+    "queries_to_token_atoms:gather_mask": {
+      "shape": [
+        583,
+        24
+      ],
+      "dtype": "bool"
+    },
+    "queries_to_token_atoms:input_shape": {
+      "shape": [
+        2
+      ],
+      "dtype": "int64"
+    },
+    "cleaned_struc": {
+      "shape": [],
+      "dtype": "object"
+    },
+    "token_atoms_layout": {
+      "shape": [],
+      "dtype": "object"
+    },
+    "flat_output_layout": {
+      "shape": [],
+      "dtype": "object"
+    },
+    "empty_output_struc": {
+      "shape": [],
+      "dtype": "object"
+    },
+    "polymer_ligand_bonds": {
+      "shape": [],
+      "dtype": "object"
+    },
+    "ligand_ligand_bonds": {
+      "shape": [],
+      "dtype": "object"
+    },
+    "frames_mask": {
+      "shape": [
+        583
+      ],
+      "dtype": "bool"
+    }
+  }
+]

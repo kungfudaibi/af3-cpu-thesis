@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "node": "s60",
+  "observed_at": "2026-11-20T05:37:23.044686+00:00",
+  "scope": "expert /workspace named volume only; no external model path mounted at provisioning",
+  "status": "blocked",
+  "candidates": [],
+  "checked_configs": 0,
+  "visited_dirs": 332,
+  "unreadable_dirs": 0,
+  "unknown_entries": 0,
+  "matching_configs": 0,
+  "observations": [],
+  "limitations": "No directory-symlink traversal. Validates indexed shard headers and payload lengths, without reading tensors, estimating KV capacity or asserting a loaded model."
+}

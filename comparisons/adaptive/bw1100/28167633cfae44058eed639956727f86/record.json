@@ -1,0 +1,18 @@
+{
+  "id": "28167633cfae44058eed639956727f86",
+  "created": "2026-11-20T01:35:52.669064+00:00",
+  "scope": "海光 BW1101 / DTK HIP gfx938 / fused residual RMSNorm",
+  "verified": false,
+  "evidence": {
+    "hardware": {
+      "uid": 1000,
+      "cwd": "/workspace",
+      "visible_nodes": [
+        "/dev/kfd",
+        "/dev/dri/renderD128"
+      ]
+    },
+    "method": "device preflight",
+    "pairs": []
+  }
+}

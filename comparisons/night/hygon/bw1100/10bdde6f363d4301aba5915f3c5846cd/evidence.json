@@ -1,0 +1,311 @@
+{
+  "hardware": {
+    "node": "bw1100",
+    "hostname": "53c929388881",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6430",
+    "gpu_busy_percent": "0",
+    "mem_busy_percent": "100",
+    "vram_used_bytes": "2150400",
+    "vram_total_bytes": "154602045440",
+    "observation_source": "sysfs /sys/class/drm/renderD128/device + /etc/hostname"
+  },
+  "framework": {
+    "vllm": "0.24.0+empty",
+    "aiter": "0.1.2+das.opt1.dtk2604.torch2100.2604212021.gd52133",
+    "vllm_plugin_fl": "absent in this container",
+    "flag_gems": "absent in this container",
+    "deployed_device_code": "/usr/local/lib/python3.10/dist-packages/aiter/jit/module_rmsnorm.so",
+    "so_bytes": 68259776,
+    "so_sha256": "2a463c56026c782fc72e95bf595a2f148c9e331be8a2bd4f1fbc22d5a9bf014c",
+    "dispatch_status": "offline: the kernel is identified inside the deployed code object by tile shape, fusion enum and absence of the quant epilogue; the container cannot import aiter (no python3.10 on PATH) and hipGetDeviceCount=0, so no runtime dispatch record exists"
+  },
+  "sdk": {
+    "name": "DTK",
+    "root": "/opt/dtk-26.04",
+    "disassembler": "/opt/dtk-26.04-DCC2602-0317/aillvm/bin/llvm-objdump -d --arch-name=amdgcn --mcpu=gfx936"
+  },
+  "operator": {
+    "name": "fused_add_rms_norm",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16 in/out, float32 accumulation",
+    "fusion": "FusedAddEnumE1",
+    "quantization": "none"
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1100-decode-rmsnorm",
+    "extract": "/opt/worker-python/bin/python3 tools/extract_image.py <so> build/imgs/42393600.o 42393600 40960"
+  },
+  "instruction_evidence": {
+    "kernel_symbol": "_ZN7ck_tile6kentryILi256ELi1ENS_12Rmsnorm2dFwdINS_27Rmsnorm2dFwdPipelineOnePassINS_27Rmsnorm2dFwdPipelineProblemIttftttffNS_19Generic2dBlockShapeINS_8sequenceIJLi1ELi4096EEEENS5_IJLi1ELi4EEEENS5_IJLi1ELi512EEEENS5_IJLi1ELi8EEEEEENS_18Rmsnorm2dFwdTraitsILb1ELb0ELb0ELb0ELNS_21Rmsnorm2dFusedAddEnumE1ELNS_23Rmsnorm2dFusedQuantEnumE0EEEEENS_33Rmsnorm2dFwdPipelineDefaultPolicyEEENS_17Default2DEpilogueINS_24Default2DEpilogueProblemIftLb0ELb1ELb0ELNS_21memory_operation_enumE0EEEvEEEEJNSN_5KargsEEEEvDpT2_",
+    "kernel_instructions": 634,
+    "kargs_layout": [
+      {
+        "offset": 0,
+        "field": "p_x"
+      },
+      {
+        "offset": 8,
+        "field": "p_x_residual"
+      },
+      {
+        "offset": 16,
+        "field": "p_x_scale"
+      },
+      {
+        "offset": 24,
+        "field": "p_gamma"
+      },
+      {
+        "offset": 32,
+        "field": "p_y"
+      },
+      {
+        "offset": 40,
+        "field": "p_y_residual"
+      },
+      {
+        "offset": 48,
+        "field": "p_y_scale"
+      },
+      {
+        "offset": 56,
+        "field": "p_invRms"
+      },
+      {
+        "offset": 64,
+        "field": "p_y_unquant"
+      },
+      {
+        "offset": 72,
+        "field": "epsilon"
+      },
+      {
+        "offset": 76,
+        "field": "m"
+      },
+      {
+        "offset": 80,
+        "field": "n"
+      }
+    ],
+    "correction_to_previous_round": "the previous round attributed the residual write-back to p_x_residual. It is wrong. The kernel loads from p_x_residual (+8) and stores to p_y_residual (+40); they are two different kernargs. The launcher passes residual_in and residual_out as separate tensors (aiter_meta/csrc/py_itfs_ck/rmsnorm_ck_kernels.cu: residual_in.data_ptr() -> p_x_residual, residual_out.data_ptr() -> p_y_residual) and performs no overlap check, so an in-place update is a property of the CALLER, not of the kernel. This round's structured table says exactly that.",
+    "store_pairs_all": [
+      {
+        "C1_same_descriptor": true,
+        "C2_same_address_register": true,
+        "C3_offsets_contiguous": true,
+        "C4_consecutive_data_regs": false,
+        "C5_guard_applied_before_both": true,
+        "C7_adjacent_in_program_order": true,
+        "address_register": "v17",
+        "data_regs_together": null,
+        "descriptor": "s[16:19]",
+        "first": "buffer_store_dwordx2 v[13:14], v17, s[16:19], 0 offen",
+        "first_i": 234,
+        "gap_instructions": 3,
+        "guard_instruction": "v_lshl_add_u32 v17, v17, 31, v16",
+        "karg": "p_y_residual",
+        "merged_bytes": 16,
+        "second": "buffer_store_dwordx2 v[13:14], v17, s[16:19], 8 offen"
+      },
+      {
+        "C1_same_descriptor": true,
+        "C2_same_address_register": true,
+        "C3_offsets_contiguous": true,
+        "C4_consecutive_data_regs": false,
+        "C5_guard_applied_before_both": true,
+        "C7_adjacent_in_program_order": false,
+        "address_register": "v42",
+        "data_regs_together": null,
+        "descriptor": "s[16:19]",
+        "first": "buffer_store_dwordx2 v[13:14], v42, s[16:19], 0 offen",
+        "first_i": 245,
+        "gap_instructions": 58,
+        "guard_instruction": "v_lshl_add_u32 v17, v17, 31, v16",
+        "karg": "p_y_residual",
+        "merged_bytes": 16,
+        "second": "buffer_store_dwordx2 v[31:32], v42, s[16:19], 8 offen"
+      },
+      {
+        "C1_same_descriptor": true,
+        "C2_same_address_register": true,
+        "C3_offsets_contiguous": true,
+        "C4_consecutive_data_regs": true,
+        "C5_guard_applied_before_both": true,
+        "C7_adjacent_in_program_order": true,
+        "address_register": "v9",
+        "data_regs_together": "v[0:3]",
+        "descriptor": "s[16:19]",
+        "first": "buffer_store_dwordx2 v[0:1], v9, s[16:19], 0 offen",
+        "first_i": 625,
+        "gap_instructions": 1,
+        "guard_instruction": "v_lshl_add_u32 v9, v9, 31, v8",
+        "karg": null,
+        "merged_bytes": 16,
+        "second": "buffer_store_dwordx2 v[2:3], v9, s[16:19], 8 offen"
+      },
+      {
+        "C1_same_descriptor": true,
+        "C2_same_address_register": true,
+        "C3_offsets_contiguous": true,
+        "C4_consecutive_data_regs": true,
+        "C5_guard_applied_before_both": true,
+        "C7_adjacent_in_program_order": true,
+        "address_register": "v0",
+        "data_regs_together": "v[4:7]",
+        "descriptor": "s[16:19]",
+        "first": "buffer_store_dwordx2 v[4:5], v0, s[16:19], 0 offen",
+        "first_i": 631,
+        "gap_instructions": 1,
+        "guard_instruction": "v_lshl_add_u32 v9, v9, 31, v8",
+        "karg": null,
+        "merged_bytes": 16,
+        "second": "buffer_store_dwordx2 v[6:7], v0, s[16:19], 8 offen"
+      }
+    ],
+    "merge_safe_pairs": [
+      {
+        "C1_same_descriptor": true,
+        "C2_same_address_register": true,
+        "C3_offsets_contiguous": true,
+        "C4_consecutive_data_regs": true,
+        "C5_guard_applied_before_both": true,
+        "C7_adjacent_in_program_order": true,
+        "address_register": "v9",
+        "data_regs_together": "v[0:3]",
+        "descriptor": "s[16:19]",
+        "first": "buffer_store_dwordx2 v[0:1], v9, s[16:19], 0 offen",
+        "first_i": 625,
+        "gap_instructions": 1,
+        "guard_instruction": "v_lshl_add_u32 v9, v9, 31, v8",
+        "karg": null,
+        "merged_bytes": 16,
+        "second": "buffer_store_dwordx2 v[2:3], v9, s[16:19], 8 offen"
+      },
+      {
+        "C1_same_descriptor": true,
+        "C2_same_address_register": true,
+        "C3_offsets_contiguous": true,
+        "C4_consecutive_data_regs": true,
+        "C5_guard_applied_before_both": true,
+        "C7_adjacent_in_program_order": true,
+        "address_register": "v0",
+        "data_regs_together": "v[4:7]",
+        "descriptor": "s[16:19]",
+        "first": "buffer_store_dwordx2 v[4:5], v0, s[16:19], 0 offen",
+        "first_i": 631,
+        "gap_instructions": 1,
+        "guard_instruction": "v_lshl_add_u32 v9, v9, 31, v8",
+        "karg": null,
+        "merged_bytes": 16,
+        "second": "buffer_store_dwordx2 v[6:7], v0, s[16:19], 8 offen"
+      }
+    ],
+    "not_merge_safe": [
+      {
+        "first": "buffer_store_dwordx2 v[13:14], v17, s[16:19], 0 offen",
+        "second": "buffer_store_dwordx2 v[13:14], v17, s[16:19], 8 offen",
+        "reason": "data registers None; gap 3 instructions",
+        "karg": "p_y_residual"
+      },
+      {
+        "first": "buffer_store_dwordx2 v[13:14], v42, s[16:19], 0 offen",
+        "second": "buffer_store_dwordx2 v[31:32], v42, s[16:19], 8 offen",
+        "reason": "data registers None; gap 58 instructions",
+        "karg": "p_y_residual"
+      }
+    ],
+    "verdict": "2 of 4 adjacent store pairs are merge-safe, and both write p_y (out). The p_y_residual pairs are not: their data registers are not consecutive and 57 instructions separate them.",
+    "guard_mechanism": "the kernel does not predicate the stores; it sets bit 31 of the shared address register when column >= n (v_cmp_le_i32 + v_cndmask + v_lshl_add_u32 ...,31,...), which makes the access out of bounds. Both halves share that register, so a merged 16 B store keeps the guard.",
+    "alignment": "address = row*stride*2 + column*2 with column a multiple of 8 halves = 16 B, and both halves are +0/+8 of that base, so the merged block is 16 B aligned",
+    "byte_coverage": "per thread per pass 16 B for out; 2 passes x 16 B = 32 B, matching 16 halves per thread",
+    "twin": {
+      "scope": "output store only",
+      "baseline": {
+        "symbol": "_Z13rmsnorm_storeILb0EEvPK6__halfS2_S2_PS0_if",
+        "instructions": 231,
+        "memory": {
+          "global_load_dwordx4": 6,
+          "global_store_dwordx2": 4
+        }
+      },
+      "candidate": {
+        "symbol": "_Z13rmsnorm_storeILb1EEvPK6__halfS2_S2_PS0_if",
+        "instructions": 240,
+        "memory": {
+          "global_load_dwordx4": 6,
+          "global_store_dwordx4": 2
+        }
+      }
+    },
+    "excerpt": "[deployed kernel] _ZN7ck_tile6kentryILi256ELi1ENS_12Rmsnorm2dFwdINS_27Rmsnorm2dFwdPipelineOnePassINS_27Rmsnorm2dFwdPipelineProblemIttftttffNS_19Gene\n  p_y stores (merge-safe):\n    buffer_store_dwordx2 v[0:1], v9, s[16:19], 0 offen\n    buffer_store_dwordx2 v[2:3], v9, s[16:19], 8 offen\n    buffer_store_dwordx2 v[4:5], v0, s[16:19], 0 offen\n    buffer_store_dwordx2 v[6:7], v0, s[16:19], 8 offen\n    guard: v_lshl_add_u32 v9, v9, 31, v8   (column>=n sets bit 31 -> same poisoned\n    address for both halves, so the merge cannot drop the guard for one half)\n  p_y_residual stores (NOT merge-safe):\n    buffer_store_dwordx2 v[13:14], v17, s[16:19], 0 offen\n    buffer_store_dwordx2 v[13:14], v17, s[16:19], 8 offen\n    data regs None, gap 3 instrs\n[twin, DTK 26.02 gfx936, output store only]\n  baseline:  global_store_dwordx2 v[23:24], v[0:1], off offset:0\n             global_store_dwordx2 v[27:28], v[2:3], off offset:8\n  candidate: global_store_dwordx4 v[4:5], v[0:3], off",
+    "profile_counters": "none: rocprof/rocprofv3 are not installed in this container"
+  },
+  "correctness": {
+    "scope": "host emulation of the twin's per-thread FP32 order (2 passes x 8 halves) plus the shared wave64/block reduction, covering the normalised output",
+    "shape": {
+      "batch": 1,
+      "hidden": 4096
+    },
+    "dtype": "float16",
+    "reference": "float64 accumulation quantised to float16",
+    "tolerance": {
+      "atol": 0.01,
+      "rtol": 0.002
+    },
+    "result": {
+      "mode": "cpu_emulation",
+      "hidden": 4096,
+      "dtype": "float16",
+      "geometry": {
+        "threads": 256,
+        "waves": 4,
+        "halves_per_thread": 8,
+        "passes": 2,
+        "bytes_per_thread": 16,
+        "blocks_per_row": 1,
+        "store_alignment": 16
+      },
+      "atol": 0.01,
+      "rtol": 0.002,
+      "seeds": [
+        {
+          "seed": 20261119,
+          "out_bad": 0
+        },
+        {
+          "seed": 20269038,
+          "out_bad": 0
+        },
+        {
+          "seed": 20276957,
+          "out_bad": 0
+        },
+        {
+          "seed": 20284876,
+          "out_bad": 0
+        }
+      ],
+      "worst_max_abs": 0.00048828125,
+      "passed": true
+    },
+    "device_correctness": "not executed: hipGetDeviceCount=0, the runner returns before any allocation",
+    "note": "baseline and candidate differ only in the output store width and offsets; the residual write-back is explicitly out of scope because its pair failed the safety check"
+  },
+  "pairs": [],
+  "limitations": [
+    "No device timing: HIP enumerates 0 devices, so pairs is empty and no speedup, bandwidth gain or end-to-end benefit is claimed.",
+    "The deployed kernel stores through MUBUF buffer_store_* with a resource descriptor; the twin uses FLAT global_store_*. It reproduces the merge at the same width and offsets, not aiter's instruction.",
+    "Only the output store is modelled. The residual store pair is not merge-safe and was deliberately excluded rather than waved through.",
+    "The target kernel is identified inside the deployed code object by tile shape, fusion enum and absence of the quant epilogue; there is no runtime dispatch record, because aiter cannot be imported here (no python3.10 on PATH) and HIP sees no device.",
+    "Merge safety is established from the instruction stream (shared address register, shared descriptor, contiguous offsets, consecutive data registers, a shared out-of-bounds guard, 16 B alignment, program-order adjacency). The resource-descriptor bounds field itself was not decoded.",
+    "Aliasing: the kernel's two residual kargs are distinct pointers; whether they are the same address depends on the caller. The launcher accepts two separate tensors and does not check overlap, so no alias is asserted.",
+    "Occupancy is coarse sysfs (0 % busy / 100 % mem-busy) with no per-process attribution, so the card cannot be declared idle and no device work was submitted.",
+    "bw1100 only; no BW1000 data consulted or merged."
+  ],
+  "next_direction": "Two concrete follow-ups. (1) Dispatch: install or locate a python3.10 that can import this aiter build, then capture the launched symbol for one decode step at hidden 4096 (or read a cached kernel trace) - until then the 634-instruction variant is an offline attribution. (2) Implementation: change the ck_tile epilogue so the two p_y buffer_store_dwordx2 become one buffer_store_dwordx4 (the residual pair needs the data layout fixed first: v[13:14]/v[31:32] are not consecutive), rebuild module_rmsnorm.so, and only then measure interleaved pairs on an idle card with token/logit checks."
+}

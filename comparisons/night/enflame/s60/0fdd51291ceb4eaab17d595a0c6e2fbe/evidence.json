@@ -1,0 +1,534 @@
+{
+  "hardware": {
+    "sdk_product_name": "ZIXIAO C200",
+    "pci_vendor_device": "0x1ea0/0x2a22",
+    "pci_slot": "0000:83:00.0",
+    "hbm_bytes": 45063602176,
+    "kmd": "1.10.6",
+    "container_nodes": [
+      "/dev/gcu0"
+    ],
+    "mapping": "only /dev/gcu0 (241,0) mapped; sysfs shows the card's 8 DTUs healthy/idle (host-side view)",
+    "gcuctl_present": false,
+    "capeff": "0000000000000000",
+    "occupancy": {
+      "total": 0,
+      "running": 0,
+      "waiting": 0,
+      "dev_request_mask": "0x0",
+      "dev_running_mask": "0x0"
+    }
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "vllm_plugin_fl": "0.3.0",
+    "flag_gems": "5.4.0",
+    "torch": "2.10.0+cpu",
+    "torch_gcu": "2.10.0+3.7.20260408",
+    "triton": "3.6.0",
+    "dispatch": "RMSNormFL.forward_oot -> CachedOp('rms_norm') -> gcu.yaml rms_norm: [flagos, vendor:gcu, reference] -> flag_gems _enflame/gcu300/ops/rms_norm.py:rms_norm_forward",
+    "installed_source_sha256": "6fae24d0a7cebb23ed8f287a3c40e942aadbdc74afaac9bc24cb68ab75da15a3",
+    "call_site": "vllm/model_executor/models/qwen3_next.py:355-361",
+    "q_shape": [
+      512,
+      16,
+      128
+    ],
+    "q_stride": [
+      4096,
+      128,
+      1
+    ],
+    "k_shape": [
+      512,
+      2,
+      128
+    ],
+    "k_stride": [
+      4096,
+      128,
+      1
+    ],
+    "dtype": "float32",
+    "note": "split(...,dim=-1) views are non-contiguous with 128 inside a token block and 4096 between blocks"
+  },
+  "sdk": {
+    "topscc": "TOPSCC Version: v1.9.10, Enflame compiler version 5.2.7",
+    "kmd": "1.10.6",
+    "artifact_generator": "Triton gcu300 in-process backend (_triton_gcu300...so); no external topscc compile was needed for these kernels",
+    "target_check": "SDK device_ids.h 0x1ea0 + DTU_DEVICE_ID_CAPE_SCORPIO_S60 0x2a22 == observed PCI id; emitted kernels report arch_major_version 3 (gcu300)"
+  },
+  "operator": {
+    "name": "FlagGems gcu300 rms_norm_forward row addressing for non-contiguous Q/K-norm views",
+    "defect_found_and_fixed": "the previous candidate took the rows_per_outer==1 branch and used pid*x_stride_r even when the rows sit in separate outer blocks; for a (T,1,D) view with outer stride 8199 that reads row 1 at 128 instead of 8199",
+    "defect_proof_ir": {
+      "before_fix": "row_start = arith.muli %pid, %c128_i32",
+      "after_fix": "row_start = arith.muli %pid, %c8199_i32",
+      "artifact": "out/before_fix.single_head.ttir vs out/single_head.ttir (both in tools/ of the patch)"
+    },
+    "fixed_logic": "row_start = (pid//rows_per_outer)*x_stride_outer + (pid%rows_per_outer)*x_stride_r when rows_per_outer>1; pid*x_stride_outer when rows_per_outer==1 and x_stride_outer!=0; otherwise pid*x_stride_r",
+    "materialisation_bytes_recomputed": {
+      "T512_H16_KV2": {
+        "q_shape": [
+          512,
+          16,
+          128
+        ],
+        "q_stride": [
+          2560,
+          128,
+          1
+        ],
+        "q_M": 8192,
+        "q_bytes": 4194304,
+        "k_shape": [
+          512,
+          2,
+          128
+        ],
+        "k_stride": [
+          2560,
+          128,
+          1
+        ],
+        "k_bytes": 524288,
+        "total_MiB": 4.5
+      },
+      "T512_H16_KV1": {
+        "q_shape": [
+          512,
+          16,
+          128
+        ],
+        "q_stride": [
+          2304,
+          128,
+          1
+        ],
+        "q_M": 8192,
+        "q_bytes": 4194304,
+        "k_shape": [
+          512,
+          1,
+          128
+        ],
+        "k_stride": [
+          2304,
+          128,
+          1
+        ],
+        "k_bytes": 262144,
+        "total_MiB": 4.25
+      },
+      "T512_H32_KV4": {
+        "q_shape": [
+          512,
+          32,
+          128
+        ],
+        "q_stride": [
+          5120,
+          128,
+          1
+        ],
+        "q_M": 16384,
+        "q_bytes": 8388608,
+        "k_shape": [
+          512,
+          4,
+          128
+        ],
+        "k_stride": [
+          5120,
+          128,
+          1
+        ],
+        "k_bytes": 1048576,
+        "total_MiB": 9.0
+      }
+    },
+    "copy_bytes_correction": "earlier record labelled 8192 as a shape dimension and derived 4 MiB; 8192 is M=T*heads. With T=512, H=16, head_dim=128, float32: Q = 512*16*128*4 = 4.00 MiB, K (nkv=2) = 0.50 MiB; the (8192,16,128) shape used earlier would have been 64 MiB and was wrong"
+  },
+  "reproduction": {
+    "project": "/workspace/projects/s60-op-night",
+    "baseline_src": "src/rms_norm_baseline.py sha256 6fae24d0a7cebb23ed8f287a3c40e942aadbdc74afaac9bc24cb68ab75da15a3 (byte-identical to installed)",
+    "candidate_src": "src/rms_norm_candidate.py sha256 b6496776bb0b02585e0f2398e072557ca241816d29c9b442589b6fc844c00fe1",
+    "compile_cmd": "RMS_SRC=src/rms_norm_candidate.py PYTHONPATH=/opt/flagtree COMPILE_ARCH=gcu300 python3.12 tools/tt_compile_real.py",
+    "compile_rc": 0,
+    "specialisations": {
+      "baseline": {
+        "constexprs": {
+          "y_stride_r": 128,
+          "y_stride_c": 1,
+          "x_stride_r": 128,
+          "x_stride_c": 1,
+          "N": 128,
+          "BLOCK_SIZE": 128,
+          "x_stride_outer": 0,
+          "rows_per_outer": 1
+        },
+        "ttir_len": 4786,
+        "llir_len": 38739,
+        "fatbin_bytes": 72694
+      },
+      "split_3d": {
+        "constexprs": {
+          "y_stride_r": 128,
+          "y_stride_c": 1,
+          "x_stride_r": 128,
+          "x_stride_c": 1,
+          "N": 128,
+          "BLOCK_SIZE": 128,
+          "x_stride_outer": 4096,
+          "rows_per_outer": 16
+        },
+        "ttir_len": 5656,
+        "llir_len": 39645,
+        "fatbin_bytes": 73718
+      },
+      "single_head": {
+        "constexprs": {
+          "y_stride_r": 128,
+          "y_stride_c": 1,
+          "x_stride_r": 128,
+          "x_stride_c": 1,
+          "N": 128,
+          "BLOCK_SIZE": 128,
+          "x_stride_outer": 8199,
+          "rows_per_outer": 1
+        },
+        "ttir_len": 4985,
+        "llir_len": 39064,
+        "fatbin_bytes": 72182
+      }
+    },
+    "disasm": "clang-offload-bundler --unbundle --targets=tops-dtu-enflame-tops--gcu300 && llvm-objdump -d -mcpu=gcu300",
+    "checks": "python3.12 tools/check_row_addressing.py ; python3.12 tools/run_layout_ab.py",
+    "checks_result": {
+      "row_addressing": true,
+      "layout_ab": true,
+      "runner_status": "blocked"
+    },
+    "runtime_probe": {
+      "cmd": "./build/probe (topsGetDeviceCount)",
+      "rc": 134,
+      "first_stderr": "EE: [2026-11-19 12:51:49.235] [tid:3427] ase/device_enumerator.c:66:efDeviceEnumeratorCreate open gcuctl failed, err info:No such file or directory.",
+      "efsmi": "Error, driver not loaded"
+    }
+  },
+  "instruction_evidence": {
+    "source": "Triton gcu300 compile of the candidate source, three constexpr specialisations",
+    "ir_single_head": "%row_start = arith.muli %pid, %c8199_i32",
+    "ir_split_3d": "%row_start = arith.divsi %pid, %c16_i32 ; %row_start_0 = arith.muli %row_start, %c4096_i32 ; %row_start_1 = arith.remsi %pid, %c16_i32 ; %row_start_2 = arith.muli %row_start_1, %c128_i32 ; %row_start_3 = arith.addi",
+    "ir_baseline": "%row_start = arith.muli %pid, %c128_i32  (N=128 specialisation; the pid*2048 seen in an earlier note belonged to the N=2048 sample and does not apply here)",
+    "static_counts": {
+      "baseline": {
+        "symbol_bytes": 37728,
+        "n_instr": 6927,
+        "global_ld_w": 44,
+        "global_st_w": 346
+      },
+      "split_3d": {
+        "symbol_bytes": 38864,
+        "n_instr": 7126,
+        "global_ld_w": 44,
+        "global_st_w": 347
+      },
+      "single_head": {
+        "symbol_bytes": 37072,
+        "n_instr": 6785,
+        "global_ld_w": 44,
+        "global_st_w": 346
+      }
+    },
+    "counts_note": "instruction counts and symbol byte sizes are separate compile artifacts of one sample; they are not runtime costs",
+    "tool_attribution": "every IR/asm excerpt here was produced by the Triton gcu300 backend during the recorded compile command; the disassembly was produced by llvm-objdump from the unbundled .gcu300.o"
+  },
+  "correctness": {
+    "row_distinguishable_check": {
+      "eps": 1e-06,
+      "cases": {
+        "single_head_rpo1_so8199": {
+          "case": "single_head_rpo1_so8199",
+          "shape": [
+            8,
+            1,
+            128
+          ],
+          "stride": [
+            8199,
+            128,
+            1
+          ],
+          "N": 128,
+          "rows": 8,
+          "skips_copy": true,
+          "sr": 128,
+          "so": 8199,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            8199,
+            16398,
+            24597
+          ],
+          "row1_offset": 8199,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "ok": true
+        },
+        "multi_head_16": {
+          "case": "multi_head_16",
+          "shape": [
+            8,
+            16,
+            128
+          ],
+          "stride": [
+            2560,
+            128,
+            1
+          ],
+          "N": 128,
+          "rows": 128,
+          "skips_copy": true,
+          "sr": 128,
+          "so": 2560,
+          "rpo": 16,
+          "row_offsets_first4": [
+            0,
+            128,
+            256,
+            384
+          ],
+          "row1_offset": 128,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "ok": true
+        },
+        "fallback_4d": {
+          "case": "fallback_4d",
+          "shape": [
+            2,
+            2,
+            4,
+            64
+          ],
+          "stride": [
+            512,
+            256,
+            64,
+            1
+          ],
+          "N": 64,
+          "rows": 16,
+          "skips_copy": false,
+          "sr": 64,
+          "so": 0,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            64,
+            128,
+            192
+          ],
+          "row1_offset": 64,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "ok": true
+        },
+        "fallback_last_stride2": {
+          "case": "fallback_last_stride2",
+          "shape": [
+            8,
+            128
+          ],
+          "stride": [
+            128,
+            1
+          ],
+          "N": 128,
+          "rows": 8,
+          "skips_copy": false,
+          "sr": 128,
+          "so": 0,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            128,
+            256,
+            384
+          ],
+          "row1_offset": 128,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "ok": true,
+          "source_stride_before_fallback": [
+            256,
+            2
+          ],
+          "fallback_would_allocate": true
+        }
+      },
+      "pass": true,
+      "row1_offsets": {
+        "single_head_rpo1_so8199": 8199,
+        "multi_head_16": 128,
+        "fallback_4d": 64,
+        "fallback_last_stride2": 128
+      },
+      "tolerance": "2e-5 absolute"
+    },
+    "layout_ab_check": {
+      "device_ready": false,
+      "blockers": [
+        "/dev/gcuctl (238,0) not mapped in this container",
+        "CapEff=0: the control node cannot be created in-container"
+      ],
+      "pairs": [],
+      "mode": "offline",
+      "cases": {
+        "A_real_qwen3next_q_norm": {
+          "shape": [
+            8,
+            16,
+            128
+          ],
+          "stride": [
+            4096,
+            128,
+            1
+          ],
+          "skip_copy": true,
+          "expected_skip": true,
+          "plan": {
+            "sr": 128,
+            "so": 4096,
+            "rows_per_outer": 16
+          },
+          "address_formula_matched": true,
+          "candidate_max_abs_vs_ref": 0.0,
+          "cand_vs_base_max_abs": 0.0,
+          "bitwise_equal_to_baseline": true,
+          "ok": true
+        },
+        "B_single_kv_head_rpo1": {
+          "shape": [
+            8,
+            1,
+            128
+          ],
+          "stride": [
+            520,
+            128,
+            1
+          ],
+          "skip_copy": true,
+          "expected_skip": true,
+          "plan": {
+            "sr": 128,
+            "so": 520,
+            "rows_per_outer": 1
+          },
+          "address_formula_matched": true,
+          "candidate_max_abs_vs_ref": 0.0,
+          "cand_vs_base_max_abs": 0.0,
+          "bitwise_equal_to_baseline": true,
+          "ok": true
+        },
+        "C_gapped_8199_view": {
+          "shape": [
+            8,
+            1,
+            128
+          ],
+          "stride": [
+            8199,
+            128,
+            1
+          ],
+          "skip_copy": true,
+          "expected_skip": true,
+          "plan": {
+            "sr": 128,
+            "so": 8199,
+            "rows_per_outer": 1
+          },
+          "address_formula_matched": true,
+          "candidate_max_abs_vs_ref": 0.0,
+          "cand_vs_base_max_abs": 0.0,
+          "bitwise_equal_to_baseline": true,
+          "ok": true
+        },
+        "C_3d_unsupported_fallback": {
+          "shape": [
+            2,
+            2,
+            4,
+            512
+          ],
+          "stride": [
+            4096,
+            2048,
+            512,
+            1
+          ],
+          "skip_copy": false,
+          "expected_skip": false,
+          "plan": {
+            "sr": 512,
+            "so": 0,
+            "rows_per_outer": 1
+          },
+          "address_formula_matched": true,
+          "candidate_max_abs_vs_ref": 0.0,
+          "cand_vs_base_max_abs": 0.0,
+          "bitwise_equal_to_baseline": true,
+          "ok": true
+        },
+        "D_nonunit_last_stride": {
+          "shape": [
+            8,
+            512
+          ],
+          "stride": [
+            1024,
+            2
+          ],
+          "skip_copy": false,
+          "expected_skip": false,
+          "plan": {
+            "sr": 512,
+            "so": 0,
+            "rows_per_outer": 1
+          },
+          "address_formula_matched": true,
+          "candidate_max_abs_vs_ref": 0.0,
+          "cand_vs_base_max_abs": 0.0,
+          "bitwise_equal_to_baseline": true,
+          "ok": true
+        }
+      },
+      "offline_pass": true,
+      "status": "blocked",
+      "note": "GCU runtime unavailable, so no kernel was executed and no timing exists. The offline check verifies the t*s0 + h*s1 row formula against real tensor pointers and a torch reference for the observed gapped split view and for layouts that must fall back."
+    },
+    "pass": true,
+    "single_head_row1_offset": 8199,
+    "tolerance": "2e-5 absolute on the reference comparison; row identity must be exact (0.0)",
+    "device_result_verified": false,
+    "scope_limit": "no GCU kernel executed: the runtime cannot initialise without /dev/gcuctl"
+  },
+  "pairs": [],
+  "limitations": [
+    "Device blocked: /dev/gcuctl (238,0) unmapped, CapEff=0000000000000000, /dev not writable. tools/run_layout_ab.py records status=blocked and exits before touching torch_gcu; topsGetDeviceCount aborts rc=134.",
+    "pairs is empty: no GCU kernel ran, no TOPS profiler counter, no device trace, no end-to-end vLLM latency/throughput, no token/logit comparison. No speedup is claimed.",
+    "Static instruction counts and symbol bytes describe one compiled sample (M=8192, N=128, float32) and are not runtime costs.",
+    "The addressing fix is verified on CPU against real tensor pointers and row-constant inputs; whether the device copy kernel disappears is still unmeasured."
+  ],
+  "next_direction": "Map /dev/gcuctl (238,0), then run tools/run_layout_ab.py --device unchanged (it already covers the 16-head split view, the single-KV-head rpo=1 view, the 8199-gap view and a fallback). Use a TOPS profiler copy counter or device trace to confirm the 4.00 MiB Q copy and 0.50 MiB K copy disappear, then measure end-to-end qwen3_next prefill/decode latency and compare token/logit output with the unpatched path."
+}

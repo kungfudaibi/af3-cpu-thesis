@@ -1,0 +1,27 @@
+{
+  "id": "ba5d2261dfaf5535ba36e50ed446bb82",
+  "created": "2026-11-20T06:24:32.327269+00:00",
+  "scope": "ZIXIAOC200 / Triton GCU / DeepSeek-V4 fused Q-KV RMSNorm / model",
+  "verified": false,
+  "evidence": {},
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "de40347de6e14cb29ce100d8e73a49d9",
+      "completed_utc": "2026-11-20T06:00:58.530070+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "Codex CLI configured GPT",
+      "backend": "gpt-codex",
+      "invocation_id": "0f3cf2c0671d47afbfad2c7d9dac3525",
+      "completed_utc": "2026-11-20T06:24:31.807394+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 0
+    }
+  }
+}

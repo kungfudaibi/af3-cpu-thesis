@@ -1,0 +1,56 @@
+{
+  "hardware": {
+    "assigned_node": "c550",
+    "vendor": "metax",
+    "gpu": "MetaX C550",
+    "pci": "0000:2b:00.0",
+    "uuid": "GPU-5c38962c-012a-0a94-0488-8a14cbaece1c",
+    "render_node": "/dev/dri/renderD128",
+    "driver_from_sysfs": "METAX",
+    "occupancy_at_call1": {
+      "used_mib": 63132,
+      "total_mib": 65536,
+      "used_pct": 96.3,
+      "gpu_util": "0%",
+      "temp_c_observed": "41C",
+      "state": "Available",
+      "processes_in_container_pidns": "none ('no process found')"
+    },
+    "device_work_admissible": false,
+    "reason": "96.3% VRAM held outside container PID namespace; device load DEFERRED, workload preserved"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "torch": "2.10.0+metax3.8.1.0",
+    "vllm_plugin_fl": "0.3.0+maca3.8.1.3"
+  },
+  "sdk": {
+    "maca": "3.8.1.3",
+    "driver": "3.8.1",
+    "mx_smi": "2.3.4",
+    "compiler": "mxcc 1.0.0",
+    "triton": "3.6.0+metax3.8.1.0",
+    "offload_arch": "xcore1500",
+    "device_triple": "mxc-metax-macahca"
+  },
+  "operator": {
+    "name": "flag_gems fused_moe Triton K-tile selection (W8A8, bf16 activations)",
+    "open_item": "VERIFY (do not infer) that W8A8+bf16 really lands in the plain-half branch"
+  },
+  "reproduction": {
+    "project": "/workspace/moe_dispatch",
+    "prior_run": "254453a65ced4f238b591100be66ba80",
+    "status": "in progress"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "Device busy at 96.3% VRAM -> offline only; pairs empty per offline rule"
+  ],
+  "next_direction": "Read _get_config_dtype_str in full and confirm every early-return for the W8A8 flags before trusting the plain-half claim."
+}

@@ -1,0 +1,279 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001 errno=2; cuMemGetInfo_v2 rc=4 free=0 total=0",
+    "identity_confidence": "the card is NOT verified usable. Identity/mapping/idle status cannot be confirmed from inside this container, so no device work was submitted."
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "library": "/usr/local/lib/python3.12/site-packages/ixformer/libixformer_kernels.so",
+    "library_sha256": "4310b3959e4ac8881c022f0e3021f91de3074a30b8e917da43da7a6ef2d919d6",
+    "call_path": "ixformer.inference.functions.rms_norm -> torch.ops._ixformer_C.rms_norm -> libixformer_kernels.so",
+    "entries": {
+      "rows<=127": "rms_norm_3d_kernel<__half,2u,2u,false>, block 1024",
+      "rows>=128": "rms_norm_3d_kernel<__half,8u,2u,false>, block 256"
+    },
+    "eps_default": 1e-05
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "arch": "ivcore11",
+    "device_compiler": "/usr/local/corex/bin/clang -x ivcore -O3 -DTHREADS=<T>",
+    "disassembler": "/usr/local/corex/bin/ixobjdump --sass",
+    "note": "/usr/local/corex/bin/nvcc is a 194-byte stub that prints a CUDA 10.2 banner; the real compiler is clang"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16 in, float16 weights, float16 out, fp32 accumulation",
+    "eps": 1e-05,
+    "candidate": "kernels/rmsnorm_u4.cu keeps the first-pass row in a per-thread register array and reuses it in the store pass (row[t] instead of x2[i])",
+    "baseline": "kernels/rmsnorm_h2.cu re-reads the row from global memory in the store pass",
+    "intermediate": "kernels/rmsnorm_v4.cu uses a 128-bit first-pass load but still re-reads"
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "build": "THREADS=256 and THREADS=1024: /usr/local/corex/bin/clang -x ivcore -O3 -DTHREADS=<T> -c kernels/rmsnorm_{h2,v4,u4}.cu -o build/rmsnorm_<k>_t<T>.o ; then ixobjdump --sass",
+    "tools": {
+      "tools/tile_table.py": "per-instruction table: tile, line, direction, opcode, width, base, parameter, phase",
+      "tools/param_trace.py": "resolves descriptor bases to kernarg slots x,w,y,eps",
+      "tools/a64_chain.py": "closes the a64 carry chain (addo/addc with tcr) for the 8 vector-addressed loads",
+      "tools/h2_reread_trace.py": "store-delimited tile segmentation for h2",
+      "tools/slice.py": "bounded backward register slice",
+      "tools/count_report.py": "opcode-based byte counts",
+      "tools/role_breakdown.py": "first-pass / weight / re-read split"
+    },
+    "change_patch": "change.patch in this run directory; applies to an EMPTY tree (git apply --check rc=0)",
+    "device_execution": "blocked; runner exits 3 with pairs=[]"
+  },
+  "instruction_evidence": {
+    "a64_carry_chain": {
+      "tool": "tools/a64_chain.py",
+      "model": "a64 base pair = (ml_addo_u32 low, ml_addc_i32 high); the carry lives in tcr, which a single-instruction walker cannot see",
+      "loads": [
+        {
+          "line": 187,
+          "pair": "v[2:3]",
+          "addo": "L182",
+          "addc": "L186",
+          "tile_stride": "0x400"
+        },
+        {
+          "line": 208,
+          "pair": "v[4:5]",
+          "addo": "L188",
+          "addc": "L207",
+          "tile_stride": "0x400"
+        },
+        {
+          "line": 229,
+          "pair": "v[4:5]",
+          "addo": "L209",
+          "addc": "L227",
+          "tile_stride": "0xc00"
+        },
+        {
+          "line": 250,
+          "pair": "v[4:5]",
+          "addo": "L230",
+          "addc": "L248",
+          "tile_stride": "0xc00"
+        },
+        {
+          "line": 271,
+          "pair": "v[4:5]",
+          "addo": "L251",
+          "addc": "L269",
+          "tile_stride": "0x1400"
+        },
+        {
+          "line": 292,
+          "pair": "v[4:5]",
+          "addo": "L272",
+          "addc": "L290",
+          "tile_stride": "0x1400"
+        },
+        {
+          "line": 314,
+          "pair": "v[4:5]",
+          "addo": "L293",
+          "addc": "L311",
+          "tile_stride": "0x1c00"
+        },
+        {
+          "line": 333,
+          "pair": "v[1:2]",
+          "addo": "L313",
+          "addc": "L332",
+          "tile_stride": "0x1c00"
+        }
+      ],
+      "root": "L86/L87: s0 = low32(x + thread_offset), v1 = high32(x + thread_offset); L176/L182 add the per-lane byte offset with the carry at L186",
+      "settles": "the 8 a64 loads are reads of 4 B each, one per tile, descended from the x pointer; the tile's other load s[4:7] resolves exactly to w",
+      "does_not_settle": "measured hardware traffic"
+    },
+    "h2_chain": {
+      "per_tile": {
+        "0": [
+          195,
+          198
+        ],
+        "1": [
+          219,
+          220
+        ],
+        "2": [
+          238,
+          239
+        ],
+        "3": [
+          257
+        ],
+        "4": [
+          269,
+          270
+        ],
+        "5": [
+          288,
+          289
+        ],
+        "6": [
+          307,
+          308
+        ],
+        "7": [
+          326,
+          327
+        ]
+      },
+      "tile3_chain": [
+        "L267 store v1 <- L266 byte_permute <- L262/L263 mul by weight <- L217/L218 mul by s10(rrms) <- L39/L40/L44 unpack <- L19 load at s2=0xc00"
+      ],
+      "conclusion": "tile 3 reuses its own first-pass load, so h2 issues 7 post-barrier row reads not 8",
+      "scope": "linear backward walk inside one straight-line region; not a loop-wide dataflow proof; one build at THREADS=256"
+    },
+    "summary": {
+      "h2_t256": {
+        "reads_x_first_pass_B": 32,
+        "reads_x_reread_B": 28,
+        "reads_w_B": 32,
+        "writes_y_B": 32,
+        "total_read_B": 92,
+        "resolution": "exact (all bases are scalar descriptors)",
+        "note": "8 tiles, 7 post-barrier row reads; tile 3 at 0xc00 reuses its own first-pass load at L19"
+      },
+      "v4_t256": {
+        "reads_x_first_pass_B": 32,
+        "reads_w_B": 32,
+        "reads_a64_vectorform_B": 32,
+        "writes_y_B": 32,
+        "total_read_B": 96,
+        "resolution": "x/w exact; the 8 a64 loads traced through the carry chain to the x pointer"
+      },
+      "u4_t256": {
+        "reads_x_first_pass_B": 32,
+        "reads_w_B": 32,
+        "writes_y_B": 32,
+        "total_read_B": 64,
+        "resolution": "exact; no post-barrier row read at all"
+      },
+      "instruction_counts": {
+        "h2_t256": 339,
+        "v4_t256": 346,
+        "u4_t256": 298,
+        "all_t1024": 274
+      },
+      "registers": {
+        "u4_t256": {
+          "vgpr": 22,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "private": 0,
+          "local": 0,
+          "shared": 0
+        },
+        "h2_t256": {
+          "vgpr": 10
+        },
+        "v4_t256": {
+          "vgpr": 15
+        }
+      },
+      "not_claimed": [
+        "measured DRAM traffic",
+        "latency",
+        "speedup",
+        "occupancy effect",
+        "token/logit quality"
+      ]
+    }
+  },
+  "correctness": {
+    "verified_host": {
+      "index_tiling": "PASS (rc=0)",
+      "value_identity_held_eq_reread": "PASS at 1024 and 256 threads",
+      "fp32_reference": {
+        "cases": [
+          "rows=64 threads=1024",
+          "rows=64 threads=256",
+          "rows=256 threads=1024",
+          "rows=256 threads=256"
+        ],
+        "max_abs_err": [
+          0.0009766,
+          0.001953,
+          0.001953,
+          0.001953
+        ],
+        "tol": 0.002,
+        "result": "PASS",
+        "caveat": "the rows=64/threads=256 margin is thin (1.953e-03 vs 2e-3)"
+      },
+      "out_of_place_aliasing": "baseline and candidate outputs bitwise equal (rc=0)",
+      "store_reduce": "256 threads: store opcode sequence equal, canonical form differs; reduce canonical equal. 1024 threads: all equal",
+      "runner_cpu": "rc=0"
+    },
+    "not_verified": [
+      "device numerics",
+      "operator latency",
+      "end-to-end throughput",
+      "token/logit agreement"
+    ],
+    "device_attempts": [
+      {
+        "rows": 127,
+        "rc": 3,
+        "error": "cudaGetDeviceCount rc=1001"
+      },
+      {
+        "rows": 128,
+        "rc": 3,
+        "error": "cudaGetDeviceCount rc=1001"
+      }
+    ]
+  },
+  "pairs": [],
+  "limitations": [
+    "Device unusable: cuInit(0)=1001, /dev/itrctl ENOENT. pairs is empty; no latency, throughput or speedup is claimed.",
+    "Card identity, physical mapping and idle status could not be confirmed inside the container, so no device work was submitted.",
+    "All byte figures are STATIC instruction accounting from one build at THREADS=256, not measured memory traffic.",
+    "The h2 tile-3 chain is a bounded backward walk inside one straight-line region, not a loop-wide dataflow proof.",
+    "A 2e-3 tolerance with an observed 1.953e-03 margin is thin; a wider numeric test is warranted before relying on it.",
+    "The candidate is an independent prototype, not the vendor kernel rebuilt: u4 has 298 instructions where the vendor 256-thread kernel has 690.",
+    "Dispatch coverage is a static statement about which entry the patch would affect; it does not show ixformer calling this kernel.",
+    "The executable bit pattern is from the local clang invocation recorded above; a different compiler version may emit different code.",
+    "The causal link between the missing /dev/itrctl and cuInit=1001 is not established."
+  ],
+  "next_direction": "Three concrete steps, in order. (1) Close the last static gap: the weight descriptor in v4 and the tile-3 chain are exact, but the a64 root is argued from L86/L87 plus the carry; a full SMT-style symbolic execution of the pointer arithmetic over the unrolled body would make it a proof rather than a trace. (2) When a card is actually available, first confirm identity, mapping and idle status from inside the container, then run baseline and candidate on identical FP16 inputs against an FP32 reference and collect warmed, explicitly synchronized, interleaved {baseline_us,candidate_us} pairs; only then does a speedup claim exist. (3) Model-level work needs a real ixformer call: the 256-thread entry rms_norm_3d_kernel<__half,8u,2u,false> is the one the patch would affect, so wire the candidate behind that entry and check end-to-end latency, throughput and token/logit agreement against the stock kernel. A different feasible action while blocked: run the same static analysis at THREADS=512 and 128 to see whether the seven-of-eight re-read pattern is a property of this block width or of the unroll, which would say whether a u4-style change is worth carrying to other shapes."
+}

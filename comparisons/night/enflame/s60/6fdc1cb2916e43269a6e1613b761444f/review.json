@@ -1,0 +1,5 @@
+{
+  "assessment": "本轮可记为 RMSNorm 行寻址修复的离线诊断，尚无实测推理收益。同一构造输入下，单头、外层 stride 为 8199 的用例中，旧候选将第二行偏移算为 128，修复后为 8199。所附 TTIR 摘录与 CPU 寻址检查在这一点上一致。工具归属方面，会话摘要列出 14 次状态为 completed 的 bash 调用。报告称 Triton gcu300 进程内后端生成 TTIR、LLIR 和 fatbin，clang-offload-bundler 解包，llvm-objdump 反汇编，外部 TOPSCC 仅查询版本，无 TOPS profiler 采样。静态指令数和符号大小只描述所列编译产物，4.5 MiB 是指定形状的 Q/K 张量载荷估算。报告称 ZIXIAO C200 容器缺少 /dev/gcuctl，未提交设备任务。两次占用采样的总进程数为 1 和 0，无法确认空闲。pairs 为空，拷贝消除、算子加速和端到端推理收益均未得到验证。",
+  "next_direction": "先在现有容器内复核四维回退。记录 transpose 后、contiguous 前的实际 shape 和 stride，验证展平是否必须物化，并解释 max_abs_row_identity 为 21.0 时用例为何仍通过。再用已有的 Qwen3-Next 配置核对投影宽度，或用已有 trace 核对实际 RMSNorm 分派及 Q/K 的 shape、dtype 和 stride。授权映射恢复后，复查设备身份、单卡映射和当时占用，再用相同输入验证设备输出，预热并同步后交错采集基线与候选耗时，以 TOPS profiler 核对拷贝事件和字节数。确认 vLLM 命中候选路径后，再测 prefill 和 decode，并比较 token 或 logits。",
+  "limitations": "仅对照了所附会话摘要、最终报告和 evidence.json 文本。缺少逐条命令、原始日志、完整 change.patch 和编译产物，无法独立核验工具执行、补丁复跑、设备探针或容器边界，也无法核实首次调用写入、逐项原地更新、第三次调用前保存可复现结果，以及末两次调用的用途。会话退出码和哈希不能补足这些证据。四维用例记录的 shape 为 (2,8,4,64)，stride 为 (2048,256,64,1)，按该组数据前导维可合并，因此目前无法据此证明确需物化。该用例的行身份误差也与必须精确匹配的判据冲突。4608 来自源码和假设参数的推导，本轮没有加载真实配置或 trace 来验证实际分派与布局。"
+}

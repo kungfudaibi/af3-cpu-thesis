@@ -1,0 +1,6 @@
+{
+  "action": "integrate",
+  "basis": "有效配对 48 组，逐对耗时降幅中位数 70.6%，胜率 100%",
+  "test": "installed vLLM operator wrapper",
+  "scope": "ZIXIAOC200 / Triton GCU / DeepSeek-V4 fused Q-KV RMSNorm"
+}

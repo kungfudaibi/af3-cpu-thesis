@@ -1,0 +1,735 @@
+{
+  "key": "583-8.0.0.0-8.16.0.0-0",
+  "diagnosis": {
+    "length": 583,
+    "parent": "8.0.0.0",
+    "baseline_range_ms": [
+      127.42002122104168,
+      127.42002122104168
+    ],
+    "hotspot": [
+      "aten::_scaled_dot_product_flash_attention_for_cpu",
+      101.005545,
+      1
+    ],
+    "recent": [
+      [
+        "583-8.0.0.0-8.0.64.0-0",
+        "rejected",
+        -3.284843110882575
+      ],
+      [
+        "583-8.0.0.0-8.0.0.1-0",
+        "rejected",
+        -0.26936994720129104
+      ],
+      [
+        "583-8.0.0.0-8.0.128.0-0",
+        "rejected",
+        -5.930538666390726
+      ]
+    ],
+    "previous": {
+      "key": "384-8.0.0.0-k8.0.1.0-0",
+      "axis": "native",
+      "length": 384,
+      "outcome": "rejected",
+      "bottlenecks": {
+        "base": {
+          "dominant": "aten::_scaled_dot_product_flash_attention_for_cpu",
+          "self_ms": 43.29662599999999,
+          "calls": 1,
+          "latency_ms": 42.552825063467026,
+          "copy_cat_ms": 0,
+          "avg_cpu_cores": 7.872,
+          "pmu": {
+            "unavailable": "Operation not permitted",
+            "event": 0
+          },
+          "estimated_qk_pv_gflops": 113.41297641059654
+        },
+        "candidate": {
+          "dominant": "scnet::native_sdpa",
+          "self_ms": 58.245658,
+          "calls": 1,
+          "latency_ms": 57.629382237792015,
+          "copy_cat_ms": 0,
+          "avg_cpu_cores": 7.928,
+          "pmu": {
+            "unavailable": "Operation not permitted",
+            "event": 0
+          },
+          "estimated_qk_pv_gflops": 83.73380753564031
+        },
+        "static_simd": {
+          "z0.": 23,
+          "z1.": 17,
+          "p0/": 44,
+          "v0.": 2
+        },
+        "findings": [
+          "slower_despite_similar_or_higher_cpu_occupancy"
+        ],
+        "limits": "Profiler self time and static SIMD do not measure DRAM bandwidth or SIMD utilization"
+      },
+      "base_hw": {
+        "pmu": {
+          "unavailable": "Operation not permitted",
+          "event": 0
+        },
+        "cpu_seconds_per_wall": 7.871846192642266,
+        "diagnostic_ms": 42.60392735401789,
+        "qk_pv_gflops": 113.41297641059654,
+        "minimum_io_gbps": 1.2367626008317005
+      },
+      "candidate_hw": {
+        "pmu": {
+          "unavailable": "Operation not permitted",
+          "event": 0
+        },
+        "cpu_seconds_per_wall": 7.928028993391278,
+        "diagnostic_ms": 57.70474734405676,
+        "qk_pv_gflops": 83.73380753564031,
+        "minimum_io_gbps": 0.9131128100403484
+      },
+      "copy_gbps": 110.65474296856375,
+      "actual": {
+        "tile": 8,
+        "outer": "batch",
+        "normalization": "weights",
+        "schedule": "static"
+      },
+      "gain_pct": -35.40311944644577,
+      "wins": 0,
+      "baseline": [
+        [
+          "aten::_scaled_dot_product_flash_attention_for_cpu",
+          43.29662599999999,
+          1
+        ],
+        [
+          "aten::empty_strided",
+          0.021222000000000008,
+          1
+        ],
+        [
+          "aten::transpose",
+          0.01528000000001336,
+          6
+        ]
+      ],
+      "candidate": [
+        [
+          "scnet::native_sdpa",
+          58.245658,
+          1
+        ],
+        [
+          "aten::transpose",
+          0.012750000000003751,
+          4
+        ],
+        [
+          "aten::as_strided",
+          0.010831999999997436,
+          4
+        ]
+      ]
+    },
+    "rotate": [
+      "batch",
+      "pack"
+    ],
+    "architecture": {
+      "cpu": "HiSilicon 0xd02",
+      "isa": "aarch64 SVE256 NEON",
+      "cores": 8,
+      "numa": 1,
+      "memory_gib": 25,
+      "torch": "2.5.1",
+      "cache": "512 KiB L2 per CPU and shared 32 MiB L3"
+    },
+    "full_model": [
+      {
+        "job": "chunk32-20261222T032200Z",
+        "program": "chunk32",
+        "status": "rejected_first_pair",
+        "wall_s": [
+          7352.768594905734,
+          7546.147159228101
+        ],
+        "rss_kib": [
+          13593556,
+          13826928
+        ],
+        "verified": [
+          true,
+          true
+        ],
+        "verdict": null
+      },
+      {
+        "arch": "aarch64",
+        "ceilings": [
+          [
+            1,
+            50.917041072034166,
+            36.422681766424134
+          ],
+          [
+            2,
+            103.57492906465043,
+            67.2638735967036
+          ],
+          [
+            4,
+            207.42172892929622,
+            106.34598686063663
+          ],
+          [
+            8,
+            412.23365187783577,
+            115.05295465737908
+          ]
+        ],
+        "unit": "threads, SGEMM GF/s, copy GB/s",
+        "targets": {
+          "attention": {
+            "calls": 1184,
+            "seconds": 2320.7932949773967,
+            "by_axis": {
+              "False": {
+                "seconds": 1130.933940904215,
+                "calls": 592
+              },
+              "True": {
+                "seconds": 1189.8593540731817,
+                "calls": 592
+              }
+            }
+          },
+          "multiplication": {
+            "calls": 1360,
+            "seconds": 839.5735283512622,
+            "by_axis": {
+              "cik,cjk->cij": {
+                "seconds": 411.9433231949806,
+                "calls": 680
+              },
+              "ckj,cki->cij": {
+                "seconds": 427.6302051562816,
+                "calls": 680
+              }
+            }
+          },
+          "conditioning": {
+            "calls": 1000,
+            "seconds": 1022.401514813304,
+            "by_axis": {
+              "default": {
+                "seconds": 1022.401514813304,
+                "calls": 1000
+              }
+            }
+          }
+        },
+        "top_ops": {
+          "multiplication": [
+            {
+              "op": "aten::bmm",
+              "self_pct": 27.510668279156103,
+              "calls": 1,
+              "net_bytes": -87011584
+            },
+            {
+              "op": "aten::copy_",
+              "self_pct": 21.47206752810906,
+              "calls": 3,
+              "net_bytes": 0
+            },
+            {
+              "op": "aten::sigmoid",
+              "self_pct": 19.873580521814716,
+              "calls": 2,
+              "net_bytes": 261034752
+            },
+            {
+              "op": "aten::mm",
+              "self_pct": 19.790376287723696,
+              "calls": 4,
+              "net_bytes": 522069504
+            }
+          ],
+          "attention": [
+            {
+              "op": "aten::_softmax",
+              "self_pct": 52.95684552571086,
+              "calls": 1,
+              "net_bytes": 3170484592
+            },
+            {
+              "op": "aten::bmm",
+              "self_pct": 22.65667484846488,
+              "calls": 2,
+              "net_bytes": 3344507760
+            },
+            {
+              "op": "aten::mm",
+              "self_pct": 7.320317815126349,
+              "calls": 6,
+              "net_bytes": 875554064
+            },
+            {
+              "op": "aten::add_",
+              "self_pct": 6.294896955668356,
+              "calls": 1,
+              "net_bytes": 0
+            }
+          ],
+          "conditioning": [
+            {
+              "op": "aten::mm",
+              "self_pct": 44.92209651351315,
+              "calls": 11,
+              "net_bytes": 1924106752
+            },
+            {
+              "op": "aten::silu",
+              "self_pct": 18.57319453323139,
+              "calls": 4,
+              "net_bytes": 699674624
+            },
+            {
+              "op": "aten::cat",
+              "self_pct": 10.318063980979167,
+              "calls": 3,
+              "net_bytes": 742895912
+            },
+            {
+              "op": "aten::mul",
+              "self_pct": 9.873969754642182,
+              "calls": 12,
+              "net_bytes": 878673972
+            }
+          ]
+        },
+        "stages": {
+          "model": {
+            "seconds": 7263.45655984804,
+            "calls": 1
+          },
+          "trunk": {
+            "seconds": 3954.386243758723,
+            "calls": 11
+          },
+          "diffusion": {
+            "seconds": 3185.492948871106,
+            "calls": 1
+          },
+          "confidence": {
+            "seconds": 121.98325978964567,
+            "calls": 5
+          }
+        },
+        "forecast": {
+          "ranking": [
+            {
+              "code": "tile64",
+              "scope": "attention",
+              "covered_pct": 31.83843038587485,
+              "local_pct": 0.4156003048403911,
+              "copy_reference_s": null,
+              "forecast_wall_s_saved": 9.729228531667976,
+              "forecast_time_pct": 0.1323206137400916,
+              "rss_proxy_gib": null,
+              "score": 0.1323,
+              "eligible": false
+            },
+            {
+              "code": "tile128",
+              "scope": "attention",
+              "covered_pct": 31.83843038587485,
+              "local_pct": 0.17117147189092408,
+              "copy_reference_s": null,
+              "forecast_wall_s_saved": 4.0071346164396004,
+              "forecast_time_pct": 0.0544983099184692,
+              "rss_proxy_gib": null,
+              "score": 0.0545,
+              "eligible": false
+            },
+            {
+              "code": "packmul",
+              "scope": "multiplication",
+              "covered_pct": 11.517916478854412,
+              "local_pct": -6.896779204683934,
+              "copy_reference_s": 0.0060501937918319695,
+              "forecast_wall_s_saved": -58.407839993054736,
+              "forecast_time_pct": -0.7943652685264951,
+              "rss_proxy_gib": null,
+              "score": -0.7944,
+              "eligible": false
+            },
+            {
+              "code": "cond4",
+              "scope": "conditioning",
+              "covered_pct": 14.026091649887073,
+              "local_pct": -21.39337249920561,
+              "copy_reference_s": null,
+              "forecast_wall_s_saved": -220.63114743463004,
+              "forecast_time_pct": -3.0006540337403154,
+              "rss_proxy_gib": null,
+              "score": -3.0007,
+              "eligible": false
+            }
+          ],
+          "rss_weight": 0.35398671250287633,
+          "baseline_rss_gib": 12.963825225830078,
+          "limit_gib": 25.0,
+          "sgemm_gflops": 412.23365187783577,
+          "copy_gbs": 115.05295465737908,
+          "ridge_flops_per_byte": 3.582990572518918,
+          "bandwidth_scaling_4_to_8": 1.081873966792491,
+          "compute_scaling_4_to_8": 1.9874178756766303
+        },
+        "observed": []
+      }
+    ]
+  },
+  "hypothesis": "当前热点为CPU SDPA，父配置未切分批块；近期查询块64/128均变慢，说明过大查询块可能增加临时分数/调度开销。将批块从0改为16，预计可改善缓存局部性与并行粒度，若CPU自耗时下降则支持；若持平或变慢，则说明批块切分开销或并行收益不足，应证伪。",
+  "source": "planner",
+  "research": [
+    {
+      "url": "https://arxiv.org/abs/2205.14135",
+      "note": "IO-aware tiling. Account for copying and temporary scores. GPU results do not establish CPU speedups.",
+      "retrieved": {
+        "sha256": "08fc19eeceb6b92cbd088c522dd9147e177ac2c7d99c9474deb447387d66fb30",
+        "source": "https://arxiv.org/abs/2205.14135",
+        "keywords": [
+          "tiling",
+          "io",
+          "memory",
+          "gpu",
+          "bandwidth"
+        ]
+      }
+    },
+    {
+      "url": "https://arxiv.org/abs/2307.08691",
+      "note": "Vary task partition across query rows and heads. Measure scheduling overhead on CPU.",
+      "retrieved": {
+        "sha256": "991a1992abb427888e9fb93ef4c6a85006018baf17bab77a5f2afe92376d3e21",
+        "source": "https://arxiv.org/abs/2307.08691",
+        "keywords": [
+          "io",
+          "memory",
+          "work partitioning",
+          "gpu",
+          "occupancy"
+        ]
+      }
+    }
+  ],
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "file": "round-00010.json",
+  "receipt": {
+    "pid": 72885,
+    "start": "2026-12-22T17:59:27.500357+08:00",
+    "status": "complete",
+    "scope": "synthetic CPU SDPA",
+    "history": [
+      {
+        "length": 583,
+        "seed": 245,
+        "order": "alternating",
+        "base_ms": [
+          101.31595656275749,
+          101.32257640361786,
+          100.6737370043993,
+          101.45470686256886,
+          100.75416415929794,
+          101.34908929467201,
+          100.67661851644516,
+          101.28715448081493,
+          100.73588415980339,
+          101.38647258281708,
+          100.64426623284817,
+          101.30634531378746
+        ],
+        "candidate_ms": [
+          102.80968993902206,
+          103.50111126899719,
+          102.79774852097034,
+          103.61059941351414,
+          102.81497985124588,
+          104.41391170024872,
+          102.93603874742985,
+          103.63710299134254,
+          102.85409353673458,
+          103.62903214991093,
+          102.79490798711777,
+          103.55623625218868
+        ],
+        "base_max_error": 0.0,
+        "base_profile": [
+          [
+            "aten::_scaled_dot_product_flash_attention_for_cpu",
+            101.341097,
+            1
+          ],
+          [
+            "aten::empty_strided",
+            0.022762,
+            1
+          ],
+          [
+            "aten::transpose",
+            0.01671199999998953,
+            6
+          ],
+          [
+            "aten::scaled_dot_product_attention",
+            0.01309200000000419,
+            1
+          ],
+          [
+            "aten::as_strided",
+            0.01261100000000269,
+            7
+          ],
+          [
+            "aten::empty",
+            0.009481000000000022,
+            3
+          ]
+        ],
+        "base_hardware": {
+          "pmu": {
+            "unavailable": "Operation not permitted",
+            "event": 0
+          },
+          "cpu_seconds_per_wall": 7.9139927330814075,
+          "diagnostic_ms": 100.72694532573223,
+          "qk_pv_gflops": 110.57103653827136,
+          "minimum_io_gbps": 0.812624662996599
+        },
+        "candidate_max_error": 0.0,
+        "candidate_profile": [
+          [
+            "aten::_scaled_dot_product_flash_attention_for_cpu",
+            100.835861,
+            4
+          ],
+          [
+            "aten::cat",
+            1.6227419999999984,
+            1
+          ],
+          [
+            "aten::as_strided",
+            0.04812199999996702,
+            41
+          ],
+          [
+            "aten::scaled_dot_product_attention",
+            0.04552499999999418,
+            4
+          ],
+          [
+            "aten::transpose",
+            0.04170399999999572,
+            24
+          ],
+          [
+            "aten::slice",
+            0.030223000000036537,
+            13
+          ]
+        ],
+        "candidate_hardware": {
+          "pmu": {
+            "unavailable": "Operation not permitted",
+            "event": 0
+          },
+          "cpu_seconds_per_wall": 7.786051028644793,
+          "diagnostic_ms": 106.66526419421037,
+          "qk_pv_gflops": 104.41527367073756,
+          "minimum_io_gbps": 0.7673838397002992
+        },
+        "correct": true
+      },
+      {
+        "length": 583,
+        "seed": 907,
+        "order": "alternating",
+        "base_ms": [
+          100.626016035676,
+          100.70182010531425,
+          100.6497461348772,
+          100.65770521759987,
+          100.66611878573895,
+          100.61679407954216,
+          100.6714478135109,
+          100.60545243322849,
+          100.70976987481117,
+          100.59838369488716,
+          116.31423979997635,
+          100.63349455595016
+        ],
+        "candidate_ms": [
+          101.7322987318039,
+          101.70352645218372,
+          101.67150385677814,
+          101.86972841620445,
+          101.66505351662636,
+          101.76975093781948,
+          101.66499204933643,
+          101.75810009241104,
+          101.71114653348923,
+          101.75041854381561,
+          101.7204076051712,
+          101.79289430379868
+        ],
+        "base_max_error": 0.0,
+        "base_profile": [
+          [
+            "aten::_scaled_dot_product_flash_attention_for_cpu",
+            101.15456300000001,
+            1
+          ],
+          [
+            "aten::empty_strided",
+            0.021260999999999995,
+            1
+          ],
+          [
+            "aten::transpose",
+            0.014412999999994895,
+            6
+          ],
+          [
+            "aten::scaled_dot_product_attention",
+            0.012421000000002095,
+            1
+          ],
+          [
+            "aten::as_strided",
+            0.011700999999994735,
+            7
+          ],
+          [
+            "aten::empty_like",
+            0.005021000000000015,
+            1
+          ]
+        ],
+        "base_hardware": {
+          "pmu": {
+            "unavailable": "Operation not permitted",
+            "event": 0
+          },
+          "cpu_seconds_per_wall": 7.956761998266591,
+          "diagnostic_ms": 100.6202573577563,
+          "qk_pv_gflops": 110.68827534798059,
+          "minimum_io_gbps": 0.8134862914231092
+        },
+        "candidate_max_error": 0.0,
+        "candidate_profile": [
+          [
+            "aten::_scaled_dot_product_flash_attention_for_cpu",
+            100.77896399999999,
+            4
+          ],
+          [
+            "aten::cat",
+            0.5480909999999858,
+            1
+          ],
+          [
+            "aten::as_strided",
+            0.06355400000000634,
+            41
+          ],
+          [
+            "aten::scaled_dot_product_attention",
+            0.04592499999997017,
+            4
+          ],
+          [
+            "aten::transpose",
+            0.04431400000000724,
+            24
+          ],
+          [
+            "aten::empty_strided",
+            0.03002400000000904,
+            4
+          ]
+        ],
+        "candidate_hardware": {
+          "pmu": {
+            "unavailable": "Operation not permitted",
+            "event": 0
+          },
+          "cpu_seconds_per_wall": 7.919722691733576,
+          "diagnostic_ms": 101.67375020682812,
+          "qk_pv_gflops": 109.54137847127467,
+          "minimum_io_gbps": 0.8050573509238276
+        },
+        "correct": true
+      }
+    ],
+    "experiment": "583-8.0.0.0-8.16.0.0-0",
+    "updated": "2026-12-22T17:59:39.961567+08:00",
+    "cores": [
+      3,
+      9,
+      11,
+      10,
+      5,
+      2,
+      15,
+      1
+    ],
+    "torch": "2.5.1",
+    "calibration": {
+      "copy_gbps": 114.60352082475293,
+      "copy_ms": [
+        2.4069827049970627,
+        2.3613981902599335,
+        2.34229676425457,
+        2.3260265588760376,
+        2.2888928651809692
+      ],
+      "isa": "NO AVX",
+      "cache": {
+        "index2": "512K",
+        "index0": "64K",
+        "index3": "32768K",
+        "index1": "64K"
+      }
+    },
+    "arch": "aarch64"
+  },
+  "decision": {
+    "axis": "batch",
+    "length": 583,
+    "passed": false,
+    "screen": {
+      "p": 1.0,
+      "gain_pct": -2.1668748767614607,
+      "wins": 0,
+      "pairs": 12,
+      "base_ms": 101.2967498973012,
+      "candidate_ms": 103.21857500821352
+    },
+    "holdout": {
+      "p": 0.986572265625,
+      "gain_pct": -1.0695991509608924,
+      "wins": 1,
+      "pairs": 12,
+      "base_ms": 100.65372567623854,
+      "candidate_ms": 101.72635316848755
+    },
+    "outcome": "rejected"
+  }
+}

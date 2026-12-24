@@ -1,0 +1,12 @@
+{
+  "topic": "当前框架 decode 路径中的融合 residual RMSNorm 实现会原地更新 residual，但算子注册声明未将该参数标为可变，导致图编译器无法通过注册契约识别对 residual 的写入。",
+  "selection": {
+    "key": "decode-rmsnorm-mutation-schema",
+    "hypothesis": "当前框架 decode 路径中的融合 residual RMSNorm 实现会原地更新 residual，但算子注册声明未将该参数标为可变，导致图编译器无法通过注册契约识别对 residual 的写入。",
+    "basis": "0f18081f7ee24a6094d3bb86dcdaa82f 记录了归一化输出和更新后 residual 两项结果。78b1efd3e9fc42f78021b727f61431dc 仅记录了源码和配置层面的框架分派。两份报告均未核对框架算子的可变参数声明。",
+    "experiment": "在原容器内静态追踪一个支持 residual 输入的 decode RMSNorm 调用点，以单 token、hidden size 4096、FP16 作为已有原型的输入配置。沿调用链找到算子注册与实现，对照注册签名、可变参数声明和实现的写入目标，核对 residual 是否为同一参数。只读已安装源码或已有二进制中的注册信息。",
+    "stop": "若实现原地写入 residual 且注册遗漏该参数的可变标记，则支持假设。若注册明确标记该参数可变、实现通过返回值传递更新，或该调用路径没有此类算子注册，则排除假设。若本地材料缺少注册或实现，记录缺失项并结束。"
+  },
+  "created": "2026-11-20T06:00:34.216656+00:00",
+  "source": "gpt-backlog"
+}

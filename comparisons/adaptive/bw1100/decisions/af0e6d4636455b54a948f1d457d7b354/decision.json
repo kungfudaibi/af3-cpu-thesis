@@ -1,0 +1,11 @@
+{
+  "parent": "af0e6d4636455b54a948f1d457d7b354",
+  "node": "bw1100",
+  "reviewed": "2026-11-20T02:30:30.746439+00:00",
+  "handled": "2026-11-20T02:30:31.104981+00:00",
+  "reviewer": "Codex CLI configured GPT",
+  "action": "hold",
+  "next_direction": "在同一已分配容器内用供应商的 hy-smi 核验 gfx938 与容器设备节点的对应关系和空闲状态，并保存原始输出。仅在映射明确且卡空闲时恢复实验，在该卡上用固定输入重跑一次 AITER decode dispatch trace，将运行参数、退出码、原始 trace、输出正确性检查和存储路径比对写入 evidence.json。若设备核验仍失败，将具体阻塞写入 evidence.json。",
+  "outcome": "hold",
+  "child": null
+}

@@ -1,0 +1,184 @@
+{
+  "hardware": {
+    "node": "bw1000",
+    "hostname": "ac949e18fe90",
+    "pci_id": "1d94:6320",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6320",
+    "driver": "hycu",
+    "device_nodes": [
+      "/dev/kfd",
+      "/dev/dri/renderD128"
+    ],
+    "occupancy_observed": {
+      "gpu_busy_percent": 0,
+      "mem_busy_percent": 100,
+      "vram_used_bytes": 2273280,
+      "measured_before_and_after": true,
+      "per_process_attribution": "unavailable: hy-smi cannot read HCU utilisation (open /dev/mkfd failed); no KFD PIDs listed",
+      "interpretation": "coarse sysfs only; the card is not verifiably idle, so no device work was submitted"
+    },
+    "hip_runtime_state": "hipGetDeviceCount=0 ('no ROCm-capable device is detected'); runner exits 3 before any hipMalloc"
+  },
+  "framework": {
+    "name": "vLLM",
+    "version": "0.24.0+flagos",
+    "root": "/flagos/lib/python3.10/site-packages/vllm",
+    "flag_gems_version": "5.4.0",
+    "vllm_plugin_fl": "0.3.0+dtk26.4",
+    "aiter_present": false,
+    "candidate_path": "model_executor/layers/layernorm.py::RMSNorm.forward_native -> vllm_fl/ops/layernorm.py::RMSNormFL.forward_oot -> CachedOp('rms_norm') -> flag_gems.modules.normalization.gems_rms_forward -> flag_gems.fused_add_rms_norm",
+    "dispatch_status": "NOT OBSERVED. This is the path implied by installed source and config (prefer='flagos', flag_gems/config.py:29 use_c_extension=False, 0 .so in the package -> Triton branch). vLLM could not be executed here: /flagos/bin/python resolves into /root/.local/share/uv (permission denied for uid 1000) and the only usable interpreter is 3.11.15 while triton/flag_gems are built for 3.10.",
+    "runtime_status": "no decode trace, no token/logit check, no Triton IR or cache found to disassemble"
+  },
+  "sdk": {
+    "name": "DTK",
+    "root": "/opt/dtk-26.04",
+    "version": "26.04",
+    "hipcc_banner": "dcc version 25.10.0-0, clang 17.0.0 (bw1000 container; differs from the bw1100 image, which reports 26.02.0-0)",
+    "offload_target": "gfx936 (wave64)",
+    "banner_source": "/opt/dtk/bin/hipcc --version, run in this container"
+  },
+  "operator": {
+    "name": "fused_add_rms_norm",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16 in/out, float32 accumulation",
+    "strides": "contiguous, row stride 4096 halves = 8192 B",
+    "geometry": {
+      "threads": 256,
+      "waves": 4,
+      "per_thread_halves": 16,
+      "blocks_per_row": 1,
+      "thread_owns_columns": "[16t, 16t+16)",
+      "identical_in_both_variants": true
+    },
+    "baseline": "16 x global_load_dword for the two data operands (8 per operand), width pinned with inline asm",
+    "candidate": "2 x global_load_dwordx4 for the same operands",
+    "shared_and_pinned": "element->thread mapping, accumulation order k=0..15 in column order, residual write (1 x global_store_dwordx4), weight read (1 x global_load_dwordx4), output write (1 x global_store_dwordx4), rsqrtf epilogue, and one noinline reduction used by both",
+    "why_inline_asm": "a volatile pointer still produced global_load_dwordx4, and four adjacent __half2 loads were SLP-vectorised, so neither spelling can serve as a 32-bit baseline; forcing the mnemonic is the only way found to isolate width",
+    "alignment": "row base is 8192 B aligned and each thread's 16-half group is 16 B, so every 128-bit access is 16 B aligned; hipMalloc guarantees 256 B and the runner measures the real pointers, returning 4 before launching if they are not"
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1000-rmsnorm-vec8",
+    "patch": "/workspace/jobs/45b805c3af244b299466b8866bb59503/change.patch",
+    "entry_point": "tools/run.sh",
+    "compiler_command": "/opt/dtk/bin/hipcc --offload-arch=gfx936 -O3 -std=c++17 --cuda-device-only -S src/fixed_mapping_width.hip -o build/fixed_width.s",
+    "width_assertion": "/opt/worker-python/bin/python3 tools/check_widths.py build/fixed_width.s build/fixed_width_check.json",
+    "binary_command": "/opt/dtk/bin/hipcc --offload-arch=gfx936 -O3 -std=c++17 src/fixed_mapping_width.hip -o build/fixed_width_runner",
+    "cpu_check_command": "./build/fixed_width_runner --cpu-check --hidden 4096 --seeds 3",
+    "device_command": "HIP_VISIBLE_DEVICES=0 ./build/fixed_width_runner --pairs 15 --reps 100",
+    "device_gate": {
+      "mode": "blocked",
+      "hipGetDeviceCount": "no ROCm-capable device is detected",
+      "count": 0,
+      "exit_code": 3,
+      "pairs": []
+    }
+  },
+  "instruction_evidence": {
+    "source": "DTK 26.04 offline device assembly from the exact file shipped in change.patch",
+    "baseline": {
+      "instructions": 234,
+      "memory": {
+        "global_load_dword": 16,
+        "global_load_dwordx4": 1,
+        "global_store_dwordx4": 2
+      },
+      "symbol": "_Z17fused_add_rmsnormILb0EEvPK6__halfS2_S2_PS0_S3_if"
+    },
+    "candidate": {
+      "instructions": 150,
+      "memory": {
+        "global_load_dwordx4": 3,
+        "global_store_dwordx4": 2
+      },
+      "symbol": "_Z17fused_add_rmsnormILb1EEvPK6__halfS2_S2_PS0_S3_if"
+    },
+    "reduction": {
+      "ds_bpermute_b32": 12,
+      "instructions": 112,
+      "s_barrier": 2,
+      "symbol": "_Z16block_sum_pinnedfPf"
+    },
+    "delta": "baseline body 234 instructions, candidate body 150; the 16 global_load_dword become 2 global_load_dwordx4 while stores (2 x global_store_dwordx4), the reduction (one noinline symbol, 112 instructions, 12 ds_bpermute_b32, 2 s_barrier) and the epilogue are identical",
+    "width_assertion_checks": {
+      "baseline.global_load_dword==16": true,
+      "baseline.global_load_dwordx4==1": true,
+      "baseline.global_store_dwordx4==2": true,
+      "baseline_has_no_extra_memory_ops": true,
+      "candidate.global_load_dwordx4==3": true,
+      "candidate.global_store_dwordx4==2": true,
+      "reduction_12_bpermutes": true,
+      "reduction_shared_not_inlined": true
+    },
+    "caveat": "the body counts exclude the noinline reduction, which is shared and therefore cancels in the comparison; the improvement cannot be attributed to anything except the load width because every other ingredient is byte-identical source",
+    "excerpt": "",
+    "profile_counters": "none: rocprof/rocprofv3 not installed"
+  },
+  "correctness": {
+    "scope": "host emulation of both kernels' exact per-thread FP32 order and the shared wave64/block reduction (4 waves, 256 threads); covers the normalised output AND the updated residual",
+    "shape": {
+      "batch": 1,
+      "hidden": 4096
+    },
+    "dtype": "float16",
+    "reference": "float64 accumulation, quantised to float16",
+    "tolerance": {
+      "atol": 0.01,
+      "rtol": 0.002,
+      "source": "vLLM IR rms_norm FP16 tolerance"
+    },
+    "result": {
+      "mode": "cpu_emulation",
+      "hidden": 4096,
+      "dtype": "float16",
+      "geometry": {
+        "threads": 256,
+        "waves": 4,
+        "per_thread": 16,
+        "blocks_per_row": 1
+      },
+      "atol": 0.01,
+      "rtol": 0.002,
+      "seeds": [
+        {
+          "seed": 20261119,
+          "out_bad": 0,
+          "residual_bad": 0
+        },
+        {
+          "seed": 20269038,
+          "out_bad": 0,
+          "residual_bad": 0
+        },
+        {
+          "seed": 20276957,
+          "out_bad": 0,
+          "residual_bad": 0
+        }
+      ],
+      "worst_max_abs": {
+        "out": 0.001953125,
+        "residual": 0
+      },
+      "passed": true
+    },
+    "device_correctness": "not executed: hipGetDeviceCount=0; the runner exits before any hipMalloc",
+    "notes": "because mapping, order and epilogue are shared, the two variants are numerically identical by construction; the check validates both against the reference rather than comparing them to each other. The host uses accurate 1/sqrt while the kernels use rsqrtf, and the kernels' rsqrtf is not exercised."
+  },
+  "pairs": [],
+  "limitations": [
+    "No device timing: HIP enumerates 0 devices; pairs is empty by design and no speedup, bandwidth or end-to-end gain is claimed.",
+    "The reduction is noinline in this experiment, which is not how a production kernel would be built; it was necessary so both variants provably share one reduction, and it means the absolute instruction counts are not comparable with earlier rounds.",
+    "Width is forced by inline asm, so this shows what the ISA can express at a fixed mapping, not that a portable HIP source would compile that way (earlier rounds showed the compiler vectorises it).",
+    "The FlagGems/Triton dispatch is established from installed source and config only; no runtime dispatch, Triton IR or cache was observed, so this prototype may not correspond to the kernel that actually runs.",
+    "Correctness is host emulation only, one shape, and does not cover rsqrtf or the real memory layout.",
+    "Occupancy is coarse sysfs without per-process attribution, so the card cannot be declared idle.",
+    "Five host-pass -Wreturn-type warnings appear when building the binary; device code compiles clean and the asm census is unaffected.",
+    "bw1000 only; no BW1101 data consulted or merged."
+  ],
+  "next_direction": "Get the real generated code instead of a HIP twin: make a Python 3.10 able to import triton+flag_gems (or set VLLM_FL_PER_OP=rms_norm=vendor) and dump the dispatched fused_add_rms_norm with TRITON_KERNEL_DUMP=1 / MLIR_ENABLE_DUMP=1 for hidden=4096, then read the load width from the generated amdgcn and, if it is narrower than 128-bit, apply the same width change to the Triton kernel and re-dump. Only with a verified-idle card should the two variants be timed, with identical inputs, warmup, synchronization and interleaved pairs, plus output and residual checks."
+}

@@ -1,0 +1,11 @@
+{
+  "parent": "d7d58e59bef04687b17e2ca6f23300f1",
+  "node": "bw1100",
+  "reviewed": "2026-11-20T02:21:55.097039+00:00",
+  "handled": "2026-11-20T02:21:55.454550+00:00",
+  "reviewer": "Codex CLI configured GPT",
+  "action": "follow_up",
+  "next_direction": "在已分配容器内核对一张 gfx938 卡空闲后，仅使用该卡对一个固定输入运行一次 AITER decode dispatch trace。保存原始 trace、设备检查结果、运行参数和输出正确性检查，并将 trace 中实际选中的实现与此前检查的存储路径对应，记录命中、未命中或证据不足。若没有空闲卡，记录具体阻塞，待核对到空闲卡后恢复实验。",
+  "outcome": "queued",
+  "child": "3a8a222530cc52f89397008c1121d3b9"
+}

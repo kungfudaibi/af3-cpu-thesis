@@ -1,0 +1,51 @@
+{
+  "hardware": {
+    "hostname": "ac949e18fe90",
+    "pci": "0x1d94:0x6320",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6320",
+    "gpu_busy_percent": "0",
+    "mem_busy_percent": "100",
+    "vram_used_bytes": "2207744",
+    "vram_total_bytes": "68702699520",
+    "observation_source": "sysfs /sys/class/drm/renderD128/device + /etc/hostname"
+  },
+  "framework": {
+    "vllm": "absent",
+    "aiter": "absent",
+    "installed_device_code": "absent",
+    "dispatch_status": "to be established from installed artifacts or recorded as unverified"
+  },
+  "sdk": {
+    "name": "DTK",
+    "root": "/opt/dtk-26.04",
+    "dcc_version": "25.10.0-0",
+    "install_dir_name": "/opt/dtk-26.04",
+    "offload_target": "gfx936 (wave64)",
+    "note": "directory name and compiler version are recorded separately because they disagree"
+  },
+  "operator": {
+    "name": "fused_add_rms_norm",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16 in/out, float32 accumulation"
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1000-rmsnorm-vec8",
+    "runner": "bash tools/run.sh"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "status": "not_yet_tested"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only.",
+    "Occupancy is coarse sysfs without per-process attribution and does not by itself establish idleness."
+  ],
+  "next_direction": "Resolve every residual store site in both widths to (argument, row, lane, immediate) with a carry-aware, reuse-aware trace, then replay the patch in a clean tree."
+}

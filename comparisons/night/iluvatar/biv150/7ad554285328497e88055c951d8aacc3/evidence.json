@@ -1,0 +1,68 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001 errno=2; cuMemGetInfo_v2 rc=4 free=0 total=0"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "library": "/usr/local/lib/python3.12/site-packages/ixformer/libixformer_kernels.so",
+    "library_sha256": "4310b3959e4ac8881c022f0e3021f91de3074a30b8e917da43da7a6ef2d919d6",
+    "entries": {
+      "rows<=127": "rms_norm_3d_kernel<__half,2u,2u,false>, block 1024",
+      "rows>=128": "rms_norm_3d_kernel<__half,8u,2u,false>, block 256"
+    }
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "arch": "ivcore11",
+    "device_compiler": "/usr/local/corex/bin/clang -x ivcore -O3 -DTHREADS=<T>",
+    "disassembler": "/usr/local/corex/bin/ixobjdump --sass"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16 in, float16 weights, float16 out, fp32 accumulate",
+    "eps": 1e-05
+  },
+  "reproduction": {
+    "device_execution": "blocked",
+    "vendor_disassembly": {
+      "cmd": "ixobjdump --sass --function _ZN8ixformer7kernels5infer18rms_norm_3d_kernelI6__halfLj8ELj2ELb0EEEvPKT_S6_S6_PS4_jjjjf /usr/local/lib/python3.12/site-packages/ixformer/libixformer_kernels.so",
+      "note": "a short template name is NOT accepted; the full mangled symbol is required",
+      "output": "out/vendor_t256.sass",
+      "bytes": 75388,
+      "counts": {
+        "global_loads": 28,
+        "global_stores": 14,
+        "barriers": 1
+      }
+    }
+  },
+  "instruction_evidence": {
+    "vendor_t256": {
+      "artifact": "out/vendor_t256.sass",
+      "bytes": 75388,
+      "loads": 28,
+      "stores": 14,
+      "barriers": 1
+    }
+  },
+  "correctness": {},
+  "pairs": [],
+  "limitations": [
+    "Device unavailable (cuInit=1001). pairs empty; no timing data.",
+    "The first bash call did not write this file; it is being written now, so the milestone slipped."
+  ],
+  "next_direction": "Split the vendor kernel at its barrier and classify its 28 loads."
+}

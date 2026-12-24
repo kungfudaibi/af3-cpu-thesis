@@ -1,0 +1,11 @@
+{
+  "parent": "88c29dddd711585fa0795d345fb4b9b8",
+  "node": "c550",
+  "reviewed": "2026-11-20T02:25:15.201797+00:00",
+  "handled": "2026-11-20T02:25:15.763158+00:00",
+  "reviewer": "Codex CLI configured GPT",
+  "action": "follow_up",
+  "next_direction": "在同一 C550 容器中修正诊断脚本的导入，从实际 MoE 入口记录运行时读取的 vendor_info.tle_enabled 和 is_support_vendor() 返回值。确认单卡空闲后，用一组固定形状的 MoE 输入采集一次包含 expert-grouped GEMM 的设备 trace，记录 GEMM 前激活量化与对齐内核的完整名称及设备起止时间戳，分别计算两阶段耗时，并核对门控结果与实际派发的内核变体是否一致。",
+  "outcome": "queued",
+  "child": "8dbd88a278a359e5b3cf0a3160d1aa70"
+}

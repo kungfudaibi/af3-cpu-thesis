@@ -1,0 +1,10 @@
+#include <cmath>
+#include <algorithm>
+static inline float formula(float v){return (v/((1.0f+(expf(-(v))))));}
+extern "C" void apply(const float* __restrict a,float* __restrict b,long n,long width){
+#pragma omp parallel for num_threads(4) schedule(static,1)
+for(long k=0;k<n;k+=2048){
+#pragma omp simd
+for(long j=k;j<std::min(n,k+2048);++j)b[j]=formula(a[j]);
+}
+}

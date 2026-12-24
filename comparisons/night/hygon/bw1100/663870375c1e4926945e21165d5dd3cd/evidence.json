@@ -1,0 +1,46 @@
+{
+  "hardware": {
+    "node": "bw1100",
+    "hostname": "53c929388881",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6430",
+    "device_nodes": [
+      "/dev/kfd",
+      "/dev/dri/renderD128"
+    ],
+    "gpu_busy_percent": "0",
+    "mem_busy_percent": "100",
+    "vram_used_bytes": "2150400",
+    "vram_total_bytes": "154602045440",
+    "observation_source": "sysfs /sys/class/drm/renderD128/device + /etc/hostname"
+  },
+  "framework": {
+    "vllm_root": "/usr/local/lib/python3.10/dist-packages/vllm",
+    "deployed_device_code": "/usr/local/lib/python3.10/dist-packages/aiter/jit/module_rmsnorm.so"
+  },
+  "sdk": {
+    "status": "not_yet_probed"
+  },
+  "operator": {
+    "name": "fused_add_rms_norm",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16"
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1100-decode-rmsnorm"
+  },
+  "instruction_evidence": {
+    "status": "not_yet_collected"
+  },
+  "correctness": {
+    "status": "not_yet_tested"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only; no device work submitted; occupancy not attributed."
+  ],
+  "next_direction": "Separate the FusedAddEnumE1 (residual-fusing) symbols from the plain ones, then check coverage as bytes-per-thread (loads x width x thread repeats) against the tile size, because the previous round inferred coverage from load-instruction counts alone and that is not sound."
+}

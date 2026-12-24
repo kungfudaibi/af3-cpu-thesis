@@ -1,0 +1,99 @@
+{
+  "hardware": {
+    "assigned_node": "c550",
+    "vendor": "metax",
+    "gpu": "MetaX C550",
+    "pci": "0000:2b:00.0",
+    "uuid": "GPU-5c38962c-012a-0a94-0488-8a14cbaece1c",
+    "render_node": "/dev/dri/renderD128",
+    "occupancy_at_first_call": {
+      "used_mib": 63132,
+      "total_mib": 65536,
+      "used_pct": 96.3,
+      "gpu_util": "0%",
+      "temp_c": 41,
+      "state": "Available",
+      "processes_in_container_pidns": "none ('no process found')"
+    },
+    "device_work_admissible": false,
+    "reason": "~96% VRAM occupied by workload outside container PID namespace; load DEFERRED, workload preserved"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "torch": "2.10.0+metax3.8.1.0",
+    "vllm_plugin_fl": "0.3.0+maca3.8.1.3",
+    "path_linkage": {
+      "question": "Does installed vLLM 0.24.0+flagos / vllm_fl reach mctlassMoeGemm::gemm_kernel_mnk on C550?",
+      "answer": "NO — verified gap, 4 independent checks",
+      "checks": [
+        "no .so under /flagos exports mctlassMoeGemm or gemm_kernel_mnk (scan of every *.so)",
+        "mctlassEx_*.mcfb reference mctlassMoeGemm 0 times; their only MoE entrypoints are Mck_c600_int8_masked_group_gemm_* (C600 arch, not C550)",
+        "vllm_fl exposes no compiled MoE op symbol (strings scan of _C*.so: zero *moe* exports)",
+        "vllm_fl Python dispatch names only 'fused_moe', 'unquantized_fused_moe_method', 'cutlass_group_gemm_supported' — no mctlass path",
+        "the mctlass hits in vllm/model_executor/.../*.py are CUDA/CUTLASS-oriented files that do not name mctlassMoeGemm"
+      ],
+      "consequence": "The evaluated selector is the real SDK dispatch that a C550 mctlass MoE build routes through, but the installed vLLM build does NOT call it. Therefore no framework-level claim is made.",
+      "how_to_close": "Build/obtain a vllm_fl variant linked against mctlass moe_gemm (or call the selector directly from a C++ extension) and confirm MCTLASS_EX_LOG prints the chosen kernel at runtime."
+    }
+  },
+  "sdk": {
+    "maca": "3.8.1.3",
+    "driver": "3.8.1",
+    "mx_smi": "2.3.4",
+    "compiler": "mxcc 1.0.0",
+    "headers": "/opt/maca-3.8.1/include/mctlass",
+    "offload_arch": "xcore1500"
+  },
+  "operator": {
+    "name": "mctlassMoeGemm int8 W8A8 grouped MoE",
+    "entry": "gemm_kernel_mnk -> tile select"
+  },
+  "reproduction": {
+    "project": "/workspace/moe_dispatch",
+    "prior_run": "6239590d7a824d8b838f733dbddc3149",
+    "status": "in progress",
+    "patch_file": "change.patch (8279 bytes, 9 file hunks, in this job dir)",
+    "patch_apply_verified": "patch -p1 on pristine installed header -> exit 0; result byte-identical to src/mctlass_moe_gemm_patched.h (diff -q clean)",
+    "baseline_build": "mxcc -std=c++17 -I$I -I$I/mcr -Isrc src/baseline_dispatch.cu -o build/dispatch_baseline  (exit 0)",
+    "candidate_build": "mxcc -std=c++17 -I$I -I$I/mcr -Isrc src/candidate_dispatch.cu -o build/dispatch_candidate  (exit 0)",
+    "linkage_repro": "sh src/linkage_probe.sh",
+    "note": "standalone relink of the patched tree from a copied include dir fails at link (host MC runtime libs absent in that scratch dir); compile of the header itself is clean and the in-project binaries both build and run."
+  },
+  "instruction_evidence": {
+    "compiler_command": "mxcc -std=c++17 -I/opt/maca-3.8.1/include -I/opt/maca-3.8.1/include/mcr --offload-arch=xcore1500 -maca-device-only -emit-llvm -O2 -c src/vec_keep.cu -o build/keep.bc",
+    "disassembly_cmd": "llvm-dis build/keep.bc -o build/keep.ll",
+    "device_triple": "target triple = \"mxc-metax-macahca\"",
+    "kernel_signature": "metaxgpu_kernel void @_Z8vec_keepPKaPKfP4int4i(ptr addrspace(1) ..., ptr addrspace(1) ..., ptr addrspace(4) %out.coerce, i32 %n)",
+    "access_evidence_excerpt": "%v.sroa.0.0.copyload = load i32, ptr addrspace(1) %arrayidx, align 16, !tbaa !16\n%v.sroa.4.0.copyload = load i32, ptr addrspace(1) %v.sroa.4.0.arrayidx.sroa_idx, align 4, !tbaa !16\n%v.sroa.5.0.copyload = load i32, ptr addrspace(1) %v.sroa.5.0.arrayidx.sroa_idx, align 8, !tbaa !16",
+    "access_finding": "mxcc lowers the 16-byte (int4) operand access into four i32 loads/stores in addrspace(1) and PRESERVES align 16 on the leading element — the vector access granularity required by AlignmentA=16 / AlignmentB=128 in the selected kernels survives optimisation.",
+    "mma_mnemonics_in_installed_headers": [
+      "mma.sync.aligned.m16n8k16.row.col.s32.s8.s8.s32",
+      "mma.sync.aligned.m16n8k32.row.col.s32.s8.s8.s32",
+      "mma.sp.sync.aligned.m16n8k128.row.col.s32.s4.s4.s32"
+    ],
+    "honesty_note": "These mnemonics are the literal PTX-style strings compiled into the installed mctlass arch headers. No MACA opcode was invented; no device disassembly was produced because no kernel could be launched on the busy card.",
+    "tile_selection_evidence": "host-run of the installed selector: K=192, group=128, 64<=M<=2048 gives 16x128x256 (paddedK 256) baseline vs 16x256x64 (paddedK 192) candidate"
+  },
+  "correctness": {
+    "method": "two binaries built from identical driver with only the header differing; same shape grid; 5 interleaved rounds; byte-identical output each round",
+    "shapes_total": 20,
+    "shapes_changed": 9,
+    "shapes_unsupported": 0,
+    "n_padding_regressions": 0,
+    "deterministic": true,
+    "numerical_equivalence": "NOT evaluated (no device execution) — the change only re-selects an existing kernel; elementwise output equivalence must be checked on device",
+    "verdict": "PASS (dispatch-level only)",
+    "patched_tree_identity_check": "patched header == candidate header (verified)",
+    "pairwise_input_identity": "both binaries consume the same src/shapes.h table and identical M,N,K,g values"
+  },
+  "pairs": [],
+  "limitations": [
+    "C550 GPU#0 held 63132/65536 MiB (96.3%) by a process invisible in this container's PID namespace at every check; device work deferred and pairs left empty per the offline rule.",
+    "No kernel was launched, so no timing, no profile counters and no numerical equivalence result exist. No speedup is claimed.",
+    "VERIFIED LINKAGE GAP: the installed vLLM 0.24.0+flagos / vllm_fl does not reach mctlassMoeGemm at all (0 exporting .so; mctlassEx ships only Mck_c600_* entrypoints). The evaluated selector is the real SDK dispatch, but not a live vLLM path in this image.",
+    "The fix reuses only the existing GEMM_I8_TN_16X256X64 kernel; no new kernel, tile or opcode was introduced.",
+    "Effective M in the installed selector is ceil(BM/group); group=128 collapses most M to M_per_thread<=2, so the K=192 defect only appears for group<=~16 or large BM.",
+    "The guard (N % 256)==0 prevents N-padding regressions; N not 256-aligned keeps the baseline kernel deliberately."
+  ],
+  "next_direction": "Two separable next steps. (a) On a free card: run the same 20-shape grid with warmup + mxStreamSynchronize and interleaved baseline/candidate timing to populate pairs, and compare elementwise outputs against a reference for numerical equivalence. (b) To make this a framework result: build a vllm_fl MoE op linked against mctlass moe_gemm (the current image has none) and confirm MCTLASS_EX_LOG prints the selected kernel, then measure tokens/s and logit agreement."
+}

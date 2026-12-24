@@ -1,0 +1,133 @@
+{
+  "hardware": {
+    "assigned_node": "c550",
+    "vendor": "metax",
+    "gpu": "MetaX C550",
+    "pci": "0000:2b:00.0",
+    "uuid": "GPU-5c38962c-012a-0a94-0488-8a14cbaece1c",
+    "render_node": "/dev/dri/renderD128",
+    "occupancy_at_call1": {
+      "used_mib": 63132,
+      "total_mib": 65536,
+      "used_pct": 96.3,
+      "gpu_util": "0%",
+      "temp_c": 41,
+      "state": "Available",
+      "processes_in_container_pidns": "none ('no process found')"
+    },
+    "device_work_admissible": false,
+    "reason": "96.3% VRAM held by workload outside container PID namespace; device load DEFERRED, existing workload preserved"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "torch": "2.10.0+metax3.8.1.0",
+    "vllm_plugin_fl": "0.3.0+maca3.8.1.3",
+    "open_questions": [
+      "exact mcoplib import resolution result",
+      "registration exception path / fallback condition for target W8A8 shape"
+    ],
+    "path_linkage": {
+      "target_op": "invoke_fused_moe_triton_kernel",
+      "target_dtype": "int8 W8A8 (use_int8_w8a8=True)",
+      "target_shape": {
+        "model": "DeepSeek-V2-Lite style",
+        "M": 2048,
+        "N": 2816,
+        "K": 2048,
+        "experts": 64,
+        "topk": 6,
+        "note": "gate/up projection: K=hidden=2048, N=2*moe_intermediate=2816; down projection K=1408,N=2048 also checked"
+      },
+      "mcoplib_resolution_OBSERVED": "importlib.util.find_spec('mcoplib') -> None ; find_spec('mcoplib.triton_fused_moe') -> ModuleNotFoundError ; /flagos/.../mcoplib does not exist (glob: [])",
+      "registration": "metax vendor MoE impl IS registered (op_name='invoke_fused_moe_triton_kernel', impl_id='vendor.metax', kind=VENDOR, priority=VENDOR). Registration SUCCEEDS because is_available() (metax.py:50-60) only tests torch.cuda device count and never checks mcoplib.",
+      "failure_point": "impl/fused_moe.py:55 'from mcoplib.triton_fused_moe import ...' is a FUNCTION-LOCAL import (verified by AST: ImportFrom at line 55 inside invoke_fused_moe_triton_kernel_maca, body starts line 50). So the module imports fine and ImportError is deferred to call time.",
+      "fallback_VERIFIED": "manager.py:531 enable_fallback = not get_policy().strict ; VLLM_FL_STRICT=0 default => fallback ON. On exception the impl_id is recorded in self._failed_impls and the next candidate is tried; candidates include impl_id='default.flagos' (flaggems/register_ops.py:138-144, kind=DEFAULT, priority=DEFAULT).",
+      "outcome": "First call to the target W8A8 op: vendor.metax raises ModuleNotFoundError('mcoplib'), is recorded failed, falls back to default.flagos (a Triton/FlagGems path). It NEVER reaches mctlassMoeGemm.",
+      "why_not_mctlass": "No shared object in /flagos exports mctlassMoeGemm/gemm_kernel_mnk; no python in vllm_fl references mctlass; mctlassEx_*.mcfb has selector_refs=0 and only Mck_c600_* entrypoints (C600 arch, not C550).",
+      "consequence_for_operator_work": "The selector evaluated below is the real SDK dispatch a C550 mctlass MoE build would use, but on THIS image no framework call reaches it. Hence no model-level claim."
+    }
+  },
+  "sdk": {
+    "maca": "3.8.1.3",
+    "driver": "3.8.1",
+    "mx_smi": "2.3.4",
+    "compiler": "mxcc 1.0.0",
+    "headers": "/opt/maca-3.8.1/include/mctlass",
+    "offload_arch": "xcore1500",
+    "device_triple": "mxc-metax-macahca"
+  },
+  "operator": {
+    "name": "mctlassMoeGemm int8 W8A8 grouped MoE",
+    "entry": "gemm_kernel_mnk -> tile select",
+    "target_shape": {
+      "M": 2048,
+      "N": 2816,
+      "K": 2048,
+      "group": 128,
+      "dtype": "int8 W8A8",
+      "source": "DeepSeek-V2-Lite style gate/up projection"
+    },
+    "IMPORTANT_NEGATIVE_RESULT": {
+      "finding": "On realistic MoE shapes the candidate changes NOTHING.",
+      "observed": [
+        "K=2048 N=2816: baseline tile 16x128x256, paddedK=2048 (256 divides 2048) ; candidate identical",
+        "K=1408 N=2048: baseline tile 16x128x256, paddedK=1536 ; candidate identical"
+      ],
+      "implication": "The tile change only affects K==192. Mainstream DeepSeek/Qwen MoE K values (1408/2048/4096) are multiples of or unaffected by the 256-deep K-tile, so the 9 improved shapes do NOT include the flagship models. No benefit is claimed for them.",
+      "status": "honest negative result; supersedes any impression that the change helps general MoE inference"
+    }
+  },
+  "reproduction": {
+    "project": "/workspace/moe_dispatch",
+    "prior_run": "8a64255990a84990b2740b180c44a8f4",
+    "status": "in progress",
+    "patch": {
+      "file": "change.patch",
+      "bytes": 13602,
+      "hunks": 13,
+      "sha256": "2fb1f0b3eef5f2e5559586c6f4c849f3956def4747a5c5fbac22faa65a44aed7",
+      "apply_verified": "patch -p1 on pristine header -> exit 0, result byte-identical to candidate",
+      "independent_rebuild": "patched header built in clean /tmp tree reproduces candidate target-shape output exactly",
+      "correctness_runner": "python3 src/verify_dispatch.py",
+      "bm_range": "python3 src/bm_range.py",
+      "linkage": "sh src/linkage_probe.sh"
+    }
+  },
+  "instruction_evidence": {
+    "standalone_probe_disclosure": "The IR/binary evidence below comes from a STANDALONE probe (src/vec_keep.cu), NOT from the actual MoE kernel. It is labelled as such.",
+    "compiler_command": "mxcc -std=c++17 -I/opt/maca-3.8.1/include -I/opt/maca-3.8.1/include/mcr --offload-arch=xcore1500 -maca-device-only -emit-llvm -O2 -c src/vec_keep.cu -o build/keep.bc",
+    "device_triple": "target triple = \"mxc-metax-macahca\"",
+    "emitted_excerpt": "%v.sroa.0.0.copyload = load i32, ptr addrspace(1) %arrayidx, align 16, !tbaa !16",
+    "what_this_proves": "Only that mxcc emits addrspace(1) accesses and carries an align-16 annotation on the leading element of a 128-bit operand access.",
+    "what_this_does_NOT_prove": "That a 16-byte vector instruction is generated, or anything about the actual MoE kernel. The access is split into four i32 ops.",
+    "disassembler_available": false,
+    "disassembler_note": "No mcx objdump/cuobjdump in this image; llvm-dis rejects the device container ('file doesn't start with bitcode header'); no ISA text embedded in keep.bin.",
+    "profile_counters": "none — mcTracer requires a live target process plus the device, which is occupied"
+  },
+  "correctness": {
+    "STATUS": "dispatch-level only; numerical equivalence NOT evaluated",
+    "three_distinct_comparisons_this_round_kept_separate": {
+      "C1_same_binary_cross_round": "baseline binary run 5x -> byte-identical; candidate binary run 5x -> byte-identical (tests determinism only)",
+      "C2_independent_rebuild_vs_candidate": "candidate header built in a clean /tmp tree -> 20/20 rows identical to build/dispatch_candidate (tests reproducibility of the build)",
+      "C3_baseline_vs_candidate": "DIFFER on 9 of 20 rows by design (tile change); identical on 11 (tests that the guard works)"
+    },
+    "shapes_total": 20,
+    "shapes_changed": 9,
+    "shapes_unchanged": 11,
+    "shapes_unsupported": 0,
+    "n_padding_regressions": 0,
+    "deterministic": true,
+    "verdict": "PASS (tile-selection behaviour only)",
+    "explicitly_NOT_checked": "elementwise numerical agreement, kernel latency, model throughput, token/logit quality"
+  },
+  "pairs": [],
+  "limitations": [
+    "C550 GPU#0 held 63132/65536 MiB (96.3%) by a process invisible in this container's PID namespace; device work deferred, pairs empty per offline rule.",
+    "No kernel launched: no timing, no profile counters, no numerical equivalence, no tokens/s, no logit check.",
+    "NEGATIVE RESULT: the tile change has ZERO effect on realistic MoE K values (1408/2048/4096). It only helps K==192. No inference benefit is claimed.",
+    "No offline disassembler exists in this image; device ISA instructions could not be quoted. IR evidence is from a standalone probe, not the MoE kernel.",
+    "The 33.3% figure is baseline K-padding relative to K for K=192 only, not a time saving.",
+    "Framework: the installed image falls back to default.flagos (Triton) because mcoplib is absent; mctlassMoeGemm is unreachable from a framework call."
+  ],
+  "next_direction": "Two honest options. (a) Value check before more engineering: decide whether a K==192 MoE shape is worth optimising at all, since mainstream MoE K (1408/2048/4096) is unaffected — if not, this tile change should be dropped rather than tuned. (b) If still pursued: on a free card, run the 20-shape grid with warmup+mxStreamSynchronize, interleaved timing, and elementwise comparison vs reference; and install mcoplib (or a vllm_fl build linked to mctlass) to obtain a real framework hit confirmed by MCTLASS_EX_LOG."
+}

@@ -1,0 +1,87 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset; single node",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001; cudaGetDeviceCount=1001; /dev/iluvatar0 O_RDWR=EACCES"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "clang -x ivcore",
+    "nvcc": "stub (prints CUDA 10.2 banner)",
+    "disassembler": "ixobjdump --sass (arch ivcore11)"
+  },
+  "operator": {
+    "name": "RMSNorm (normalization)",
+    "framework_op": "torch.ops._ixformer_C.rms_norm",
+    "shape": "[rows=256, hidden=4096]",
+    "dtype": "float16 in/out, float32 accumulate",
+    "eps": 1e-05,
+    "eps_source": "ixformer rms_norm default (ixformer.inference.functions.rms_norm eps=1e-5)",
+    "threads_per_block": 128,
+    "reduction": "warp shuffle + shared, 4 warps",
+    "vendor_target": "rms_norm_3d_kernel<__half,2u,2u,false>",
+    "hidden128_target": "rms_norm_3d_128_kernel<__half,8u,false>"
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {
+    "dispatch_verified": {
+      "method": "stub interposer over 1390 rms_norm* __device_stub__ symbols + instrumented __ixPushCallConfiguration, one isolated process per case",
+      "signature_source": "ixformer/csrc/include/ixformer/kernels/kernels.h:2719",
+      "results": {
+        "128": "special-cased: indirect ixLaunchKernel via GOT 0xc4c7b20, no stub call (PUSH_CALL_CONFIG only)",
+        "256": "rms_norm_3d_kernel<__half, 1u, 2u, false>",
+        "1024": "rms_norm_3d_kernel<__half, 1u, 2u, false>",
+        "2048": "rms_norm_3d_kernel<__half, 1u, 2u, false>",
+        "4096": "rms_norm_3d_kernel<__half, 2u, 2u, false>",
+        "8192": "rms_norm_3d_kernel<__half, 4u, 2u, false>"
+      }
+    },
+    "hidden_128_explained": {
+      "branch": "cmp $0x80,%r15d; jne 0xc40e68c at 0xc40e559",
+      "mechanism": "kernel entry taken from GOT slot 0xc4c7b20 (R_X86_64_GLOB_DAT -> __device_stub__rms_norm_3d_128_kernel<__half,8u,?>), passed in %rdi, tail at 0xc40e859 calls ixLaunchKernel@plt directly",
+      "observed": "instrumented __ixPushCallConfiguration logs PUSH_CALL_CONFIG for hidden=128 and nothing else",
+      "note": "128 device kernel SASS now dumped (143 instr); launch configuration remains inferred from the call site",
+      "device_kernel_dumped": {
+        "symbol": "rms_norm_3d_128_kernel<__half, 8u, false>",
+        "instructions": 143,
+        "ml_lsa_load_dword": 2,
+        "ml_lsa_store_dword": 1,
+        "shuffle_rtn": 6,
+        "sl_barrier": 0,
+        "ml_rsq_f32": 2,
+        "note": "no barrier: single-warp reduction; template arg 8 => 8 halves per thread, 128/8=16 threads... launch shape still inferred"
+      }
+    },
+    "dispatch_matrix": {
+      "file": "out/dispatch_matrix.txt",
+      "samples": 20,
+      "rows_heads_invariant": true,
+      "excerpt": "hidden=128   rows=1   heads=1  -> PUSH_CALL_CONFIG\nhidden=128   rows=4   heads=1  -> PUSH_CALL_CONFIG\nhidden=128   rows=4   heads=2  -> PUSH_CALL_CONFIG"
+    }
+  },
+  "correctness": {},
+  "pairs": [],
+  "limitations": [
+    "Device unusable: cuInit/cudaGetDeviceCount=1001, /dev/itrctl ENOENT, O_RDWR EACCES.",
+    "pairs empty; no timing, throughput, token or logit data.",
+    "The 128-path launch configuration (grid/block) is inferred from the call site, not observed on a device."
+  ],
+  "next_direction": "Card still blocked, so the different feasible next action is offline: map rms_norm_3d_128_kernel's block shape via the __ixPushCallConfiguration argument list (0xc40e56c..0xc40e595), and once a card is confirmed idle run tools/runner.py --rows 256 for pairs plus runtime dispatch re-check."
+}

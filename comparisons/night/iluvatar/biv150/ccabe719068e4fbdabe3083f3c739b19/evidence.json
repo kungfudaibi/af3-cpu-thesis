@@ -1,0 +1,121 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING: /dev/itrctl ENOENT (sysfs itrctl=506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset; one node only",
+    "occupancy": "no visible process holds a handle on /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001, cudaGetDeviceCount=1001, /dev/iluvatar0 O_RDWR=EACCES"
+  },
+  "framework": {
+    "name": "ixformer (also the kernel backend for vllm-plugin-FL)",
+    "version": "0.7.0+corex.4.5.0",
+    "call_path": [
+      "ixformer.inference.overlap.* -> F.rms_norm / ixff.rms_norm",
+      "ixformer.inference.functions.rms_norm -> torch.ops._ixformer_C.rms_norm (or ops.infer.rms_norm)",
+      "libixformer_kernels.so :: rms_norm_3d<__half> host wrapper",
+      "-> __device_stub__rms_norm_3d_kernel<__half, 8u, 1u, false> for hidden=4096"
+    ],
+    "dispatch_proof": "objdump -d libixformer_kernels.so at rms_norm_3d<__half> (0xc40e510) shows call to __device_stub__rms_norm_3d_kernel<__half,14u,1u,false>, <8u,1u,false>, ...; width guard cmp $0x80 (128) present",
+    "dispatch_gap": "the exact host branch for hidden=4096 was inferred from the <8u,1u> stub being the only 128-thread variant whose 8-half template matches 4096/128; a device run could not confirm it",
+    "dtype": "float16 in/out, fp32 accumulate (wrapper docstring allows fp16/bf16/fp32; installed default path for LLM is fp16)",
+    "eps": "wrapper default 1e-5; study uses 1e-6 as an explicit parameter"
+  },
+  "sdk": {
+    "umbrella": "COREX 4.5.0",
+    "kernel_driver": "4.4.0",
+    "device_compiler": "/usr/local/corex/bin/clang 22.1.0git (4.5.0.20260707), -x ivcore",
+    "nvcc_note": "/usr/local/corex/bin/nvcc is a 194-byte stub printing a CUDA 10.2 banner",
+    "dump_tool": "/usr/local/corex/bin/ixobjdump --sass (fatbin arch ivcore11)"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "hidden=4096, rows=batch*seq, one block per row",
+    "dtype": "float16",
+    "accumulate": "float32",
+    "threads": 128
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "build": "./tools/build_offline.sh  ->  clang -x ivcore -O3 -c kernels/rmsnorm_{scalar,vec}.cu",
+    "run_cpu": "python3 tools/runner.py --cpu",
+    "run_device": "python3 tools/runner.py --rows 256  (exits 3 with empty pairs on this node)",
+    "device_execution": "BLOCKED (cuInit=1001, /dev/itrctl ENOENT, /dev/iluvatar0 O_RDWR EACCES)"
+  },
+  "instruction_evidence": {
+    "vendor_kernel_actually_dispatched": {
+      "symbol": "rms_norm_3d_kernel<__half, 8u, 1u, false>",
+      "arch": "ivcore11",
+      "instructions": 496,
+      "loads": {
+        "ml_lsa_load_ushort": 32
+      },
+      "stores": {
+        "ml_lsa_store_short": 16
+      },
+      "shuffle": 7,
+      "barrier": 2,
+      "fma_f32": 23,
+      "cvt_f32_f16": 48,
+      "excerpt": "ml_lsa_load_ushort v8, s[4:7], unsigned v0, noreg, #0, ca|mie",
+      "correction": "the REVIEWED run 20308357 disassembled rms_norm_3d_128_kernel<half,8,false>; that symbol exists but is NOT the one reached from rms_norm_3d<__half>. The dispatched kernel uses scalar ushort loads."
+    },
+    "baseline_scalar": {
+      "instructions": 564,
+      "loads": {
+        "ml_lsa_load_ushort": 96
+      },
+      "stores": {
+        "ml_lsa_store_short": 32
+      },
+      "shuffle": 7,
+      "barrier": 2,
+      "fma": 38,
+      "excerpt": "ml_lsa_load_ushort v2, s[20:23], unsigned v1, noreg, #0, ca|mie"
+    },
+    "candidate_vec": {
+      "instructions": 485,
+      "loads": {
+        "ml_lsa_load_dwordx4": 4,
+        "ml_lsa_load_dword": 32
+      },
+      "stores": {
+        "ml_lsa_store_dword": 16
+      },
+      "shuffle": 7,
+      "barrier": 2,
+      "fma": 38,
+      "excerpt": "ml_lsa_load_dwordx4 v[1:4], s[20:23], unsigned v0, noreg, #0, ca|mie"
+    },
+    "isolation": "block size 128, reduction (warp shuffle + 4-lane shared) and fp32 accumulate are identical in both; only load width differs. counts: ushort 96 -> 0, dwordx4 0 -> 4.",
+    "caveat": "static instruction counts are codegen facts, not a speedup; no runtime measurement exists."
+  },
+  "correctness": {
+    "device": "NOT RUN - blocked",
+    "cpu": "numeric contract only (fp32 accumulate + single fp16 cast); fp16 rounding budget 3.9e-3 abs at rows=256",
+    "tolerance": "rtol=5e-3, atol=5e-3 (fp16 mantissa); the earlier 2e-3 was below the dtype's own rounding budget",
+    "runner_check": "tools/runner.py device mode compares BOTH kernels against the numpy reference on the same input; unexecuted here",
+    "cpu_run_rc": 0,
+    "device_refusal_rc": 3,
+    "runner_repair": "a missing comma after the tolerance string broke the runner; fixed and re-validated (ast.parse + --cpu rc=0 + device rc=3)",
+    "baseline_vs_candidate_identity": "identical block size (128), identical reduction (warp shuffle + 4-lane shared), identical fp32 accumulation and final cast; only load width differs",
+    "acceptance_tolerance_note": "tolerance raised from 2e-3 to rtol/atol 5e-3 because fp16 rounding alone reaches 3.9e-3 abs at rows=256"
+  },
+  "pairs": [],
+  "limitations": [
+    "No device execution: cuInit(0)=1001, cudaGetDeviceCount=1001, /dev/itrctl ENOENT, /dev/iluvatar0 O_RDWR EACCES.",
+    "pairs empty by contract: no latency, throughput, token or logit data exists on this node.",
+    "Vectorisation benefit NOT demonstrated; only the emitted load opcodes changed (96 ushort -> 4 dwordx4 + 32 dword).",
+    "Static instruction count is not a speedup; candidate is smaller in code size (485 vs 564) but that is not a runtime claim.",
+    "The exact host branch selecting <8u,1u> for hidden=4096 is inferred from disassembly, not observed at runtime.",
+    "Occupancy was checked only over visible processes in this container; a host-side user cannot be excluded.",
+    "Causal relation /dev/itrctl ENOENT <-> rc 1001 remains unverified (observation only).",
+    "Vendor library was read read-only; nothing was modified, re-linked or executed on device."
+  ],
+  "next_direction": "On a confirmed idle mapped card: 1) run `python3 tools/runner.py --rows 256` (interleaved, warmup=5, explicit sync) and fill pairs; 2) confirm at runtime that hidden=4096 dispatches <half,8u,1u,false>; 3) only then test token/logit parity and an end-to-end vLLM serving metric before any speedup claim. Distinct alternative if the card stays blocked: compare the same load-width change inside FlagGems' Triton rms_norm via its CPU interpreter."
+}

@@ -1,0 +1,13 @@
+{
+  "parent": "649f9c50d3a35625b2c54215ca1ad6ef",
+  "node": "bw1000",
+  "reviewed": "2026-11-20T04:29:14.855904+00:00",
+  "handled": "2026-11-20T04:29:15.165162+00:00",
+  "reviewer": "Codex CLI configured GPT",
+  "action": "follow_up",
+  "next_direction": "在已分配容器内重跑一次单卡正确性实验。先验证并记录 evidence.json 的实际写入结果，再定位布局转换源码、从真实调用记录提取张量形状与步幅，并确认单卡空闲。前置条件满足后，以同一输入运行候选与参考实现，记录输入配置、预设容差、最大误差及通过或失败结论。若某项前置条件失败，记录首个具体阻塞及对应错误，写入失败时将错误保留在执行日志中。",
+  "outcome": "park_repeated_or_failed",
+  "child": null,
+  "candidate_id": null,
+  "evidence_assessment": null
+}

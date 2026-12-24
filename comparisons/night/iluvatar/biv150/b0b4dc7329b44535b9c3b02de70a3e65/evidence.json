@@ -1,0 +1,130 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "clang -x ivcore",
+    "disassembler": "ixobjdump --sass"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16/float16, fp32 accumulate",
+    "eps": 1e-05
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {
+    "ldg_experiment": {
+      "file": "out/ldg_and_spill.txt",
+      "tool": "tools/variant_probe.sh",
+      "result": "byte-identical SASS",
+      "hashes": {
+        "base": "85c48c3c...8440",
+        "ldg": "85c48c3c...8440"
+      },
+      "conclusion": "__ldg is a no-op on ivcore; the previous round's proposed next step is void"
+    },
+    "spill_correction": {
+      "withdrawn": "'the uint4 row buffer spills (12 stores instead of 8)'",
+      "observed": "0 local/stack opcodes, 0 shared lds/sts; store mix becomes 4 ml_lsa_blkstore_x1 + 12 ml_lsa_store_dword + 2 ml_slb_store_b32x1",
+      "meaning": "the store instruction mix changes; there is no spill evidence"
+    },
+    "register_pressure": {
+      "file": "out/register_pressure.txt",
+      "note": "ixobjdump exposes no register-count metadata here, so max register index is used as a proxy",
+      "v4_t256": "15 vregs referenced (h2: 10)",
+      "v4_t1024": "10 vregs (same as h2)"
+    },
+    "store_reduce": {
+      "t256": "opcode level only",
+      "t1024": "opcode, canonical and literal all equal"
+    },
+    "caveat": "static codegen facts, not a speedup"
+  },
+  "correctness": {
+    "what_ran": {
+      "block_row_tiling": {
+        "cmd": "python3 tools/index_check.py",
+        "rc": 0,
+        "result": "PASS",
+        "detail": "threads 128/256/1024 x rows 2/7/64/256, each block covers its own row once"
+      },
+      "cpu_numeric_contract": {
+        "cmd": "python3 tools/runner.py --cpu",
+        "rc": 0,
+        "eps": 1e-05,
+        "scope": "fp32 accumulate + single fp16 cast; kernels are NOT executed"
+      },
+      "store_reduce_compare": {
+        "cmd": "python3 tools/store_reduce_check.py",
+        "rc": 0
+      },
+      "variant_probe": {
+        "cmd": "./tools/variant_probe.sh 256",
+        "rc": 0
+      },
+      "device_rows_64": {
+        "cmd": "python3 tools/runner.py --rows 64",
+        "rc": 3,
+        "pairs": [],
+        "blocked_at": "cudaGetDeviceCount rc=1001"
+      },
+      "device_rows_256": {
+        "cmd": "python3 tools/runner.py --rows 256",
+        "rc": 3,
+        "pairs": [],
+        "blocked_at": "cudaGetDeviceCount rc=1001"
+      }
+    },
+    "what_did_not_run": [
+      "no device execution of any kernel",
+      "no kernel output compared against an fp32 reference",
+      "no token or logit check; nothing here is wired into a model path"
+    ],
+    "acceptance_gaps": [
+      "device correctness unmet",
+      "paired timings unmet (pairs empty)",
+      "model-level quality unmet"
+    ],
+    "clean_tree": {
+      "apply_rc": 0,
+      "build_rc": 0,
+      "index_check": "PASS",
+      "store_reduce_rc": 0,
+      "variant_probe_rc": 0,
+      "cpu_contract_rc": 0
+    }
+  },
+  "pairs": [],
+  "limitations": [
+    "Device compute unavailable: cuInit(0)=1001 errno=2, cudaGetDeviceCount=1001, /dev/itrctl ENOENT. The causal link between the missing node and rc=1001 is unverified.",
+    "pairs is empty by contract: no latency, throughput, token or logit data was produced; no speedup is claimed.",
+    "Occupancy was checked only over visible container processes; a host-side user cannot be excluded.",
+    "No kernel output was ever compared against a numeric reference, on device or on host. Index and numeric-contract checks validate tiling and the stated contract, not results.",
+    "The prototype is an independent implementation; overlap with the installed kernel is limited to operator, dtype, fp32 accumulate, eps and block width. No claim is made that its code path is the vendor's.",
+    "At 256 threads the store and reduction streams match only at opcode level; the dataflow shape differs.",
+    "Register pressure is reported as a proxy (highest register index referenced) because ixobjdump exposes no register-count metadata on this build.",
+    "No variant that removes the second row read was kept: each changed something other than the load width."
+  ],
+  "next_direction": "Different feasible next action while the card stays blocked: obtain the register count and local-memory size from the fatbin's metadata rather than from a register-index proxy, and use it to decide whether the uint4 variant (which does remove all 8 row re-reads) is viable at 256 threads. That is a distinct measurement from anything done here. On a working card: run tools/runner.py --rows 64 and --rows 256 to compare both kernels against an fp32 reference, then warmup + explicit sync + interleaved pairs; only after wiring into a real ixformer/vLLM path, measure end-to-end latency, throughput and token agreement."
+}

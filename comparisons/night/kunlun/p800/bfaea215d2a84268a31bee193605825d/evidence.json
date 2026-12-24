@@ -1,0 +1,36 @@
+{
+  "hardware": {
+    "mapping": "/dev/xpu0 single card",
+    "card0": "live service; no device work submitted",
+    "device_work_submitted": false,
+    "device_open_calls": 0,
+    "identity": "unverified offline",
+    "occupancy": "not queried by opening device"
+  },
+  "framework": {
+    "installed_vllm": "0.24.0+flagos",
+    "trace_vllm": "0.32.0",
+    "build_mismatch": true
+  },
+  "sdk": {
+    "compiler": "KUNLUNXIN 4.0.0 / clang 22.1.8",
+    "target": "xpu3-baidu-none-gnu"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather + masked zero"
+  },
+  "reproduction": {
+    "first_observation": "UTC=2026-11-19T17:50:23Z\n--- carried forward ---\nfiles: 17  artifacts: 5\n--- replay script now resolves the patch before cd (this round's fix) ---\n10:PATCH=\"$HERE/change.patch\"          # absolute, resolved before any cd\n--- HEADLINE BUG under investigation: does any chunk_gated_delta_rule forward accept initial_state=None? ---\n"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only."
+  ],
+  "next_direction": "Check whether the mode-0 branch's initial_state=None is accepted by the callee."
+}

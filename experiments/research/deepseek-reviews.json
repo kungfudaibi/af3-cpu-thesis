@@ -1,0 +1,15 @@
+{
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "reviews": {
+    "af3-eigen": {
+      "observation": "Across 6 warm-cache paired runs, wall time fell ~28.5% and modeled time ~29.8%, but CPU time fell only ~5.1%; thread profiles were 60/60 and 39/39.",
+      "limitation": "Paired reductions alone cannot attribute the wall-time gain to the change; CPU-time reduction is small, so the mechanism is unclear and no causal claim is warranted.",
+      "next_test": "Run a CPU-pinned A/B experiment (fixed core count, same input, warm cache, repeated pairs) measuring per-thread CPU time and wall time to separate reduced parallelism from reduced work."
+    },
+    "scheduler-replay": {
+      "observation": "Synthetic replay shows naive mode has 3 duplicate accepts, 2 overlapping slot allocations, and 1 lost accepted checkpoint; recoverable mode reports zero for all three and accepts tasks a and b. This is replay-only evidence, not production validation.",
+      "limitation": "The most important untested failure is controller/worker crash between checkpoint acceptance and durable commit, causing accepted work to be lost or replayed inconsistently. No crash-injection or partial-write coverage exists in this synthetic trace.",
+      "next_test": "Inject a worker crash after checkpoint accept but before durable commit, then restart controller and worker; assert no lost accepted checkpoint, no duplicate accept, and exactly-once task completion under replay."
+    }
+  }
+}

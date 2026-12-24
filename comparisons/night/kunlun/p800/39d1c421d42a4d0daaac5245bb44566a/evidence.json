@@ -1,0 +1,333 @@
+{
+  "hardware": {
+    "assigned_mapping": "/dev/xpu0 and /dev/xpuctrl, one card, as mounted",
+    "device_work_submitted": false,
+    "device_open_calls": 0,
+    "benchmark_runs": 0,
+    "service_starts": 0,
+    "identity": "UNVERIFIED. /sys/class/drm/card0/device is PCI 1A03:2000 driven by 'ast' (display), NOT the Kunlun card; no readable node binds /dev/xpu0 to a PCI address.",
+    "occupancy": "UNVERIFIED and deliberately not probed: xpu-smi would open /dev/xpuctrl on a card serving live traffic. Treated as busy.",
+    "reference_host_mapping": "xpu-smi index 3, PCI 00000000:2E:00.0 (reference provenance, not re-verified)"
+  },
+  "framework": {
+    "installed_vllm": "0.24.0+flagos",
+    "installed_plugin": "vllm-plugin-fl 0.3.0",
+    "installed_torch": "2.9.0+cu129",
+    "trace_reported_vllm": "0.32.0",
+    "build_mismatch": true,
+    "trace_provenance": [
+      {
+        "tag": "orig1",
+        "file": "traces/prefill1.json.gz",
+        "sha256": "b6566b6f94317629082e5ffd1b5a984e24bd8644d0e37b5a77057cceadeda624",
+        "vllm_version": "0.32.0",
+        "vllm_version_tuple": [
+          "0",
+          "32",
+          "0"
+        ],
+        "trace_id": "FE7E80C329D34EF19949D6570B53FC4C",
+        "trace_name": "/tmp/tmprdog6uz6.json",
+        "base_time_ns": 1790857026000000000,
+        "cupti_version": 18,
+        "cuda_runtime_version": 12090,
+        "distributed": {
+          "backend": "flagcx",
+          "rank": 0,
+          "world_size": 1
+        },
+        "window": "execute_context_1(128)_generation_0(0)",
+        "window_ms": 778.602,
+        "prompt_tokens_from_window": 128,
+        "device_properties": {
+          "name": "GPU",
+          "totalGlobalMem": 103079215104,
+          "computeMajor": 8,
+          "computeMinor": 6
+        }
+      },
+      {
+        "tag": "orig2",
+        "file": "traces/prefill2.json.gz",
+        "sha256": "7c7e0eed25969a9a613929aa786e929ccba913ff08569d7d8acfba4b7c8bdc7f",
+        "vllm_version": "0.32.0",
+        "vllm_version_tuple": [
+          "0",
+          "32",
+          "0"
+        ],
+        "trace_id": "0CB526CE28644CF28684A06FA5B1D5EE",
+        "trace_name": "/tmp/tmp2e3xr6t3.json",
+        "base_time_ns": 1790857026000000000,
+        "cupti_version": 18,
+        "cuda_runtime_version": 12090,
+        "distributed": {
+          "backend": "flagcx",
+          "rank": 0,
+          "world_size": 1
+        },
+        "window": "execute_context_1(128)_generation_0(0)",
+        "window_ms": 767.15,
+        "prompt_tokens_from_window": 128,
+        "device_properties": {
+          "name": "GPU",
+          "totalGlobalMem": 103079215104,
+          "computeMajor": 8,
+          "computeMinor": 6
+        }
+      },
+      {
+        "tag": "cand1",
+        "file": "candidate-traces/prefill1.json.gz",
+        "sha256": "6c745179eb059a1a7cace540044a07fad24656bc07e163866ef115f84888b046",
+        "vllm_version": "0.32.0",
+        "vllm_version_tuple": [
+          "0",
+          "32",
+          "0"
+        ],
+        "trace_id": "351A9F5B4B2C409DB4D1F1DDD936B207",
+        "trace_name": "/tmp/tmpb4d5njhv.json",
+        "base_time_ns": 1790857026000000000,
+        "cupti_version": 18,
+        "cuda_runtime_version": 12090,
+        "distributed": {
+          "backend": "flagcx",
+          "rank": 0,
+          "world_size": 1
+        },
+        "window": "execute_context_1(128)_generation_0(0)",
+        "window_ms": 633.276,
+        "prompt_tokens_from_window": 128,
+        "device_properties": {
+          "name": "GPU",
+          "totalGlobalMem": 103079215104,
+          "computeMajor": 8,
+          "computeMinor": 6
+        }
+      },
+      {
+        "tag": "cand2",
+        "file": "candidate-traces/prefill2.json.gz",
+        "sha256": "c3a88eb11cb447f323ca556e0abaafd920a35d6056334c70fde43432f2e4f613",
+        "vllm_version": "0.32.0",
+        "vllm_version_tuple": [
+          "0",
+          "32",
+          "0"
+        ],
+        "trace_id": "A2A25FD3AA16433388CC38BFBFC44BE6",
+        "trace_name": "/tmp/tmp26l4ppy_.json",
+        "base_time_ns": 1790857026000000000,
+        "cupti_version": 18,
+        "cuda_runtime_version": 12090,
+        "distributed": {
+          "backend": "flagcx",
+          "rank": 0,
+          "world_size": 1
+        },
+        "window": "execute_context_1(128)_generation_0(0)",
+        "window_ms": 629.036,
+        "prompt_tokens_from_window": 128,
+        "device_properties": {
+          "name": "GPU",
+          "totalGlobalMem": 103079215104,
+          "computeMajor": 8,
+          "computeMinor": 6
+        }
+      }
+    ],
+    "provenance_gaps": [
+      "the trace carries no token ids, so no input-token-content hash is derivable; only the 128-token length in the window name is evidence of input size",
+      "deviceProperties reports name='GPU', compute 8.6, 96 GB -- a shim label, so it does not identify the accelerator either",
+      "vllm_version is a string tag; it does not pin a commit or image digest",
+      "trace_id differs per capture, confirming these are four separate runs, not one run sampled twice"
+    ],
+    "comparison_conditions": "all four traces share the window name execute_context_1(128)_generation_0(0) and the tag 0.32.0, and carry four DISTINCT trace_ids, so they are four separate captures of the same nominal workload; the tag does not pin a commit, so the comparison is scoped to same-tag traces",
+    "python_runtime": "No executable Python 3.10 (only 3.11; /flagos/bin/python is a symlink into /root, mode 0700). /opt/flagtree/triton is cp310-only, so Triton cannot be imported and no framework kernel can be compiled here."
+  },
+  "sdk": {
+    "compiler": "KUNLUNXIN XPU C/C++ Compiler 4.0.0, based on clang 22.1.8",
+    "compiler_path": "/opt/flagtree/triton/backends/xpu/xpu3/bin/clang",
+    "target": "xpu3-baidu-none-gnu",
+    "xpu_smi": "5.41.0 (reference, not re-run)",
+    "bundled_llvm": "LLVM 22.1.8; llvm-readelf parses elf32-xpu, llvm-objdump -f prints 'architecture: xpu' but -d refuses with 'unknown architecture'",
+    "elfconv": "xpu3-elfconv exits 0 but emits an elf64-x86-64 stub with an empty .text"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather and boolean-mask zero",
+    "call_site": "/flagos/lib/python3.10/site-packages/vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py:1513-1514",
+    "baseline_code": [
+      "initial_state = ssm_state[prefill_state_indices]",
+      "initial_state[~prefill_has_initial_state, ...] = 0"
+    ],
+    "final_state_writeback": "qwen_gdn_linear_attn.py:1532 ssm_state[prefill_state_indices] = last_recurrent_state.to(ssm_state.dtype) -- outside the patch, runs in every mode",
+    "mask_producer": "gdn_attn.py:390 has_initial_state = context_lens_tensor > 0 with context_lens_tensor = m.seq_lens - query_lens (device)",
+    "host_metadata": "CommonAttentionMetadata._num_computed_tokens_cpu, sliced to num_reqs_padded at gpu_model_runner.py:2292-2294, passed at :2343",
+    "spec_audit": {
+      "device_write_sites": 2,
+      "sites": [
+        "gpu_model_runner.py:2095 update_num_computed_tokens_for_batch_change(...)",
+        "gpu_model_runner.py:2104 self.num_computed_tokens[:num_reqs].copy_(...)"
+      ],
+      "guard": "patch requires spec_sequence_masks_cpu is None AND not self.use_spec_decode (num_spec == 0)",
+      "result": "both sites covered; any speculative build takes the untouched baseline"
+    },
+    "shape": "per-layer recurrent state row [num_v_heads, head_k_dim, head_v_dim] float32; reference elementwise cases use (32,128,128). /model/config.json is absent, so H/K/V were not re-read from the checkpoint.",
+    "dtype": "state float32, activations bfloat16, index tensors int32 and int64 (both in the runner's case table)",
+    "trace_comparison": {
+      "method": "identical rule on all four traces: within the execute_context_1(128) window, kernels bucketed by duration (<500 us vs >=500 us), each mapped to its enclosing CPU op via the ac2g flow id plus the CPU op time range; units microseconds",
+      "rows": [
+        {
+          "tag": "orig1",
+          "window_ms": 778.602,
+          "gdn_index_n": 30,
+          "gdn_index_ms": 51.557,
+          "gdn_put_n": 30,
+          "gdn_put_ms": 59.831,
+          "attributable_gdn_ms": 111.388,
+          "unattributed_index_n": 10,
+          "unattributed_ms": 1.307
+        },
+        {
+          "tag": "orig2",
+          "window_ms": 767.15,
+          "gdn_index_n": 30,
+          "gdn_index_ms": 51.633,
+          "gdn_put_n": 30,
+          "gdn_put_ms": 59.862,
+          "attributable_gdn_ms": 111.495,
+          "unattributed_index_n": 10,
+          "unattributed_ms": 1.362
+        },
+        {
+          "tag": "cand1",
+          "window_ms": 633.276,
+          "gdn_index_n": 0,
+          "gdn_index_ms": 0.0,
+          "gdn_put_n": 0,
+          "gdn_put_ms": 0.0,
+          "attributable_gdn_ms": 0.0,
+          "unattributed_index_n": 10,
+          "unattributed_ms": 1.316
+        },
+        {
+          "tag": "cand2",
+          "window_ms": 629.036,
+          "gdn_index_n": 0,
+          "gdn_index_ms": 0.0,
+          "gdn_put_n": 0,
+          "gdn_put_ms": 0.0,
+          "attributable_gdn_ms": 0.0,
+          "unattributed_index_n": 10,
+          "unattributed_ms": 1.341
+        }
+      ],
+      "result": "original 30 gathers (51.56/51.63 ms) + 30 masked writes (59.83/59.86 ms) = 111.39/111.50 ms under aten::index / aten::index_put_; candidate has 0 large gathers and 0 large writes, with the same 10 small gathers (1.32/1.34 ms) surviving on both sides",
+      "caveat": "the candidate trace is the EARLIER fused Triton kernel, not this Python patch"
+    }
+  },
+  "reproduction": {
+    "project": "/workspace/p800-gdn",
+    "run_dir": "/workspace/jobs/39d1c421d42a4d0daaac5245bb44566a",
+    "commands": [
+      "bash /workspace/jobs/39d1c421d42a4d0daaac5245bb44566a/run_checks.sh",
+      "python3 build_trace_provenance.py",
+      "python3 artifacts/attribute_flow.py /workspace/reference/gdn-prefill/traces/prefill1.json.gz orig1 /workspace/reference/gdn-prefill/traces/prefill2.json.gz orig2 /workspace/reference/gdn-prefill/candidate-traces/prefill1.json.gz cand1 /workspace/reference/gdn-prefill/candidate-traces/prefill2.json.gz cand2 attrib-flow.json",
+      "python3 artifacts/decode_gaps.py /workspace/reference/gdn-prefill/traces/decode1.json.gz d1 /workspace/reference/gdn-prefill/traces/decode2.json.gz d2 /workspace/reference/gdn-prefill/candidate-traces/decode1.json.gz c1 /workspace/reference/gdn-prefill/candidate-traces/decode2.json.gz c2 attrib-decode-gaps.json",
+      "/opt/flagtree/triton/backends/xpu/xpu3/bin/clang --target=xpu3-baidu-none-gnu -O3 -S -o gz_min.s gz_min.cpp"
+    ]
+  },
+  "instruction_evidence": {
+    "status": "framework_kernel_source_attributed_ir_blocked",
+    "framework_kernel_source": {
+      "origin": "flag_gems/runtime/backend/_kunlunxin/ops/index.py:378 names the generated module _index_jit_function; generated per rank at runtime, cached as index_<key>.py",
+      "method": "generate_index_kernel / generate_index_wrapper lifted from the installed file with ast and executed against a minimal IndentedBuffer for rank-3 input with one index tensor -- no torch, no device, no network",
+      "artifact": "generated_index_kernel.py",
+      "sha256": "d4b189bd76813bbf221e30263273523aa81e544d8060f52029cfb8b54dc372e5",
+      "verified": "9 structural checks pass, including the masked tl.load from input_ptr and the masked tl.store with the (cur_index0 >= 0) & (cur_index0 < input_shape0) bounds mask",
+      "proves": "this is the Python kernel body the installed framework hands to Triton for the gather the trace reports as _index_jit_function, and it contains no zeroing -- zeroing is the separate index_put_ path",
+      "does_not_prove": "it is 0.24.0 generator output (traces are 0.32.0) and it is source, not IR"
+    },
+    "ir_blocker": "Triton is cp310-only and no Python 3.10 is executable, so the kernel cannot be lowered to TTIR/LLIR. No .ttir/.ttgir/.llir or Triton cache exists on this filesystem, and the reference directory holds only 25 json, 11 py, 8 gz, 1 md -- no compiled kernel artifacts. Host-side XPU disassembly is impossible: LLVM 22.1.8 registers no xpu disassembler target and xpu3-elfconv yields an empty .text stub.",
+    "asm_evidence": {
+      "kind": "XPU assembly emitted offline by the installed KUNLUNXIN clang for a C mirror of the same gather+select",
+      "command": "/opt/flagtree/triton/backends/xpu/xpu3/bin/clang --target=xpu3-baidu-none-gnu -O3 -S -o gz_min.s gz_min.cpp",
+      "object_command": "... -O3 -c -o gz_min.o gz_min.cpp",
+      "object_format": "elf32-xpu (llvm-readelf -h, llvm-objdump -f)",
+      "excerpt": "\tloadli.w r10,  0(r1)\n\tlui r11, :hi20:threadIdx\n\taddli r11, r11, :lo12:threadIdx\n\tloadli.w r11,  0(r11)\n\tlui r12, :hi20:blockDim\n\taddli r12, r12, :lo12:blockDim\n\tloadli.w r12,  0(r12)\n\tfmac.s r11, r12, r10\n\tble.s r7, r11, .LBB0_4\n# %bb.1:                                # %if.then3\n\tloadli.w r10,  4(r1)\n\tslli r1, r11, 2\n\tadd.s r4, r4, r10\n\tload.bu r11, 0(r4)\n\taddli r4, zero, 0\n\tbeq r11, zero, .LBB0_3\n# %bb.2:                                # %if.then3",
+      "excerpt_meaning": "lui/addli materialise blockIdx/threadIdx, loadli.w loads the builtin values, fmac.s forms the flat index, load.d plus sra.d/and.d/add.ul do the signed 64-bit index load and negative-index fixup, mul.sl scales by row_stride, and the select picks the loaded value or zero",
+      "caveat": "real emitted XPU assembly for a same-target C mirror -- NOT the Triton kernel and NOT the patched Python path; no latency follows from it"
+    }
+  },
+  "correctness": {
+    "executed_offline": [
+      "patch scope: the diff touches exactly 2 files, 7 hunks; the spec guard lands in gdn_attn.py (where the mode is derived) and the branch that consumes it lands in qwen_gdn_linear_attn.py",
+      "replay from clean copies of both installed files: dry-run then real apply, both parse with ast",
+      "spec audit: 2 device-side token-count write sites, both covered by the num_spec == 0 guard",
+      "row alignment: 108 cases, 0 failures (all-no-history, all-history, mixed, decode peel, padded rows, spec-mask fallback, speculative build with no drafts)",
+      "mode semantics: 4 cases, 0 failures against baseline gather+masked-zero on reversed indices",
+      "no device scalar read in the hot path",
+      "generated framework kernel source: 9 structural checks",
+      "parity-runner logic: 22 checks, including the new same-code control arm and the noise-floor verdict"
+    ],
+    "parity_harness": {
+      "file": "parity_runner.py",
+      "arms": [
+        "baseline (VLLM_GDN_INIT_STATE_OPT=0)",
+        "candidate (=1)",
+        "control (baseline branch run twice, same inputs)"
+      ],
+      "levels": [
+        "op: initial_state vs baseline, final state writeback, dtype/shape, int32 and int64 indices",
+        "model: prompt_logprobs, per-step token logprobs, tokens, finish_reason"
+      ],
+      "cases": [
+        "cold",
+        "hot",
+        "mixed",
+        "mixed_i32",
+        "fallback"
+      ],
+      "verdict_rule": "a candidate delta counts only if it exceeds the same-code control delta AND at least 8 steps were compared; otherwise the harness reports unresolved rather than pass/fail",
+      "executed_this_run": "omitted: environment-specific execution note"
+    },
+    "reference_quality_control": {
+      "artifact": "quality-analysis.json",
+      "original_vs_candidate": "5/8 token-identical, divergence at [5,None,5,None,5,None,None,None], median max|dlogprob| 0.1819, max 0.6639",
+      "original_vs_reversal_same_code": "also 5/8 at the SAME positions, median 0.3357, max 1.3394",
+      "power": {
+        "samples": 8,
+        "tokens_per_sample": 6,
+        "token_decisions": 48,
+        "control_flips": 3,
+        "control_flip_rate": 0.375,
+        "longest_step_compared": 6,
+        "why_insufficient": "3/8 samples flip on a same-code repeat and every flip is at generation index 5, so the harness resolves almost nothing beyond that step; a usable parity check needs a longer forced prefix and more samples"
+      },
+      "reading": "a same-code repeat flips 3/8 samples at generation index 5, and every flip sits at that index, so this harness resolves essentially nothing past step 5 and cannot adjudicate any candidate. It also means the README's 5/8 is a harness artefact, not a candidate defect.",
+      "scope": "concerns the earlier fused kernel's artifacts, not this Python patch"
+    },
+    "not_executed": [
+      "any XPU execution",
+      "token/logit parity on hardware",
+      "real int32/int64 index tensors",
+      "the 24/24 elementwise reference result belongs to the earlier fused kernel, not this patch"
+    ]
+  },
+  "pairs": [],
+  "limitations": [
+    "Offline only: zero device work, no service start, no timing pair. No speedup, adoption or model-quality claim.",
+    "Installed vLLM is 0.24.0+flagos; all counters come from 0.32.0 traces. Four distinct trace_ids and a shared version tag do not prove identical builds.",
+    "The trace carries no token ids, so no input-token-content hash exists; only the 128-token window length is evidence of input size.",
+    "deviceProperties reports name='GPU', compute 8.6, 96 GB -- a shim label that identifies no accelerator.",
+    "111.39/111.50 ms sums 30 gather and 30 masked-write device intervals inside one prefill window; not per-request latency and not this patch's saving.",
+    "The candidate trace measures the earlier fused Triton kernel, not this Python patch.",
+    "The 10 small gathers (~1.3 ms) are aten::index too but do not match the 30-layer count; their owner is unidentified.",
+    "Framework kernel source is 0.24.0 generator output and source rather than IR; the XPU assembly excerpt is a C mirror.",
+    "The parity harness device paths have never executed; only its selection, control and comparison logic is tested offline.",
+    "The existing 6-token greedy quality harness is noise-dominated (3/8 flips on a same-code repeat).",
+    "Device identity and occupancy remain unverified; the ast PCI entry must not be read as the Kunlun card."
+  ],
+  "next_direction": "On an approved idle card with confirmed identity and mapping: run parity_runner.py with P800_ALLOW_DEVICE=1, op level first (cold/hot/mixed/mixed_i32/fallback; compare initial_state, writeback, dtype, both index widths), then model level on one fixed prompt with at least 8 generated steps plus the same-code control arm, so a candidate delta is only accepted when it exceeds the control. Only after parity, time interleaved baseline/candidate passes in the same build with warmup and synchronization, recording prefill step time, gather/write launch counts, TTFT, end-to-end latency, peak memory and per-batch metadata cost. For compiled IR, use a host with Python 3.10 matching /opt/flagtree/triton or a toolchain whose llvm-objdump registers the xpu target."
+}

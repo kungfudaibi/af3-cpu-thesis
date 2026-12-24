@@ -1,0 +1,80 @@
+{
+  "id": "826734677b5349e9847c239d9840d458",
+  "created": "2026-11-20T02:14:16.301558+00:00",
+  "scope": "核对 MACA fused MoE 路由的 token 重排及逆重排，定位一个冗余拷贝候选，给出匹配输入的基线。",
+  "verified": false,
+  "evidence": {
+    "hardware": {
+      "assigned_node": "c550",
+      "vendor": "metax",
+      "gpu": "MetaX C550",
+      "pci": "0000:2b:00.0",
+      "uuid": "GPU-5c38962c-012a-0a94-0488-8a14cbaece1c",
+      "render_node": "/dev/dri/renderD128",
+      "mx_smi_product_string": "MXC550",
+      "occupancy_at_call1": {
+        "used_mib": 858,
+        "total_mib": 65536,
+        "used_pct": 1.3,
+        "gpu_util": "0%",
+        "temp_c_observed": "39C",
+        "state": "Available",
+        "processes_in_container_pidns": "none ('no process found')",
+        "note": "858/65536 MiB (1.3%), P0, no process -> card appears IDLE, unlike prior rounds"
+      },
+      "device_work_admissible": false,
+      "reason": "Card is idle (858 MiB) but /dev/dri/renderD128 cannot be opened: mode 660 root:video, user ubuntu IS in group video (gid 44) yet open() returns EACCES -> denied by container sandbox policy, not by occupancy and not by mode bits. torch.cuda.is_available()=False, 'CUDA driver initialization failed'. Therefore device work is NOT submittable; analysis is source/IR only.",
+      "device_block_evidence": {
+        "render_node": "/dev/dri/renderD128 crw-rw---- root:video",
+        "user": "uid=1000(ubuntu) gid=1000(ubuntu) groups=1000(ubuntu); getent group video -> video:x:44:ubuntu",
+        "open_rdonly": "PermissionError EACCES",
+        "torch": "is_available False; device_count 1 (stub); get_device_name raises 'CUDA driver initialization failed'",
+        "maca_path": "MACA_PATH=/opt/maca -> /opt/maca-3.8.1 (symlink); LD_LIBRARY_PATH=/opt/maca/lib:/opt/maca/mxgpu_llvm/lib",
+        "conclusion": "sandbox denies device node access"
+      }
+    },
+    "framework": {
+      "vllm": "0.24.0+flagos",
+      "torch": "2.10.0+metax3.8.1.0",
+      "vllm_plugin_fl": "0.3.0+maca3.8.1.3"
+    },
+    "operator": {
+      "name": "fused MoE routing token permutation / inverse permutation (unpermute)",
+      "scope": "int8 W8A8 + bf16 activation path reached via flag_gems.fused_experts_impl on C550",
+      "goal": "locate ONE redundant copy candidate and give a baseline for matched input"
+    },
+    "correctness": {
+      "status": "pending"
+    },
+    "pairs": [],
+    "reproduction": {
+      "project": "/workspace/moe_dispatch",
+      "artifacts": "/workspace/jobs/826734677b5349e9847c239d9840d458",
+      "status": "in progress"
+    },
+    "next_direction": "Read the permutation and inverse-permutation code in flag_gems fused_moe.py and identify a copy that can be elided.",
+    "instruction_evidence": {
+      "status": "pending"
+    }
+  },
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "037e4ffc5ce545f79620baada072defe",
+      "completed_utc": "2026-11-20T02:10:08.181174+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "750009ed2e594f2d894a3973ca129c06",
+      "completed_utc": "2026-11-20T02:14:04.877834+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 8
+    }
+  }
+}

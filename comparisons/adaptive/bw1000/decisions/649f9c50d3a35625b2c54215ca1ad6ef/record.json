@@ -1,0 +1,27 @@
+{
+  "id": "649f9c50d3a35625b2c54215ca1ad6ef",
+  "created": "2026-11-20T04:29:15.164322+00:00",
+  "scope": "海光 BW1000 / DTK / fused residual RMSNorm / model",
+  "verified": false,
+  "evidence": {},
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "83db8015c0494228bd07eeb4f182c373",
+      "completed_utc": "2026-11-20T03:56:37.507279+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "Codex CLI configured GPT",
+      "backend": "gpt-codex",
+      "invocation_id": "ed68c00fd271449fabfa917d21b72804",
+      "completed_utc": "2026-11-20T04:29:14.855663+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 0
+    }
+  }
+}

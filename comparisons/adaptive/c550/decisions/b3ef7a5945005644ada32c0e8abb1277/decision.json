@@ -1,0 +1,11 @@
+{
+  "parent": "b3ef7a5945005644ada32c0e8abb1277",
+  "node": "c550",
+  "reviewed": "2026-11-20T02:33:02.509192+00:00",
+  "handled": "2026-11-20T02:33:02.887758+00:00",
+  "reviewer": "Codex CLI configured GPT",
+  "action": "hold",
+  "next_direction": "待容器内的执行进程具备渲染节点访问权限，并能在空闲的 C550 卡上成功初始化设备后，恢复固定 E=256 的实验。通过实际 MoE 入口运行一次前向，在同一次运行中记录 is_cuda 和 HAS_TLE，并采集覆盖激活量化、对齐和 expert-grouped GEMM 的设备 trace。保存量化与对齐内核的完整名称和设备起止时间戳，分别计算两阶段耗时，并用实际对齐内核名称核对是否派发 stage2_vec。",
+  "outcome": "hold",
+  "child": null
+}

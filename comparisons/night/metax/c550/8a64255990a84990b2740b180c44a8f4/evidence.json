@@ -1,0 +1,106 @@
+{
+  "hardware": {
+    "assigned_node": "c550",
+    "vendor": "metax",
+    "gpu": "MetaX C550",
+    "pci": "0000:2b:00.0",
+    "uuid": "GPU-5c38962c-012a-0a94-0488-8a14cbaece1c",
+    "render_node": "/dev/dri/renderD128",
+    "occupancy_at_call1": {
+      "used_mib": 63132,
+      "total_mib": 65536,
+      "used_pct": 96.3,
+      "gpu_util": "0%",
+      "temp_c": 41,
+      "state": "Available",
+      "processes_in_container_pidns": "none ('no process found')"
+    },
+    "device_work_admissible": false,
+    "reason": "96.3% VRAM held by workload outside container PID namespace; load DEFERRED, existing workload preserved",
+    "occupancy_rechecked_call9": "63132/65536 MiB unchanged"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "torch": "2.10.0+metax3.8.1.0",
+    "vllm_plugin_fl": "0.3.0+maca3.8.1.3",
+    "path_linkage": {
+      "question": "Does the installed framework's W8A8 fused-MoE dispatch reach mctlassMoeGemm::gemm_kernel_mnk on C550?",
+      "answer": "NO — and the reason is now identified at the callee, not just via symbol scanning.",
+      "CORRECTION_of_previous_round": "An earlier round concluded 'vLLM has no MoE path at all'. That was WRONG in detail: a metax vendor MoE backend DOES exist (vllm_fl/dispatch/backends/vendor/metax/impl/fused_moe.py) and IS registered (register_ops.py, op_name='invoke_fused_moe_triton_kernel', kind=VENDOR, priority=VENDOR).",
+      "actual_call_path": [
+        "vllm_fl metax backend registers invoke_fused_moe_triton_kernel -> MacaBackend.invoke_fused_moe_triton_kernel",
+        "impl/fused_moe.py:28 invoke_fused_moe_triton_kernel_maca()",
+        "impl/fused_moe.py:55 'from mcoplib.triton_fused_moe import fused_moe_triton_kernel'",
+        "=> a precompiled Triton kernel, NOT the C++ mctlassMoeGemm selector"
+      ],
+      "gap": "/flagos/lib/python3.12/site-packages/mcoplib does NOT exist, so this vendor MoE impl cannot import and any call falls back off the metax vendor path. mctlassMoeGemm is never reached either way.",
+      "supporting_checks": [
+        "0 shared objects under /flagos export mctlassMoeGemm or gemm_kernel_mnk",
+        "vllm_fl/_C*.so links only libc10/libtorch_cpu/libstdc++/libgcc/libc — no MACA lib; no dlopen/dlsym of mctlass",
+        "no python file in vllm_fl references mctlass at all (grep, 0 hits)",
+        "mctlassEx_*.mcfb: selector_refs=0; only entrypoints are Mck_c600_* (C600 arch tags, not C550)"
+      ],
+      "consequence": "The evaluated selector IS the real SDK dispatch a C550 mctlass MoE build would use, but neither the installed vLLM Triton path nor the failed mcoplib path calls it. No model-level claim is made."
+    }
+  },
+  "sdk": {
+    "maca": "3.8.1.3",
+    "driver": "3.8.1",
+    "mx_smi": "2.3.4",
+    "compiler": "mxcc 1.0.0",
+    "headers": "/opt/maca-3.8.1/include/mctlass",
+    "offload_arch": "xcore1500",
+    "device_triple": "mxc-metax-macahca"
+  },
+  "operator": {
+    "name": "mctlassMoeGemm int8 W8A8 grouped MoE",
+    "entry": "gemm_kernel_mnk -> tile select",
+    "open_items": [
+      "exact BM range per changed shape",
+      "device-target disassembly of baseline vs candidate"
+    ]
+  },
+  "reproduction": {
+    "project": "/workspace/moe_dispatch",
+    "prior_run": "57f3aba8f427482789ec2d37d29243c0",
+    "status": "in progress",
+    "standalone_link_fix": {
+      "previous_failure": "undefined reference to __mc_gpubin_handle_uuid_* / __mc_fatbin_uuid_* when relinking from a copied include tree",
+      "root_cause_VERIFIED": "the failing command passed -maca-host-only (host-only compile) but still tried to link the device fatbin; it is NOT a missing -lmcrt. libmxc-runtime64.so was a red herring.",
+      "working_command": "mxcc -std=c++17 -I<inc> -I<inc>/mcr -I<src> <src>/candidate_dispatch.cu -o cand   # no -maca-host-only",
+      "result": "exit 0; standalone binary reproduces all 20 rows identical to the in-project candidate"
+    }
+  },
+  "instruction_evidence": {
+    "status": "pending — this round targets real device-binary disassembly",
+    "device_binary_emitted": "mxcc ... --offload-arch=xcore1500 -maca-device-only -device-bin src/vec_keep.cu -o build/keep.bin (exit 0, 23984 bytes)",
+    "device_binary_contents": "ELF-ish container with section 'macahca.kernels' and argument metadata (a.coerce, .arg_offset_bytes, .arg_param_pass); 147 readable strings",
+    "disassembly_status": "NOT POSSIBLE OFFLINE — this image ships no mcx objdump/cuobjdump equivalent (only llvm-dis, which rejects the container: 'file doesn't start with bitcode header'). No device ISA text is embedded in the binary.",
+    "honesty_note": "Therefore no device ISA instruction is quoted. The only observed compiler-level evidence is LLVM IR for the mxc-metax-macahca triple, where the 128-bit operand access is lowered to four i32 ops in addrspace(1) with align 16 on the leading element. This does NOT prove a 16-byte vector instruction; it shows the access is alignment-16-annotated and split.",
+    "profile_counters": "none — mcTracer requires a live target process and the device, which is occupied"
+  },
+  "correctness": {
+    "method": "two binaries built from the identical driver; only the header differs; same shape grid from src/shapes.h; 5 interleaved rounds; output byte-identical every round",
+    "shapes_total": 20,
+    "shapes_changed": 9,
+    "shapes_unchanged": 11,
+    "shapes_unsupported": 0,
+    "n_padding_regressions": 0,
+    "deterministic": true,
+    "verdict": "PASS (dispatch-level only)",
+    "patched_header_identity": "patch -p1 applied to pristine installed header -> byte-identical to src/mctlass_moe_gemm_patched.h",
+    "independent_rebuild": "building the patched header in a clean /tmp tree reproduces all 20 rows identical to the candidate binary",
+    "numerical_equivalence": "NOT evaluated (no device execution); change only re-selects an existing kernel",
+    "bm_range_table": "logs/bm_range.log; exact condition: M_per_group<=16 AND K==192 AND group==128 AND N%256==0 AND BM>32",
+    "guard_check": "M=256 N=300 K=192 stays on baseline because N%256=44 != 0 (guard declines, as designed)"
+  },
+  "pairs": [],
+  "limitations": [
+    "C550 GPU#0 held 63132/65536 MiB (96.3%) by a process invisible in this container's PID namespace; device work deferred, pairs empty per offline rule.",
+    "No kernel launched: no timing, no profile counters, no numerical equivalence. No speedup claimed.",
+    "No offline disassembler exists in this image, so device ISA instructions could not be quoted; device binary was produced but not disassembled.",
+    "The 33.3% figure is baseline K-padding relative to effective K, not a time saving.",
+    "Framework linkage: the installed vLLM does not reach the selector (vendor MoE path needs mcoplib, which is absent)."
+  ],
+  "next_direction": "Highest-value next step is not another offline pass: (1) obtain mcoplib (or a vllm_fl build linked to mctlass moe_gemm) so a real framework MoE call can be observed with MCTLASS_EX_LOG, and (2) on a free card run the 20-shape grid with warmup + mxStreamSynchronize, interleaved timing, and elementwise comparison against a reference to fill pairs and prove numerical equivalence."
+}

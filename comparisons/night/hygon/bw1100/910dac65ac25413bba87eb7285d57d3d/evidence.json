@@ -1,0 +1,438 @@
+{
+  "hardware": {
+    "node": "bw1100",
+    "hostname": "53c929388881",
+    "pci_id": "1d94:6430",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6430",
+    "driver": "hycu",
+    "device_nodes": [
+      "/dev/kfd",
+      "/dev/dri/renderD128"
+    ],
+    "vram_total_bytes": 154602045440,
+    "occupancy_observed": {
+      "gpu_busy_percent": 0,
+      "mem_busy_percent": 100,
+      "vram_used_bytes": 2150400,
+      "measured_before_and_after": true,
+      "per_process_attribution": "unavailable: hy-smi cannot read HCU utilisation (open /dev/mkfd failed); no KFD PIDs listed",
+      "interpretation": "coarse sysfs only; the card is not verifiably idle, so no device work was submitted"
+    },
+    "hip_runtime_state": "hipGetDeviceCount=0 ('no ROCm-capable device is detected'); runner exits 3 before any hipMalloc"
+  },
+  "framework": {
+    "name": "vLLM",
+    "version": "0.24.0+empty",
+    "root": "/usr/local/lib/python3.10/dist-packages/vllm",
+    "package_so_count": 0,
+    "deployed_provider": "aiter (ck_tile)",
+    "deployed_device_code": "/usr/local/lib/python3.10/dist-packages/aiter/jit/module_rmsnorm.so",
+    "deployed_device_code_sha256": "2a463c56026c782fc72e95bf595a2f148c9e331be8a2bd4f1fbc22d5a9bf014c",
+    "deployed_device_code_bytes": 68259776,
+    "entry_points": [
+      "rmsnorm2d_fwd",
+      "rmsnorm2d_fwd_with_add",
+      "rmsnorm2d_fwd_with_add_dynamicquant",
+      "rmsnorm2d_fwd_with_add_smoothquant",
+      "rmsnorm2d_fwd_with_dynamicquant",
+      "rmsnorm2d_fwd_with_smoothquant"
+    ],
+    "fused_add_present": "both Rmsnorm2dFusedAddEnumE0 and E1 strings are present in the module",
+    "runtime_status": "vLLM not executed in this container (no importable runtime; 0 .so in the vLLM package) -> no decode trace, no token/logit check"
+  },
+  "sdk": {
+    "name": "DTK",
+    "root": "/opt/dtk-26.04-DCC2602-0317",
+    "version": "26.04",
+    "hipcc_banner": "dcc version 26.02.0-0, clang 17.0.0",
+    "offload_target": "gfx936 (wave64)",
+    "disassembler": "/opt/dtk-26.04-DCC2602-0317/aillvm/bin/llvm-objdump (LLVM 18, amdgcn); /opt/dtk/bin/dccobjdump is a broken symlink in this image"
+  },
+  "operator": {
+    "name": "RMSNorm / fused_add_rms_norm (decode)",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16 in/out, float32 accumulation",
+    "block": 128,
+    "tile": "2 rows x 1024 cols",
+    "shipped_variants": "the same 2x1024 ck_tile kernel is compiled with four vector sizes; the vector size alone decides the load width",
+    "variants": [
+      {
+        "sym": "_ZN30rmsnorm2d_fwd_bf16_pras_detailL37rmsnorm2d_fwd_bf16_pras_kernel_scalarEPKtS1_S1_PtS2_fii",
+        "instr": 240,
+        "loads": 6,
+        "widths": [
+          2
+        ],
+        "tile": "scalar",
+        "ds_bpermute": 1,
+        "s_barrier": 2,
+        "v_fmac": 6,
+        "s_waitcnt": 16
+      },
+      {
+        "sym": "_ZN7ck_tile6kentryILi128ELi1ENS_12Rmsnorm2dFwdINS_27Rmsnorm2dFwdPipelineOnePassINS_27Rmsnorm2dFwdPipelineProblemIttfattffNS_19Generic2dBlockShapeINS_8sequenceIJLi2ELi1024EEEENS5_IJLi2ELi1EEEENS5_IJLi1ELi512EEEENS5_IJLi1ELi8EEEEEENS_18Rmsnorm2dFwdTraitsILb1ELb0ELb0ELb0ELNS_21Rmsnorm2dFusedAddEnumE0ELNS_23Rmsnorm2dFusedQuantEnumE2EEEEENS_33Rmsnorm2dFwdPipelineDefaultPolicyEEENS_20DynamicQuantEpilogueINS_27DynamicQuantEpilogueProblemIfffaSA_NS_26DynamicQuantEpilogueTraitsILb0ELb1ELb0ELb0ELb1EEEEEvEEEEJNSO_5KargsEEEEvDpT2_",
+        "instr": 539,
+        "loads": 4,
+        "widths": [
+          16
+        ],
+        "tile": "2x1024",
+        "ds_bpermute": 12,
+        "s_barrier": 0,
+        "v_fmac": 110,
+        "s_waitcnt": 18
+      },
+      {
+        "sym": "_ZN7ck_tile6kentryILi128ELi1ENS_12Rmsnorm2dFwdINS_27Rmsnorm2dFwdPipelineOnePassINS_27Rmsnorm2dFwdPipelineProblemIttfattffNS_19Generic2dBlockShapeINS_8sequenceIJLi2ELi1024EEEENS5_IJLi2ELi1EEEENS5_IJLi1ELi256EEEENS5_IJLi1ELi4EEEEEENS_18Rmsnorm2dFwdTraitsILb1ELb0ELb0ELb0ELNS_21Rmsnorm2dFusedAddEnumE0ELNS_23Rmsnorm2dFusedQuantEnumE2EEEEENS_33Rmsnorm2dFwdPipelineDefaultPolicyEEENS_20DynamicQuantEpilogueINS_27DynamicQuantEpilogueProblemIfffaSA_NS_26DynamicQuantEpilogueTraitsILb0ELb1ELb0ELb0ELb1EEEEEvEEEEJNSO_5KargsEEEEvDpT2_",
+        "instr": 538,
+        "loads": 8,
+        "widths": [
+          8
+        ],
+        "tile": "2x1024",
+        "ds_bpermute": 12,
+        "s_barrier": 0,
+        "v_fmac": 110,
+        "s_waitcnt": 22
+      },
+      {
+        "sym": "_ZN7ck_tile6kentryILi128ELi1ENS_12Rmsnorm2dFwdINS_27Rmsnorm2dFwdPipelineOnePassINS_27Rmsnorm2dFwdPipelineProblemIttfattffNS_19Generic2dBlockShapeINS_8sequenceIJLi2ELi1024EEEENS5_IJLi2ELi1EEEENS5_IJLi1ELi128EEEENS5_IJLi1ELi2EEEEEENS_18Rmsnorm2dFwdTraitsILb1ELb0ELb0ELb0ELNS_21Rmsnorm2dFusedAddEnumE0ELNS_23Rmsnorm2dFusedQuantEnumE2EEEEENS_33Rmsnorm2dFwdPipelineDefaultPolicyEEENS_20DynamicQuantEpilogueINS_27DynamicQuantEpilogueProblemIfffaSA_NS_26DynamicQuantEpilogueTraitsILb0ELb1ELb0ELb0ELb1EEEEEvEEEEJNSO_5KargsEEEEvDpT2_",
+        "instr": 552,
+        "loads": 16,
+        "widths": [
+          4
+        ],
+        "tile": "2x1024",
+        "ds_bpermute": 12,
+        "s_barrier": 0,
+        "v_fmac": 110,
+        "s_waitcnt": 31
+      },
+      {
+        "sym": "_ZN7ck_tile6kentryILi256ELi1ENS_12Rmsnorm2dFwdINS_27Rmsnorm2dFwdPipelineOnePassINS_27Rmsnorm2dFwdPipelineProblemIttfattffNS_19Generic2dBlockShapeINS_8sequenceIJLi1ELi1024EEEENS5_IJLi1ELi4EEEENS5_IJLi1ELi64EEEENS5_IJLi1ELi1EEEEEENS_18Rmsnorm2dFwdTraitsILb1ELb0ELb0ELb0ELNS_21Rmsnorm2dFusedAddEnumE0ELNS_23Rmsnorm2dFusedQuantEnumE2EEEEENS_33Rmsnorm2dFwdPipelineDefaultPolicyEEENS_20DynamicQuantEpilogueINS_27DynamicQuantEpilogueProblemIfffaSA_NS_26DynamicQuantEpilogueTraitsILb0ELb1ELb0ELb0ELb1EEEEEvEEEEJNSO_5KargsEEEEvDpT2_",
+        "instr": 318,
+        "loads": 8,
+        "widths": [
+          2
+        ],
+        "tile": "1x1024",
+        "ds_bpermute": 12,
+        "s_barrier": 4,
+        "v_fmac": 38,
+        "s_waitcnt": 25
+      }
+    ],
+    "effective_address_note": "load offsets are the pass starts (0, 1024 B for 16 B width; 0..1536 for 8 B; 0..1792 for 4 B), so with a 16 B aligned row base every access is naturally aligned; the 4 B variant's loads are 512 B apart and cannot be fused"
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1100-decode-rmsnorm",
+    "patch": "/workspace/jobs/910dac65ac25413bba87eb7285d57d3d/change.patch",
+    "entry_point": "tools/repro.sh (read-only)",
+    "commands": [
+      "sha256sum /usr/local/lib/python3.10/dist-packages/aiter/jit/module_rmsnorm.so",
+      "/opt/worker-python/bin/python3 tools/inspect_fatbin.py <so> --outdir build/fatbin",
+      "/opt/dtk-26.04-DCC2602-0317/aillvm/bin/llvm-objdump -d --arch-name=amdgcn --mcpu=gfx936 build/fatbin/hipv4-amdgcn-amd-amdhsa--gfx936.o",
+      "/opt/worker-python/bin/python3 tools/width_table.py build/deployed_gfx936.s --json build/width_table.json",
+      "/opt/worker-python/bin/python3 tools/coverage.py build/width_table.json --json build/coverage.json"
+    ],
+    "code_object_sha256": "03f0bd71de1573470605b0771b349fc81c3d94fdf62211a36d6f7ef86788e995",
+    "patch_replay": "git apply change.patch in an empty repo, then ./tools/repro.sh reproduces the same table and coverage result",
+    "device_gate": {
+      "mode": "blocked",
+      "hipGetDeviceCount": "no ROCm-capable device is detected",
+      "count": 0,
+      "exit_code": 3,
+      "pairs": []
+    }
+  },
+  "instruction_evidence": {
+    "source": "installed binary disassembly (no recompilation): module_rmsnorm.so -> .hip_fatbin -> gfx936 ELF -> llvm-objdump",
+    "table": {
+      "block128_tile2x1024": {
+        "instructions": 539,
+        "loads": {
+          "count": 4,
+          "mnemonics": {
+            "buffer_load_dwordx4": 4
+          },
+          "offsets_bytes": [
+            0,
+            1024
+          ],
+          "widths_bytes": [
+            16
+          ]
+        },
+        "stores": {
+          "count": 3,
+          "mnemonics": {
+            "buffer_store_dword": 1,
+            "buffer_store_dwordx2": 2
+          },
+          "offsets_bytes": [
+            0,
+            512
+          ],
+          "widths_bytes": [
+            4,
+            8
+          ]
+        },
+        "symbol": "_ZN7ck_tile6kentryILi128ELi1ENS_12Rmsnorm2dFwdINS_27Rmsnorm2dFwdPipelineOnePassINS_27Rmsnorm2dFwdPipelineProblemIttfattffNS_19Generic2dBlockShapeINS_8sequenceIJLi2ELi1024EEEENS5_IJLi2ELi1EEEENS5_IJLi1ELi512EEEENS5_IJLi1ELi8EEEEEENS_18Rmsnorm2dFwdTraitsILb1ELb0ELb0ELb0ELNS_21Rmsnorm2dFusedAddEnumE0ELNS_23Rmsnorm2dFusedQuantEnumE2EEEEENS_33Rmsnorm2dFwdPipelineDefaultPolicyEEENS_20DynamicQuantEpilogueINS_27DynamicQuantEpilogueProblemIfffaSA_NS_26DynamicQuantEpilogueTraitsILb0ELb1ELb0ELb0ELb1EEEEEvEEEEJNSO_5KargsEEEEvDpT2_"
+      },
+      "block128_tile2x1024#2": {
+        "instructions": 538,
+        "loads": {
+          "count": 8,
+          "mnemonics": {
+            "buffer_load_dwordx2": 8
+          },
+          "offsets_bytes": [
+            0,
+            512,
+            1024,
+            1536
+          ],
+          "widths_bytes": [
+            8
+          ]
+        },
+        "stores": {
+          "count": 5,
+          "mnemonics": {
+            "buffer_store_dword": 5
+          },
+          "offsets_bytes": [
+            0,
+            256,
+            512,
+            768
+          ],
+          "widths_bytes": [
+            4
+          ]
+        },
+        "symbol": "_ZN7ck_tile6kentryILi128ELi1ENS_12Rmsnorm2dFwdINS_27Rmsnorm2dFwdPipelineOnePassINS_27Rmsnorm2dFwdPipelineProblemIttfattffNS_19Generic2dBlockShapeINS_8sequenceIJLi2ELi1024EEEENS5_IJLi2ELi1EEEENS5_IJLi1ELi256EEEENS5_IJLi1ELi4EEEEEENS_18Rmsnorm2dFwdTraitsILb1ELb0ELb0ELb0ELNS_21Rmsnorm2dFusedAddEnumE0ELNS_23Rmsnorm2dFusedQuantEnumE2EEEEENS_33Rmsnorm2dFwdPipelineDefaultPolicyEEENS_20DynamicQuantEpilogueINS_27DynamicQuantEpilogueProblemIfffaSA_NS_26DynamicQuantEpilogueTraitsILb0ELb1ELb0ELb0ELb1EEEEEvEEEEJNSO_5KargsEEEEvDpT2_"
+      },
+      "block128_tile2x1024#3": {
+        "instructions": 552,
+        "loads": {
+          "count": 16,
+          "mnemonics": {
+            "buffer_load_dword": 16
+          },
+          "offsets_bytes": [
+            0,
+            256,
+            512,
+            768,
+            1024,
+            1280,
+            1536,
+            1792
+          ],
+          "widths_bytes": [
+            4
+          ]
+        },
+        "stores": {
+          "count": 9,
+          "mnemonics": {
+            "buffer_store_dword": 1,
+            "buffer_store_short": 8
+          },
+          "offsets_bytes": [
+            0,
+            128,
+            256,
+            384,
+            512,
+            640,
+            768,
+            896
+          ],
+          "widths_bytes": [
+            2,
+            4
+          ]
+        },
+        "symbol": "_ZN7ck_tile6kentryILi128ELi1ENS_12Rmsnorm2dFwdINS_27Rmsnorm2dFwdPipelineOnePassINS_27Rmsnorm2dFwdPipelineProblemIttfattffNS_19Generic2dBlockShapeINS_8sequenceIJLi2ELi1024EEEENS5_IJLi2ELi1EEEENS5_IJLi1ELi128EEEENS5_IJLi1ELi2EEEEEENS_18Rmsnorm2dFwdTraitsILb1ELb0ELb0ELb0ELNS_21Rmsnorm2dFusedAddEnumE0ELNS_23Rmsnorm2dFusedQuantEnumE2EEEEENS_33Rmsnorm2dFwdPipelineDefaultPolicyEEENS_20DynamicQuantEpilogueINS_27DynamicQuantEpilogueProblemIfffaSA_NS_26DynamicQuantEpilogueTraitsILb0ELb1ELb0ELb0ELb1EEEEEvEEEEJNSO_5KargsEEEEvDpT2_"
+      },
+      "block256_tile1x1024": {
+        "instructions": 318,
+        "loads": {
+          "count": 8,
+          "mnemonics": {
+            "buffer_load_ushort": 8
+          },
+          "offsets_bytes": [
+            0,
+            512,
+            1024,
+            1536
+          ],
+          "widths_bytes": [
+            2
+          ]
+        },
+        "stores": {
+          "count": 5,
+          "mnemonics": {
+            "buffer_store_byte": 4,
+            "buffer_store_dword": 1
+          },
+          "offsets_bytes": [
+            0,
+            256,
+            512,
+            768
+          ],
+          "widths_bytes": [
+            1,
+            4
+          ]
+        },
+        "symbol": "_ZN7ck_tile6kentryILi256ELi1ENS_12Rmsnorm2dFwdINS_27Rmsnorm2dFwdPipelineOnePassINS_27Rmsnorm2dFwdPipelineProblemIttfattffNS_19Generic2dBlockShapeINS_8sequenceIJLi1ELi1024EEEENS5_IJLi1ELi4EEEENS5_IJLi1ELi64EEEENS5_IJLi1ELi1EEEEEENS_18Rmsnorm2dFwdTraitsILb1ELb0ELb0ELb0ELNS_21Rmsnorm2dFusedAddEnumE0ELNS_23Rmsnorm2dFusedQuantEnumE2EEEEENS_33Rmsnorm2dFwdPipelineDefaultPolicyEEENS_20DynamicQuantEpilogueINS_27DynamicQuantEpilogueProblemIfffaSA_NS_26DynamicQuantEpilogueTraitsILb0ELb1ELb0ELb0ELb1EEEEEvEEEEJNSO_5KargsEEEEvDpT2_"
+      },
+      "pras_scalar": {
+        "instructions": 240,
+        "loads": {
+          "count": 6,
+          "mnemonics": {
+            "global_load_ushort": 6
+          },
+          "offsets_bytes": [
+            0
+          ],
+          "widths_bytes": [
+            2
+          ]
+        },
+        "stores": {
+          "count": 2,
+          "mnemonics": {
+            "global_store_short": 2
+          },
+          "offsets_bytes": [
+            0
+          ],
+          "widths_bytes": [
+            2
+          ]
+        },
+        "symbol": "_ZN30rmsnorm2d_fwd_bf16_pras_detailL37rmsnorm2d_fwd_bf16_pras_kernel_scalarEPKtS1_S1_PtS2_fii"
+      }
+    },
+    "coverage": {
+      "block128_tile2x1024": {
+        "block_threads": 128,
+        "complete": true,
+        "elements_covered": 2048,
+        "elements_expected": 2048,
+        "elements_per_thread": 8,
+        "load_width_bytes": 16,
+        "loads_in_shipped_object": 4,
+        "loads_match_passes": true,
+        "offset_starts_cover_each_pass": false,
+        "overlapping_element_slots": 0,
+        "passes_required": 2
+      },
+      "block128_tile2x1024#2": {
+        "block_threads": 128,
+        "complete": true,
+        "elements_covered": 2048,
+        "elements_expected": 2048,
+        "elements_per_thread": 4,
+        "load_width_bytes": 8,
+        "loads_in_shipped_object": 8,
+        "loads_match_passes": true,
+        "offset_starts_cover_each_pass": false,
+        "overlapping_element_slots": 0,
+        "passes_required": 4
+      },
+      "block128_tile2x1024#3": {
+        "block_threads": 128,
+        "complete": true,
+        "elements_covered": 2048,
+        "elements_expected": 2048,
+        "elements_per_thread": 2,
+        "load_width_bytes": 4,
+        "loads_in_shipped_object": 16,
+        "loads_match_passes": true,
+        "offset_starts_cover_each_pass": false,
+        "overlapping_element_slots": 0,
+        "passes_required": 8
+      }
+    },
+    "key_result": "128-bit access is already shipped: the widest 2x1024 variant uses 4 x buffer_load_dwordx4 (offsets 0 and 1024 B) and is also the smallest (539 instructions, s_waitcnt 18); the 64-bit variant is 538 instructions/22 waits and the 32-bit variant 552/31",
+    "correction": "the previous round described the 2x1024 kernel as 32-bit with buffer_load_dword x16. That stream belongs to the 1x128 (narrowest) variant; the module also contains 1x256 and 1x512 variants of the same kernel. The earlier premise 'widen 32->128' described an already-shipped configuration",
+    "not_attributable": "the 16 B variant also has fewer instructions and fewer s_waitcnt than the 4 B one, so its advantage cannot be attributed to load width alone from static counts",
+    "reduction": "all three 2x1024 variants have identical ds_bpermute_b32 x12 and v_fmac_f32 x110, i.e. the reduction and arithmetic are width-independent",
+    "excerpt": "buffer_load_dwordx4 v[6:9], v0, s[8:11], 0 offen           // 000000005BC0: E05C1000 80020600\nbuffer_load_dwordx2 v[3:4], v0, s[12:15], 0 offen          // 00000000698C: E0541000 80030300\nbuffer_load_dword v8, v0, s[20:23], 0 offen                // 00000000777C: E0501000 80050800\nbuffer_load_dword v8, v27, s[20:23], 0 offen offset:256    // 000000007AF8: E0501100 8005081B\nbuffer_load_dword v8, v27, s[20:23], 0 offen offset:512    // 000000007B20: E0501200 8005081B\nbuffer_load_dword v8, v27, s[20:23], 0 offen offset:768    // 000000007B48: E0501300 8005081B\nbuffer_load_dword v8, v27, s[20:23], 0 offen offset:1024   // 000000007B70: E0501400 8005081B\nbuffer_load_dword v8, v27, s[20:23], 0 offen offset:1280   // 000000007B98: E0501500 8005081B\nbuffer_load_dword v8, v27, s[20:23], 0 offen offset:1536   // 000000007BC0: E0501600 8005081B\nbuffer_load_dword v8, v27, s[20:23], 0 offen offset:1792   // 000000007BE8: E0501700 8005081B\nbuffer_load_ushort v9, v3, s[0:3], 0 offen                 // 00000000858C: E0481000 80000903",
+    "profile_counters": "none: rocprof/rocprofv3 not installed"
+  },
+  "correctness": {
+    "scope": "static: element coverage of each shipped variant over its 2x1024 tile, derived from the real byte offsets in the disassembly",
+    "result": {
+      "all_variants_cover_tile_exactly_once": true,
+      "overlapping_element_slots": 0,
+      "details": {
+        "block128_tile2x1024": {
+          "block_threads": 128,
+          "complete": true,
+          "elements_covered": 2048,
+          "elements_expected": 2048,
+          "elements_per_thread": 8,
+          "load_width_bytes": 16,
+          "loads_in_shipped_object": 4,
+          "loads_match_passes": true,
+          "offset_starts_cover_each_pass": false,
+          "overlapping_element_slots": 0,
+          "passes_required": 2
+        },
+        "block128_tile2x1024#2": {
+          "block_threads": 128,
+          "complete": true,
+          "elements_covered": 2048,
+          "elements_expected": 2048,
+          "elements_per_thread": 4,
+          "load_width_bytes": 8,
+          "loads_in_shipped_object": 8,
+          "loads_match_passes": true,
+          "offset_starts_cover_each_pass": false,
+          "overlapping_element_slots": 0,
+          "passes_required": 4
+        },
+        "block128_tile2x1024#3": {
+          "block_threads": 128,
+          "complete": true,
+          "elements_covered": 2048,
+          "elements_expected": 2048,
+          "elements_per_thread": 2,
+          "load_width_bytes": 4,
+          "loads_in_shipped_object": 16,
+          "loads_match_passes": true,
+          "offset_starts_cover_each_pass": false,
+          "overlapping_element_slots": 0,
+          "passes_required": 8
+        }
+      }
+    },
+    "device_correctness": "not executed: hipGetDeviceCount=0",
+    "not_done": "no numerical comparison between variants; without a device the two variants cannot be run on identical inputs"
+  },
+  "pairs": [],
+  "limitations": [
+    "No device timing: HIP enumerates 0 devices; pairs is empty by design and no speedup, bandwidth or end-to-end gain is claimed.",
+    "Which of the shipped variants the runtime dispatches could not be observed, because vLLM cannot be imported in this container and the aiter Python layer contains no vector-size heuristic to read.",
+    "The 16 B variant is both wider and shorter (539 vs 552 instructions, 18 vs 31 s_waitcnt), so static counts cannot separate width from the rest of the codegen.",
+    "Coverage is a static argument from operand offsets, not a numerical check; no output or residual was compared.",
+    "Occupancy is coarse sysfs without per-process attribution, so the card cannot be declared idle.",
+    "bw1100 only; BW1000/BW1101 data neither used nor merged."
+  ],
+  "next_direction": "Ask the runtime which variant it picks instead of inferring it: in an authorized container where aiter's Python layer and a device are both usable, log the ck_tile launch parameters (or set AITER_LOG=1 / torch profiler kernel names) for a single decode step at hidden=4096 and read the dispatched kentry's vector parameter; then benchmark that exact variant against the widest one on one verified-idle card, with identical inputs, and check normalization output plus the residual of rmsnorm2d_fwd_with_add. If only static work is possible, compare the s_waitcnt/instruction schedule of the 16 B and 4 B variants basic-block by basic-block to see whether the 13-instruction and 13-wait difference is memory or scheduling."
+}

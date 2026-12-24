@@ -1,0 +1,191 @@
+{
+  "hardware": {
+    "node": "bw1000",
+    "hostname": "ac949e18fe90",
+    "pci_id": "1d94:6320",
+    "pci_vendor_id": "0x1d94",
+    "pci_device_id": "0x6320",
+    "driver": "hycu",
+    "device_nodes": [
+      "/dev/kfd",
+      "/dev/dri/renderD128"
+    ],
+    "occupancy_observed": {
+      "gpu_busy_percent": 0,
+      "mem_busy_percent": 100,
+      "vram_used_bytes": 2285568,
+      "measured_before_and_after": true,
+      "per_process_attribution": "unavailable: hy-smi cannot read HCU utilisation (open /dev/mkfd failed); no KFD PIDs listed",
+      "interpretation": "coarse sysfs only; card not verifiably idle, so no device work was submitted"
+    }
+  },
+  "framework": {
+    "name": "vLLM",
+    "version": "0.24.0+flagos",
+    "root": "/flagos/lib/python3.10/site-packages/vllm",
+    "decode_path": "model_executor/layers/layernorm.py::RMSNorm.forward_native -> vllm_fl/ops/layernorm.py::RMSNormFL.forward_oot -> CachedOp('rms_norm') -> flag_gems.modules.normalization.gems_rms_forward -> flag_gems.fused_add_rms_norm (Triton JIT)",
+    "dispatch_evidence": "source-verified: policy default prefer='flagos' gives ['flagos','vendor','reference']; FlagGemsBackend.is_available() imports flag_gems 5.4.0; flag_gems/config.py:29 use_c_extension=False with 0 .so in the package, so gems_rms_forward takes the Triton branch. This is source/binary evidence about the possible path, NOT an observed runtime dispatch.",
+    "runtime_status": "vLLM not executed on bw1000: /flagos/bin/python resolves into /root/.local/share/uv (permission denied for uid 1000) and the only usable interpreter is Python 3.11.15 while triton/flag_gems were built for 3.10; torch import also fails (libgalaxyhip.so.5). No decode trace, no token/logit check."
+  },
+  "sdk": {
+    "name": "DTK",
+    "root": "/opt/dtk-26.04",
+    "version": "26.04",
+    "hipcc_banner": "dcc version 25.10.0-0, clang 17.0.0",
+    "offload_target": "gfx936 (wave64)",
+    "target_evidence": [
+      ".amdgcn-amd-amdhsa--gfx936:sramecc+"
+    ]
+  },
+  "operator": {
+    "name": "RMSNorm (decode normalisation stage of fused_add_rms_norm)",
+    "shape": {
+      "batch_tokens": 1,
+      "hidden_size": 4096
+    },
+    "dtype": "float16 in/out, float32 accumulation",
+    "variants": {
+      "A_dword_strided": "thread t owns columns 2t,2t+1,2t+512,... ; eight 32-bit __half2 loads",
+      "B_dword_blocked": "thread t owns 8t..8t+7,8t+2048..2055 ; four 32-bit __half2 loads in source",
+      "C_vec8_blocked": "same mapping as B ; one 128-bit uint4 load in source"
+    },
+    "mapping_facts": {
+      "A_partition": "coverage 4096/4096 unique, 0 thread overlap",
+      "B_C_partition": "identical to each other, 4096/4096 unique, 0 thread overlap",
+      "A_vs_BC": "different element->thread assignment, so A and BC accumulate in different orders; equivalence is tolerance-level, not bitwise",
+      "alignment": "row stride 8192 B divisible by 16; contiguous group 16 B; EA = base + 16*i, and the emitted '+8 bias with offset:-8' cancels exactly, so EA stays 16 B aligned when the base is; hipMalloc guarantees 256 B; the runner measures the real pointers and returns 4 before launching when they are not 16 B aligned"
+    }
+  },
+  "reproduction": {
+    "project": "/workspace/hygon-bw1000-rmsnorm-vec8",
+    "patch": "/workspace/jobs/1772bb5d8fac4b1eb0fd8f7573972a99/change.patch",
+    "compiler_command": "/opt/dtk/bin/hipcc --offload-arch=gfx936 -O3 -std=c++17 --cuda-device-only -S src/width_isolate.hip -o build/width.s",
+    "census_command": "/opt/worker-python/bin/python3 tools/census_asm.py build/width.s build/width_census.json",
+    "binary_command": "/opt/dtk/bin/hipcc --offload-arch=gfx936 -O3 -std=c++17 src/width_isolate.hip -o build/width_runner",
+    "cpu_check_command": "./build/width_runner --cpu-check --hidden 4096 --seeds 3",
+    "device_command": "HIP_VISIBLE_DEVICES=0 ./build/width_runner --pairs 15 --reps 100",
+    "runner_script": "tools/run.sh",
+    "patch_replay": "git apply change.patch in an empty repo, then the compiler+census commands above reproduce the same census byte-for-byte",
+    "device_gate": {
+      "mode": "blocked",
+      "hipGetDeviceCount": "no ROCm-capable device is detected",
+      "count": 0,
+      "exit_code": 3,
+      "pairs": []
+    }
+  },
+  "instruction_evidence": {
+    "source": "DTK 26.04 dcc/clang 17 offline device assembly, -O3, gfx936, from the exact file shipped in change.patch",
+    "census": {
+      "A_dword_strided": {
+        "ds_bpermute_b32": 12,
+        "global_memory": {
+          "global_load_dword": 3,
+          "global_store_dword": 1
+        },
+        "s_barrier": 2,
+        "s_waitcnt": 23,
+        "symbol": "_Z13dword_stridedPK6__halfS1_PS_if",
+        "total_instructions": 210,
+        "v_fma_f32": 3,
+        "v_rsq_f32": 0
+      },
+      "B_dword_blocked": {
+        "ds_bpermute_b32": 12,
+        "global_memory": {
+          "global_load_dwordx4": 3,
+          "global_store_dwordx4": 1
+        },
+        "s_barrier": 2,
+        "s_waitcnt": 23,
+        "symbol": "_Z13dword_blockedPK6__halfS1_PS_if",
+        "total_instructions": 244,
+        "v_fma_f32": 3,
+        "v_rsq_f32": 0
+      },
+      "C_vec8_blocked": {
+        "ds_bpermute_b32": 12,
+        "global_memory": {
+          "global_load_dwordx4": 3,
+          "global_store_dwordx4": 1
+        },
+        "s_barrier": 2,
+        "s_waitcnt": 23,
+        "symbol": "_Z12vec8_blockedPK6__halfS1_PS_if",
+        "total_instructions": 245,
+        "v_fma_f32": 3,
+        "v_rsq_f32": 0
+      }
+    },
+    "key_result": "B (four 32-bit source loads) and C (one 128-bit source load) emit the SAME memory instructions: global_load_dwordx4 x3 and global_store_dwordx4 x1; totals 244 vs 245",
+    "disabling_vectorisation": "rebuilt with -fno-slp-vectorize, -fno-vectorize and at -O1/-O2; B never became 32-bit (at -O1 it split into dwordx2 x2 + dwordx4 x2), so the width is selected by the mapping, not the source spelling",
+    "consequence": "the earlier 194 -> 229 delta cannot be attributed to source vector width; it came from changing the element->thread mapping, which made contiguous 16-byte groups available to the vectoriser. A vs B still differs in mapping AND width, so no claim isolates width alone.",
+    "reduction": "all three variants lower the wave reduction to ds_bpermute_b32 x12 (6 shuffles per pass, 2 passes) with 2 s_barriers; identical reduction semantics",
+    "excerpt": "A _Z13dword_stridedPK6__halfS1_PS_if total=210 mem={'global_load_dword': 3, 'global_store_dword': 1} bperm=12\nB _Z13dword_blockedPK6__halfS1_PS_if total=244 mem={'global_load_dwordx4': 3, 'global_store_dwordx4': 1} bperm=12\nC _Z12vec8_blockedPK6__halfS1_PS_if total=245 mem={'global_load_dwordx4': 3, 'global_store_dwordx4': 1} bperm=12\nB vs C: identical global memory instructions (dwordx4 x3 load, dwordx4 x1 store);\nC differs only by 1 instruction total, so the source spelling of the load is not what selects 128-bit access",
+    "profile_counters": "none: rocprof/rocprofv3 not installed"
+  },
+  "correctness": {
+    "scope": "host emulation of each kernel's exact per-thread FP32 accumulation order and wave64 reduction (4 waves, 256 threads); NOT device execution",
+    "shape": {
+      "batch": 1,
+      "hidden": 4096
+    },
+    "dtype": "float16",
+    "reference": "float64 accumulation, quantized to float16",
+    "tolerance": {
+      "atol": 0.01,
+      "rtol": 0.002,
+      "source": "vLLM IR rms_norm FP16 tolerance"
+    },
+    "result": {
+      "mode": "cpu_emulation",
+      "hidden": 4096,
+      "dtype": "float16",
+      "geometry": {
+        "threads": 256,
+        "waves": 4
+      },
+      "atol": 0.01,
+      "rtol": 0.002,
+      "seeds": [
+        {
+          "seed": 20261119,
+          "A_dword_strided_bad": 0,
+          "B_dword_blocked_bad": 0,
+          "C_vec8_blocked_bad": 0
+        },
+        {
+          "seed": 20269038,
+          "A_dword_strided_bad": 0,
+          "B_dword_blocked_bad": 0,
+          "C_vec8_blocked_bad": 0
+        },
+        {
+          "seed": 20276957,
+          "A_dword_strided_bad": 0,
+          "B_dword_blocked_bad": 0,
+          "C_vec8_blocked_bad": 0
+        }
+      ],
+      "worst_max_abs": {
+        "A": 0.00048828125,
+        "B": 0,
+        "C": 0
+      },
+      "passed": true
+    },
+    "device_correctness": "not executed: hipGetDeviceCount=0; the runner exits before any hipMalloc",
+    "caveats": "host uses accurate 1/sqrt while the kernels use rsqrtf; this prototype covers the normalisation stage, not the fused residual add; only one shape was tested"
+  },
+  "pairs": [],
+  "limitations": [
+    "No device timing: HIP enumerates 0 devices; pairs is empty by design and no speedup, bandwidth or end-to-end gain is claimed.",
+    "No variant in this set isolates load width alone: a genuine 32-bit baseline exists only for the strided mapping, and that mapping also changes the accumulation order. The negative result is that source level '32 vs 128 bit' is not a real switch on this compiler.",
+    "The candidate also vectorises the store, so even B vs C is not load-only.",
+    "The FlagGems/Triton dispatch is established from source and package contents, not from an observed runtime dispatch; no Triton kernel artifact or cache exists here to disassemble.",
+    "Correctness is host emulation only, one shape, accurate 1/sqrt instead of rsqrtf, and without the residual path.",
+    "Occupancy is coarse sysfs without per-process attribution, so the single card cannot be declared idle.",
+    "bw1000 data only; no BW1101 data consulted or merged."
+  ],
+  "next_direction": "Instrument the real path instead of approximating it: obtain a Python 3.10 interpreter that can import triton+flag_gems (or set VLLM_FL_PER_OP=rms_norm=vendor) inside an authorized container, dump the Triton IR (TRITON_KERNEL_DUMP=1 / MLIR_ENABLE_DUMP=1) for the dispatched fused_add_rms_norm at hidden=4096, and read the actual vector width from the generated ttgir/amdgcn rather than from a HIP twin; then, on a verified-idle card, measure that kernel against a variant whose load width is pinned in IR."
+}

@@ -1,0 +1,68 @@
+{
+  "id": "88c29dddd711585fa0795d345fb4b9b8",
+  "created": "2026-11-20T02:25:15.762877+00:00",
+  "scope": "沐曦 C550 / FlagGems / W8A8 fused MoE / model",
+  "verified": false,
+  "evidence": {
+    "hardware": {
+      "assigned_node": "c550",
+      "vendor": "metax",
+      "gpu": "MetaX C550",
+      "pci": "0000:2b:00.0",
+      "uuid": "GPU-5c38962c-012a-0a94-0488-8a14cbaece1c",
+      "render_node": "/dev/dri/renderD128",
+      "mx_smi_product_string": "MXC550",
+      "occupancy_at_call1": {
+        "used_mib": 858,
+        "total_mib": 65536,
+        "used_pct": 1.3,
+        "gpu_util": "0%",
+        "perf_state": "P0",
+        "state": "Available",
+        "processes": "none ('no process found')"
+      },
+      "device_work_admissible": null
+    },
+    "framework": {
+      "vllm": "0.24.0+flagos",
+      "torch": "2.10.0+metax3.8.1.0",
+      "vllm_plugin_fl": "0.3.0+maca3.8.1.3"
+    },
+    "operator": {
+      "name": "pre-GEMM activation quantization + moe_align_block_size dispatch, then expert-grouped GEMM",
+      "goal": "one device trace on a fixed MoE input; record shapes, dispatched kernel names, device timestamps; decide TLE variant hit; compute two-phase operator time"
+    },
+    "correctness": {
+      "status": "pending"
+    },
+    "pairs": [],
+    "reproduction": {
+      "artifacts": "/workspace/jobs/88c29dddd711585fa0795d345fb4b9b8",
+      "status": "in progress"
+    },
+    "next_direction": "If the render node opens, run one traced fused_experts_impl on a fixed shape; otherwise deliver offline dispatch analysis with the exact blocker.",
+    "instruction_evidence": {
+      "status": "pending"
+    }
+  },
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "f11d7f6576074af3aa7909bc7f793c5b",
+      "completed_utc": "2026-11-20T02:20:58.300511+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "Codex CLI configured GPT",
+      "backend": "gpt-codex",
+      "invocation_id": "35a9a7a7ce5c490881a64d07e2e72992",
+      "completed_utc": "2026-11-20T02:25:15.201403+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 8
+    }
+  }
+}

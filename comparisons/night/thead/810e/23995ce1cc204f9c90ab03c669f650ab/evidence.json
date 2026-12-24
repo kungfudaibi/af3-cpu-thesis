@@ -1,0 +1,280 @@
+{
+  "hardware": {
+    "node": "810e",
+    "arch": "x86_64",
+    "assigned_device": "/dev/alixpu_ppu0",
+    "device_open": {
+      "open": "error",
+      "errno": 19,
+      "strerror": "No such device",
+      "flags": "O_RDWR|O_CLOEXEC"
+    },
+    "other_nodes": {
+      "/dev/alixpu_ppu1": "absent (sysfs entry only)",
+      "/dev/alixpu_ctl": "absent"
+    },
+    "identity_status": "UNVERIFIED - char node 235:1 exists but open() returns ENODEV; sysfs is virtual with no PCI modalias/vendor id",
+    "occupancy": {
+      "method": "ps -eo pid,user,comm (device-level counters unreadable: ppu-smi EACCES)",
+      "process_rows": 6,
+      "rows": [
+        "    PID USER     COMMAND",
+        "      1 ubuntu   python3",
+        "    393 ubuntu   MainThread",
+        "    488 ubuntu   bash",
+        "    498 ubuntu   python3",
+        "    499 ubuntu   ps"
+      ],
+      "ppu_smi": {
+        "rc": 126,
+        "first_line": [
+          "/bin/sh: 1: /usr/local/PPU_SDK/ppu-smi/bin/ppu-smi: Permission denied"
+        ]
+      },
+      "conclusion": "no workload submitted; existing processes untouched"
+    }
+  },
+  "framework": {
+    "vllm": "0.24.0+empty",
+    "torch": "2.10.0",
+    "triton": null,
+    "torch_import": {
+      "ok": false,
+      "error": "ValueError: libcublas.so.*[0-9] not found in the system path"
+    },
+    "triton_import": {
+      "ok": false,
+      "detail": "importlib.util.find_spec('triton') is None"
+    },
+    "flashinfer": "0.6.8.post1+v0.1.0.ppu2.1.0"
+  },
+  "sdk": {
+    "PPU_SDK": "/usr/local/PPU_SDK",
+    "mode": "0o700",
+    "owner": "0:0",
+    "readable_by_uid_1000": false,
+    "PPU_VERSION_env": "v2.1.0",
+    "CUDA_SDK_VER_env": "cuda-13.0",
+    "version_source": "environment variables only; directory traversal denied, on-disk version headers unreachable",
+    "ppu_smi_reachable": false,
+    "nvcc_reachable": false
+  },
+  "operator": {
+    "name": "GDN chunked gated delta rule (prefill): flashinfer.gdn_prefill <-> vLLM ChunkGatedDeltaRule",
+    "tensor_contract": "q[T,Hq,Dk] bf16; k[T,Hkv,Dk] bf16; v[T,Hkv,Dv] bf16; g/beta[T,Hsab] fp32; initial_state/output_state[N,Hsab,Dv,Dk] fp32; output[T,Hsab,Dv]; cu_seqlens int64",
+    "verified_example": {
+      "T": 8,
+      "Hq": 8,
+      "Hkv": 2,
+      "Dk": 128,
+      "Dv": 128,
+      "Hsab": 8,
+      "N": 2,
+      "dtype": "bfloat16"
+    },
+    "dispatch_audit": {
+      "selector_source": "/usr/local/lib/python3.12/site-packages/vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py",
+      "selector_lines": [
+        150,
+        213
+      ],
+      "selector_sha256": "9ce10f5f28362abcd7f2566069304563c0c52a0703534225b8a552cd8f5cf5b7",
+      "stub_note": "only current_platform predicates are stubbed; selector body is installed source",
+      "results": [
+        {
+          "scenario": "PPU exposed as non-CUDA platform",
+          "requested": "auto",
+          "resolved": "triton"
+        },
+        {
+          "scenario": "PPU masquerading as SM90",
+          "requested": "auto",
+          "resolved": "flashinfer"
+        },
+        {
+          "scenario": "PPU masquerading as SM100, cutlass-dsl intact",
+          "requested": "auto",
+          "resolved": "flashinfer"
+        },
+        {
+          "scenario": "PPU masquerading as SM100, cutlass-dsl broken",
+          "requested": "auto",
+          "resolved": "triton"
+        },
+        {
+          "scenario": "PPU masquerading as SM100, head_k=64",
+          "requested": "auto",
+          "resolved": "triton"
+        }
+      ],
+      "ppu_or_pla_ever_selected": false,
+      "no_pla_sail_ppu_token_in_selector": true,
+      "triton_available_in_image": false
+    },
+    "dispatch_conclusion": "installed selector never returns PLA/SAIL/PPU: PPU as non-CUDA -> 'triton'; PPU as SM90 -> 'flashinfer' (JIT targets sm90a, zero ppu/ includes); PPU as SM100 with intact cutlass-dsl -> 'flashinfer'; broken cutlass-dsl or head_k=64 -> 'triton'. Triton is not installed, so none of these can execute here.",
+    "documented_ppu_implementation": {
+      "artifact": "flashinfer/data/cutlass/include/ppu/cute/arch/mma_ppu.hpp",
+      "sha256": "a5752f0946446370ada96177a8cbf2207be14572da7e254bd158c93a972913cf",
+      "excerpt_line": 114,
+      "excerpt": "ppu.mma.sync.aligned.m16n16k16.row.col.f32.bf16.bf16.f32",
+      "comparability": "PPU-tagged CUTLASS tensor-core MMA shipped in the installed flashinfer wheel; not referenced by the GDN JIT (0 'ppu/' matches in flashinfer/jit/gdn.py), so it cannot serve this GDN path as-is"
+    }
+  },
+  "reproduction": {
+    "project": "/workspace/810e-gdn-pla",
+    "patched_tree": "/workspace/810e-gdn-pla/patched-check",
+    "compiler_command": "flashinfer/jit/gdn.py:87 -> sm90a_nvcc_flags + ['-DFLAT_SM90A_ENABLED','-std=c++20'] i.e. -gencode=arch=compute_90a,code=sm_90a. NOT executed: nvcc is under the 0700 SDK and no GDN JIT cache exists.",
+    "commands": [
+      "python3 audit_dispatch.py   # installed selector body, platform predicates stubbed",
+      "cd patched-check && python3 tools/gdn_contract/verify_gdn_contract.py",
+      "patch -p1 < change.patch     # applied to pristine installed gdn_prefill.py",
+      "python3 -c \"import os; os.open('/dev/alixpu_ppu0', os.O_RDWR)\""
+    ],
+    "artifacts": {
+      "change.patch": {
+        "path": "/workspace/jobs/23995ce1cc204f9c90ab03c669f650ab/change.patch",
+        "sha256": "7cf229b1df0d957fd0c28102b24e9cd3b1e151655568ca5569028d335d106632",
+        "bytes": 14981
+      },
+      "runner_report.json": {
+        "path": "/workspace/810e-gdn-pla/tools/gdn_contract/runner_report.json",
+        "sha256": "dcc42735224fba7442baba5333bf7f06a51957a2dc501baf564734a13f9cb1ed"
+      },
+      "dispatch_audit.json": {
+        "path": "/workspace/810e-gdn-pla/dispatch_audit.json",
+        "sha256": "aac5ad3cab4ac82ce6ed539b716f82a6f51ef823b2f7c308a5943aa40e882d1f"
+      },
+      "gdn_shape_contract.py": {
+        "path": "/workspace/810e-gdn-pla/gdn_shape_contract.py",
+        "sha256": "c5d64d722bcf46669ec0742604865f0ecd54582ce2a96a8519bd54ee35f0fc76"
+      }
+    },
+    "patch_verification": "patch -p1 applied to pristine installed gdn_prefill.py; result byte-identical to candidate; patched file compiles; patched tree runner exits 0"
+  },
+  "instruction_evidence": {
+    "available": false,
+    "observed_emitted_instruction": null,
+    "reason": "no compiler reachable (nvcc under 0700 SDK) and no device; no instruction was emitted or disassembled in this run",
+    "source_excerpt": {
+      "kind": "verbatim source-level ISA string from an installed header, NOT an emitted instruction",
+      "file": "flashinfer/data/cutlass/include/ppu/cute/arch/mma_ppu.hpp:114",
+      "text": "ppu.mma.sync.aligned.m16n16k16.row.col.f32.bf16.bf16.f32"
+    },
+    "profile_counters": null
+  },
+  "correctness": {
+    "status": "PASS at contract level on the patched tree; kernel numerics NOT tested",
+    "runner_rc": 0,
+    "v_case_isolated": true,
+    "summary": {
+      "total": 10,
+      "passed": 10,
+      "baseline_accepts": 10,
+      "candidate_rejects": 8,
+      "failures": []
+    },
+    "cases": [
+      {
+        "case": "valid_gqa_bf16",
+        "expect": "accept",
+        "baseline": "accept",
+        "candidate": "accept",
+        "candidate_detail": "{'T': 8, 'Hq': 8, 'Hkv': 2, 'Dk': 128, 'Dv': 128, 'H_sab': 8, 'N': 2, 'state_shape': (2, 8, 128, 128)}",
+        "pass": true
+      },
+      {
+        "case": "state_wrong_dtype_fp16",
+        "expect": "initial_state must be float32",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: initial_state must be float32, got float16",
+        "pass": true
+      },
+      {
+        "case": "state_shape_64x128",
+        "expect": "initial_state must be [N, H, V, K]",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: initial_state must be [N, H, V, K] = (2, 8, 128, 128), got (2, 8, 64, 128)",
+        "pass": true
+      },
+      {
+        "case": "state_transposed_vk",
+        "expect": "initial_state must be [N, H, V, K]",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: initial_state must be [N, H, V, K] = (2, 8, 128, 128), got (2, 8, 128, 64)",
+        "pass": true
+      },
+      {
+        "case": "g_dtype_bf16",
+        "expect": "g must be float32",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: g must be float32, got bfloat16",
+        "pass": true
+      },
+      {
+        "case": "beta_wrong_heads",
+        "expect": "beta must be",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: beta must be [T, 8] = (8, 8), got (8, 4)",
+        "pass": true
+      },
+      {
+        "case": "v_head_count_mismatch",
+        "expect": "v head count 4 must equal k head count 2",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: v head count 4 must equal k head count 2 (q may have more heads: 8)",
+        "pass": true
+      },
+      {
+        "case": "v_head_dim_diff_consistent_state",
+        "expect": "accept",
+        "baseline": "accept",
+        "candidate": "accept",
+        "candidate_detail": "{'T': 8, 'Hq': 8, 'Hkv': 2, 'Dk': 128, 'Dv': 64, 'H_sab': 8, 'N': 2, 'state_shape': (2, 8, 64, 128)}",
+        "pass": true
+      },
+      {
+        "case": "cu_seqlens_bad_total",
+        "expect": "cu_seqlens",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: cu_seqlens must be strictly increasing 0..8, got [0, 4, 7]",
+        "pass": true
+      },
+      {
+        "case": "cu_seqlens_not_int64",
+        "expect": "cu_seqlens must be 1D int64",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: cu_seqlens must be 1D int64, got (3,) int32",
+        "pass": true
+      }
+    ],
+    "isolation_note": "v_head_count_mismatch uses v [8,4,128] while q/k token dims, dtypes, g/beta, cu_seqlens and initial_state [2,8,128,128] stay valid; the rejection reason is the v head-count check, not a state-shape error",
+    "baseline_replica": "baseline_validation.py replays the installed checkpoint-validation block verbatim and is compared against the candidate on identical inputs",
+    "not_tested": [
+      "kernel output vs a GDN recurrence reference",
+      "token/logit quality",
+      "device execution",
+      "timing"
+    ]
+  },
+  "pairs": [],
+  "limitations": [
+    "/dev/alixpu_ppu0 open(O_RDWR) -> ENODEV(19); no card work, no warmup/sync, no interleaved pairs. pairs is empty by design.",
+    "/usr/local/PPU_SDK is 0700 root:root: headers, libs, ppu-smi and nvcc unreachable, so the SDK version and any PLA entry point inside it remain UNVERIFIED.",
+    "torch cannot import (libcudart/libcublas unresolved) and triton is absent, so no real framework invocation was possible; the selector was evaluated by importing its installed body with stubbed platform predicates.",
+    "The PPU MMA excerpt is a source string, not an instruction emitted in this run; no opcode or speedup is claimed.",
+    "Contract tests are CPU/Python-level: they prove input-validation behaviour, not kernel numerics."
+  ],
+  "next_direction": [
+    "Platform owner: grant read access to PPU_SDK (or a read-only copy) and attach the assigned card so open() stops returning ENODEV; then run ppu-smi for identity/occupancy before any benchmark.",
+    "With working torch+device: invoke ChunkGatedDeltaRule through vLLM on a Qwen3-Next-sized config, capture the resolved gdn_prefill_backend, compare kernel output with a GDN recurrence reference, then time baseline vs candidate on identical inputs after warmup, with synchronization, interleaved.",
+    "Search the readable SDK for a documented PLA gated-delta entry point and map it into _resolve_gdn_prefill_backend; the selector currently has no PPU branch."
+  ]
+}

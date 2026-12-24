@@ -1,0 +1,27 @@
+{
+  "id": "772e03a9bdc94a43af80fa6d2e5dc581",
+  "created": "2026-11-20T02:20:53.082488+00:00",
+  "scope": "依据 trace 选一个 decode 小算子，检查 eager 派发能否消除一次同步并制作最小复现。",
+  "verified": false,
+  "evidence": {},
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "d4979e5f57d9455d8d1449b8bd6594ff",
+      "completed_utc": "2026-11-20T02:15:07.988106+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "a7e7da43f875450c983f15a21034cb27",
+      "completed_utc": "2026-11-20T02:18:51.259110+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 8
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "vendor": "kunlun",
+  "node": "p800",
+  "group": 4,
+  "expert_backend": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "manager": "GPT via Mac Codex",
+  "runner_sha256": "120974449105e645794f91b3c0ff3acf751f845063213df9c7eedf981e6af2e1",
+  "gate": {
+    "stats": {
+      "baseline": {
+        "median_us": 263.33,
+        "p95_us": 268.986
+      },
+      "candidate": {
+        "median_us": 134.458,
+        "p95_us": 159.978
+      }
+    },
+    "median_reduction": 0.4893935366270459,
+    "paired_wins": 16,
+    "byte_exact": true,
+    "verdict": "accepted_microbenchmark"
+  },
+  "review": {
+    "assessment": "Accept group=4 for the transfer microbenchmark. The grouped path was byte-exact and faster in all 16 alternating-order pairs, so the direction held in both execution orders. Median staging latency fell from 263.33 µs to 134.458 µs, a 48.94% reduction. P95 fell from 268.986 µs to 159.978 µs. The gate establishes a staging-latency gain only. Individual paired differences and per-order effect sizes cannot be recovered from the supplied aggregates.",
+    "next_direction": "Advance group=4 to a representative small-batch MoE dispatch benchmark on Kunlun P800 XRE against the 16-copy baseline. Alternate execution order, verify output correctness, and report paired end-to-end dispatch latency differences by order. Include host-side metadata preparation in the timed interval for both paths.",
+    "avoid_repeating": "Avoid rerunning the accepted transfer gate as the next decision point or treating the measured reduction as a model-level speedup. State grouping factors as explicit submission counts. The proposed comparison is 4 submissions versus 16, and the rationale did not establish how factors 2, 8, and 16 map to submission counts."
+  }
+}

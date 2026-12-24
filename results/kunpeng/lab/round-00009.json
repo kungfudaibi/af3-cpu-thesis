@@ -1,0 +1,688 @@
+{
+  "id": "7cbb09504ba0f3ea",
+  "spec": {
+    "target": "sigmoid",
+    "formula": "1 1 x neg exp + /",
+    "threads": 8,
+    "mode": "static",
+    "block": 1
+  },
+  "source": "fallback",
+  "agents": [
+    {
+      "role": "math",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "target": "sigmoid",
+        "reason": "在 allowed 中仅剩 sigmoid 未被本轮直接否决；silu 已有两次 full 拒绝（局部约 0.53 倍、估算墙钟收益约 1.37%–1.38%），且其公式与 sigmoid 共享 exp 与除法，继续调 silu 的边际信息量低。sigmoid 在 multiplication 作用域采样占比 19.87%，作用域内 11.52%，折算整模型约 2.29% 墙钟，是当前可证伪收益上限；但该上限是采样外推而非实测整模型，且 Amdahl 上限受 multiplication 作用域仅占整模型 11.52% 约束。硬件 8 线程 FP32 约 412 GFLOPS、逻辑拷贝约 115 GBps，ridge 约 3.58 FLOP/byte，sigmoid 属低算术强度逐元素算子，理论上受带宽/exp 延迟而非峰值算力限制；因此代数重排（如 1/(1+exp(-x)) 与 exp(x)/(1+exp(x)) 分支、避免中间张量、融合 mul）只能减少访存与临时分配，不能突破 2.29% 墙钟上限。归约误差方面，sigmoid 无跨元素归约，但 exp 与除法在 FP32 下对极端 |x| 有溢出/下溢边界：x<-88 时 exp(-x) 溢出为 inf 得 0，x>88 时 exp(-x) 下溢得 1，需与 PyTorch 参考在 [-100,100] 及 NaN/Inf 上逐位或 ULP 对比，避免用近似多项式引入系统性偏差。估算假设：采样占比可代表整模型、线程扩展近似线性至 8 线程、无额外同步开销；这些均需边界测试验证。可证伪假设：若将 sigmoid 改为单遍融合实现（读 x 一次、写 y 一次、无临时张量、-ffp-contract=off、SVE 256 位向量化），在 8 线程下局部样本应快于当前 aten::sigmoid 至少 10%，且整模型墙钟收益应落在 0.5%–2.3% 区间；若局部样本提升 <5% 或整模型墙钟变化在噪声内（<0.3%）或出现 >2 ULP 偏差/NaN 边界不一致，则否决。",
+        "prediction": "可测结果：8 线程、block=16 的 sigmoid 融合内核局部样本相对 aten::sigmoid 加速 10%–30%，整模型墙钟节省 0.5%–2.3%（上限由 2.29% 采样外推给出，不可超过）。否决标准：局部样本加速 <5%，或整模型墙钟节省 <0.3%（视为噪声），或 FP32 输出相对参考最大误差 >2 ULP，或 x∈{-100,-88,-1e-6,0,1e-6,88,100} 及 NaN/Inf 输入下与 PyTorch 行为不一致，或 RSS 增长超过 0.5 GiB。"
+      }
+    },
+    {
+      "role": "compiler",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "target": "sigmoid",
+        "reason": "在 allowed 中，silu 已有多次整模型否决记录（local_change 约 +0.53，但 full 未通过），且其条件作用域仅占约 14.0% 采样、约 2.6% 墙钟；继续调 silu 的边际收益低且风险已被验证。sigmoid 位于 multiplication 作用域，采样占比约 19.9%、作用域内约 11.5%、约 2.29% 墙钟，且该作用域同时包含 bmm/mm/copy_/layer_norm，说明 sigmoid 前后有大量张量读写，缓存与步长行为可能主导。硬件证据显示 8 线程 FP32 约 412 GFLOPS、逻辑拷贝约 115 GB/s，ridge 约 3.58 FLOP/byte，属于中等偏计算受限；但 sigmoid 是逐元素 exp/div，算术强度低，实际更可能受内存带宽和 exp 延迟限制。已有 silu 编译报告显示 -march=armv8.2-a+sve -msve-vector-bits=256 下部分版本 vectorized 为空、opcodes 中 sve=0 且 exp_symbol=2，说明自动向量化并不稳定；因此先提出假设：当前 sigmoid 路径未稳定生成 256-bit SVE 向量循环，且输入/输出存在非连续或大 stride 访问，导致逐元素 exp/div 与访存串行。可证伪假设：若将 sigmoid 改为显式 256-bit SVE 友好的连续块循环（固定 block、8 线程、避免跨步 gather、用 -ffp-contract=off 保持语义），则局部 sigmoid 内核应至少提升 10%，且整模型墙钟应可测地下降约 0.5%–1.5%；若局部提升 <5% 或整模型下降 <0.2%，则否决该变换。该预测基于采样占比估计，不是 PMU 实测；缺少 sigmoid 专用汇编时，先假设其未充分 SVE 向量化且受 stride/缓存行利用不足影响。",
+        "prediction": "可测结果：在 8 线程、block=16 的连续块 SVE 版本下，sigmoid 局部样本中位加速应 >=10%，整模型墙钟节省应 >=0.5%（目标约 0.7%–1.5%）。否决标准：局部加速 <5%，或整模型墙钟变化 <0.2%，或出现与 silu 类似的 full 阶段回退；任一满足即否决。不得用合成 SDPA 或虚构 PMU 数据替代该整模型测量。"
+      }
+    },
+    {
+      "role": "author",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "hypothesis": "在 multiplication 作用域中，sigmoid 是低算术强度逐元素算子，当前路径可能未稳定生成 256-bit SVE 向量循环且受非连续/大 stride 访存限制；若改为 8 线程、block=16 的连续块融合实现（读 x 一次、写 y 一次、无临时张量、-ffp-contract=off），局部 sigmoid 样本应至少加速 10%，整模型墙钟节省应落在 0.5%–2.3% 区间（上限由约 2.29% 采样外推给出）。可证伪：若局部加速 <5%、整模型墙钟变化 <0.3%、FP32 输出相对参考最大误差 >2 ULP、x∈{-100,-88,-1e-6,0,1e-6,88,100} 及 NaN/Inf 行为与 PyTorch 不一致，或 RSS 增长超过 0.5 GiB，则否决。",
+        "spec": {
+          "target": "sigmoid",
+          "formula": "1 1 x neg exp + /",
+          "mode": "static",
+          "threads": 8,
+          "block": 16
+        }
+      }
+    }
+  ],
+  "facts": {
+    "allowed": [
+      "sigmoid",
+      "silu"
+    ],
+    "arch": "aarch64",
+    "torch": "2.5.1",
+    "hardware": [
+      [
+        1,
+        50.917041072034166,
+        36.422681766424134
+      ],
+      [
+        2,
+        103.57492906465043,
+        67.2638735967036
+      ],
+      [
+        4,
+        207.42172892929622,
+        106.34598686063663
+      ],
+      [
+        8,
+        412.23365187783577,
+        115.05295465737908
+      ]
+    ],
+    "units": "threads / GFLOPS FP32 / GBps logical copy",
+    "ridge": 3.582990572518918,
+    "time_s": 7352.768594905734,
+    "rss_gib": 12.963825225830078,
+    "limit": 25.0,
+    "evidence": {
+      "softmax": {
+        "scope": "attention",
+        "op": "aten::_softmax",
+        "sampled_pct": 52.95684552571086,
+        "scope_pct": 31.83843038587485,
+        "approx_wall_pct": 16.860628397258733
+      },
+      "sigmoid": {
+        "scope": "multiplication",
+        "op": "aten::sigmoid",
+        "sampled_pct": 19.873580521814716,
+        "scope_pct": 11.517916478854412,
+        "approx_wall_pct": 2.2890224058604978
+      },
+      "silu": {
+        "scope": "conditioning",
+        "op": "aten::silu",
+        "sampled_pct": 18.57319453323139,
+        "scope_pct": 14.026091649887073,
+        "approx_wall_pct": 2.6050932875428505
+      },
+      "layout": {
+        "scope": "multiplication",
+        "op": "aten::copy_",
+        "sampled_pct": 21.47206752810906,
+        "scope_pct": 11.517916478854412,
+        "approx_wall_pct": 2.473134804170821
+      }
+    },
+    "samples": {
+      "multiplication": [
+        {
+          "op": "aten::bmm",
+          "self_pct": 27.510668279156103,
+          "calls": 1,
+          "net_bytes": -87011584
+        },
+        {
+          "op": "aten::copy_",
+          "self_pct": 21.47206752810906,
+          "calls": 3,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::sigmoid",
+          "self_pct": 19.873580521814716,
+          "calls": 2,
+          "net_bytes": 261034752
+        },
+        {
+          "op": "aten::mm",
+          "self_pct": 19.790376287723696,
+          "calls": 4,
+          "net_bytes": 522069504
+        },
+        {
+          "op": "aten::native_layer_norm",
+          "self_pct": 6.806060542148115,
+          "calls": 2,
+          "net_bytes": -87011584
+        }
+      ],
+      "attention": [
+        {
+          "op": "aten::_softmax",
+          "self_pct": 52.95684552571086,
+          "calls": 1,
+          "net_bytes": 3170484592
+        },
+        {
+          "op": "aten::bmm",
+          "self_pct": 22.65667484846488,
+          "calls": 2,
+          "net_bytes": 3344507760
+        },
+        {
+          "op": "aten::mm",
+          "self_pct": 7.320317815126349,
+          "calls": 6,
+          "net_bytes": 875554064
+        },
+        {
+          "op": "aten::add_",
+          "self_pct": 6.294896955668356,
+          "calls": 1,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::copy_",
+          "self_pct": 3.373992891282615,
+          "calls": 6,
+          "net_bytes": 0
+        }
+      ],
+      "conditioning": [
+        {
+          "op": "aten::mm",
+          "self_pct": 44.92209651351315,
+          "calls": 11,
+          "net_bytes": 1924106752
+        },
+        {
+          "op": "aten::silu",
+          "self_pct": 18.57319453323139,
+          "calls": 4,
+          "net_bytes": 699674624
+        },
+        {
+          "op": "aten::cat",
+          "self_pct": 10.318063980979167,
+          "calls": 3,
+          "net_bytes": 742895912
+        },
+        {
+          "op": "aten::mul",
+          "self_pct": 9.873969754642182,
+          "calls": 12,
+          "net_bytes": 878673972
+        },
+        {
+          "op": "aten::native_layer_norm",
+          "self_pct": 8.135562375676791,
+          "calls": 7,
+          "net_bytes": 0
+        }
+      ]
+    },
+    "rejected_or_tested": [
+      {
+        "code": "tile64",
+        "scope": "attention",
+        "covered_pct": 31.83843038587485,
+        "local_pct": 0.4156003048403911,
+        "copy_reference_s": null,
+        "forecast_wall_s_saved": 9.729228531667976,
+        "forecast_time_pct": 0.1323206137400916,
+        "rss_proxy_gib": null,
+        "score": 0.1323,
+        "eligible": false
+      },
+      {
+        "code": "tile128",
+        "scope": "attention",
+        "covered_pct": 31.83843038587485,
+        "local_pct": 0.17117147189092408,
+        "copy_reference_s": null,
+        "forecast_wall_s_saved": 4.0071346164396004,
+        "forecast_time_pct": 0.0544983099184692,
+        "rss_proxy_gib": null,
+        "score": 0.0545,
+        "eligible": false
+      },
+      {
+        "code": "packmul",
+        "scope": "multiplication",
+        "covered_pct": 11.517916478854412,
+        "local_pct": -6.896779204683934,
+        "copy_reference_s": 0.0060501937918319695,
+        "forecast_wall_s_saved": -58.407839993054736,
+        "forecast_time_pct": -0.7943652685264951,
+        "rss_proxy_gib": null,
+        "score": -0.7944,
+        "eligible": false
+      },
+      {
+        "code": "cond4",
+        "scope": "conditioning",
+        "covered_pct": 14.026091649887073,
+        "local_pct": -21.39337249920561,
+        "copy_reference_s": null,
+        "forecast_wall_s_saved": -220.63114743463004,
+        "forecast_time_pct": -3.0006540337403154,
+        "rss_proxy_gib": null,
+        "score": -3.0007,
+        "eligible": false
+      }
+    ],
+    "legacy_sdpa_trials": 30,
+    "examples": {
+      "softmax": "x exp",
+      "sigmoid": "1 1 x neg exp + /",
+      "silu": "x 1 x neg exp + /",
+      "layout": "none"
+    },
+    "recent": [
+      {
+        "spec": {
+          "target": "silu",
+          "formula": "x 1 x neg exp + /",
+          "mode": "dynamic",
+          "threads": 8,
+          "block": 16
+        },
+        "status": "rejected_full",
+        "result": {
+          "local_change": [
+            0.530359766139443,
+            0.5378354203987934
+          ],
+          "estimated_wall_saving_pct": 1.381636666752659,
+          "full": {}
+        },
+        "compiler": {
+          "sha256": "be7e39cee632048b7106c90963df25fc50936abcb1b97645520b7eeb04398b14",
+          "binary": "40c02d3eee96350a1885d1005e390e5ce2d8b484516f9ca3d6d65f6ffabede1f",
+          "flags": [
+            "-O3",
+            "-fopenmp",
+            "-fPIC",
+            "-shared",
+            "-fno-math-errno",
+            "-ffp-contract=off",
+            "-march=armv8.2-a+sve",
+            "-msve-vector-bits=256"
+          ],
+          "version": "13.3.0",
+          "vectorized": [],
+          "opcodes": {
+            "sve": 0,
+            "neon": 0,
+            "avx512": 0,
+            "avx2_width": 0,
+            "exp_symbol": 2
+          }
+        },
+        "reason": null
+      },
+      {
+        "spec": {
+          "target": "softmax",
+          "formula": "x exp",
+          "mode": "recompute",
+          "threads": 8,
+          "block": 16
+        },
+        "status": "rejected",
+        "result": {
+          "local_change": [
+            -0.3570543536145888
+          ],
+          "estimated_wall_saving_pct": -6.020160773918997
+        },
+        "compiler": {
+          "sha256": "1d5868b9bf3c583b04de92f07af398029545c18d6e0de86cba13869086f7d42c",
+          "binary": "7fe0e695c233ce06c42039d65cf97813d024358d43ea92c89a45f2fc3101fff5",
+          "flags": [
+            "-O3",
+            "-fopenmp",
+            "-fPIC",
+            "-shared",
+            "-fno-math-errno",
+            "-ffp-contract=off",
+            "-march=armv8.2-a+sve",
+            "-msve-vector-bits=256"
+          ],
+          "version": "13.3.0",
+          "vectorized": [
+            "op.cpp:10:9: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:9:41: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 32 byte vectors"
+          ],
+          "opcodes": {
+            "sve": 23,
+            "neon": 2,
+            "avx512": 0,
+            "avx2_width": 0,
+            "exp_symbol": 3
+          }
+        },
+        "reason": null
+      },
+      {
+        "spec": {
+          "target": "layout",
+          "formula": "none",
+          "threads": 8,
+          "mode": "left",
+          "block": 1
+        },
+        "status": "rejected",
+        "result": {
+          "local_change": [
+            -0.1625487030402969
+          ],
+          "estimated_wall_saving_pct": -0.4020048548617856
+        },
+        "compiler": {
+          "backend": "aten.bmm"
+        },
+        "reason": null
+      },
+      {
+        "spec": {
+          "target": "silu",
+          "formula": "x 1 x neg exp + /",
+          "threads": 8,
+          "mode": "static",
+          "block": 1
+        },
+        "status": "rejected_full",
+        "result": {
+          "local_change": [
+            0.527740710356049,
+            0.5264043644803991
+          ],
+          "estimated_wall_saving_pct": 1.3713324764411476,
+          "full": {}
+        },
+        "compiler": {
+          "sha256": "71bc955412295ffa01a98f48ace6fc4684e43afa70934378d20af8680cf5623e",
+          "binary": "08a3983ce921cbdb7432278c3154cc460aff1996adba3296c303b28cf7dd839e",
+          "flags": [
+            "-O3",
+            "-fopenmp",
+            "-fPIC",
+            "-shared",
+            "-fno-math-errno",
+            "-ffp-contract=off",
+            "-march=armv8.2-a+sve",
+            "-msve-vector-bits=256"
+          ],
+          "version": "13.3.0",
+          "vectorized": [],
+          "opcodes": {
+            "sve": 0,
+            "neon": 0,
+            "avx512": 0,
+            "avx2_width": 0,
+            "exp_symbol": 2
+          }
+        },
+        "reason": null
+      },
+      {
+        "spec": {
+          "target": "layout",
+          "formula": "none",
+          "mode": "both",
+          "threads": 8,
+          "block": 1
+        },
+        "status": "rejected",
+        "result": {
+          "local_change": [
+            -0.1437908972254901
+          ],
+          "estimated_wall_saving_pct": -0.3556142724513091
+        },
+        "compiler": {
+          "backend": "aten.bmm"
+        },
+        "reason": null
+      },
+      {
+        "spec": {
+          "target": "softmax",
+          "formula": "x exp",
+          "threads": 8,
+          "mode": "reuse",
+          "block": 1
+        },
+        "status": "failed",
+        "result": null,
+        "compiler": {
+          "sha256": "c6f92b88fb0065dea442ce0f3eff9d690d515bcaac68cb5f846e1f3f9458dd31",
+          "binary": "9db72b777c749622086b8e02ece92c6b7fc8b0938b6b25aced66ba9f7cecac6d",
+          "flags": [
+            "-O3",
+            "-fopenmp",
+            "-fPIC",
+            "-shared",
+            "-fno-math-errno",
+            "-ffp-contract=off",
+            "-march=armv8.2-a+sve",
+            "-msve-vector-bits=256"
+          ],
+          "version": "13.3.0",
+          "vectorized": [
+            "op.cpp:13:33: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:10:9: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:9:41: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 32 byte vectors"
+          ],
+          "opcodes": {
+            "sve": 29,
+            "neon": 2,
+            "avx512": 0,
+            "avx2_width": 0,
+            "exp_symbol": 2
+          }
+        },
+        "reason": "memory pressure"
+      }
+    ]
+  },
+  "study": "chunk32-20261222T032200Z",
+  "arch": "aarch64",
+  "created": 1797981155.889469,
+  "round": 9,
+  "wire": {
+    "id": "7cbb09504ba0f3ea",
+    "study": "chunk32-20261222T032200Z",
+    "spec": {
+      "target": "sigmoid",
+      "formula": "1 1 x neg exp + /",
+      "threads": 8,
+      "mode": "static",
+      "block": 1
+    },
+    "arch": "aarch64"
+  },
+  "status": "rejected",
+  "receipt": {
+    "id": "7cbb09504ba0f3ea",
+    "arch": "aarch64",
+    "study": "chunk32-20261222T032200Z",
+    "status": "done",
+    "cores": [
+      7,
+      6,
+      11,
+      3,
+      15,
+      12,
+      2,
+      13
+    ],
+    "started": 1797981163.7060685,
+    "scripts": {
+      "kernels.py": "2d36ff004444dcf169a0afc8b752edf148c50d4475af07d5e32f0d8dde11b78d",
+      "lower.py": "2ebbe8eb9e8eaf3418a268f9fd223ed1477f1f67b4be480984396f18e6084589",
+      "design.py": "8840f150ec6706f1bf90a8dbee58fac201983c854adeb08059e29ab9a9444216",
+      "node_lab.py": "2a73f43c9abefbc169bfaa471385ef20b2032e0ba3e7e8114ce3b1357979850d"
+    },
+    "micro": {
+      "groups": [
+        {
+          "seed": 173,
+          "pairs": [
+            [
+              2.494519,
+              1.9887
+            ],
+            [
+              2.517721,
+              1.828808
+            ],
+            [
+              2.410442,
+              2.000942
+            ],
+            [
+              2.501449,
+              1.823068
+            ],
+            [
+              2.399761,
+              1.992191
+            ],
+            [
+              2.504729,
+              1.823518
+            ],
+            [
+              2.460566,
+              1.97466
+            ],
+            [
+              2.498919,
+              1.833309
+            ],
+            [
+              2.401591,
+              1.993051
+            ],
+            [
+              2.500839,
+              1.835309
+            ],
+            [
+              2.411823,
+              1.97981
+            ],
+            [
+              2.51372,
+              1.820118
+            ]
+          ],
+          "quality": true,
+          "max_abs": 0.0
+        },
+        {
+          "seed": 409,
+          "pairs": [
+            [
+              2.481558,
+              1.97869
+            ],
+            [
+              2.49747,
+              1.821318
+            ],
+            [
+              2.412673,
+              1.971929
+            ],
+            [
+              2.50436,
+              1.820858
+            ],
+            [
+              2.405102,
+              1.98638
+            ],
+            [
+              2.49743,
+              1.818837
+            ],
+            [
+              2.493029,
+              1.98109
+            ],
+            [
+              2.49974,
+              1.841349
+            ],
+            [
+              2.421953,
+              1.97862
+            ],
+            [
+              2.506979,
+              1.836059
+            ],
+            [
+              2.476237,
+              1.989311
+            ],
+            [
+              2.50259,
+              1.835189
+            ]
+          ],
+          "quality": true,
+          "max_abs": 0.0
+        }
+      ],
+      "torch": "2.5.1",
+      "unit": "ms"
+    },
+    "compiler": {
+      "sha256": "b5f526736bf37335e126d03bfd10008bdc715a568274d4f2b487a948dbca8364",
+      "binary": "0f4f60d70d098f35be8fb3017654295cb543ac0a3edeceb6f18d14976661cc92",
+      "flags": [
+        "-O3",
+        "-fopenmp",
+        "-fPIC",
+        "-shared",
+        "-fno-math-errno",
+        "-ffp-contract=off",
+        "-march=armv8.2-a+sve",
+        "-msve-vector-bits=256"
+      ],
+      "version": "13.3.0",
+      "vectorized": [],
+      "opcodes": {
+        "sve": 0,
+        "neon": 0,
+        "avx512": 0,
+        "avx2_width": 0,
+        "exp_symbol": 2
+      }
+    },
+    "ended": 1797981167.7102697
+  },
+  "compiler": {
+    "sha256": "b5f526736bf37335e126d03bfd10008bdc715a568274d4f2b487a948dbca8364",
+    "binary": "0f4f60d70d098f35be8fb3017654295cb543ac0a3edeceb6f18d14976661cc92",
+    "flags": [
+      "-O3",
+      "-fopenmp",
+      "-fPIC",
+      "-shared",
+      "-fno-math-errno",
+      "-ffp-contract=off",
+      "-march=armv8.2-a+sve",
+      "-msve-vector-bits=256"
+    ],
+    "version": "13.3.0",
+    "vectorized": [],
+    "opcodes": {
+      "sve": 0,
+      "neon": 0,
+      "avx512": 0,
+      "avx2_width": 0,
+      "exp_symbol": 2
+    }
+  },
+  "reason": null,
+  "outcome": {
+    "local_change": [
+      0.2344474234519951,
+      0.23436599240772227
+    ],
+    "estimated_wall_saving_pct": 0.5364690077930075
+  }
+}

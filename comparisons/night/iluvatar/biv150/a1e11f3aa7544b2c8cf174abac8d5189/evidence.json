@@ -1,0 +1,42 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING: /dev/itrctl ENOENT (sysfs itrctl=506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset; single node",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001; cudaGetDeviceCount=1001; /dev/iluvatar0 O_RDWR=EACCES"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05,
+    "dtype": "float16"
+  },
+  "sdk": {
+    "umbrella": "COREX 4.5.0",
+    "kernel_driver": "4.4.0",
+    "compiler": "/usr/local/corex/bin/clang 22.1.0git (4.5.0.20260707) -x ivcore",
+    "nvcc": "194-byte stub printing a CUDA 10.2 banner (compiles nothing)",
+    "dump": "/usr/local/corex/bin/ixobjdump --sass; fatbin arch ivcore11"
+  },
+  "operator": "RMSNorm",
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {},
+  "correctness": {},
+  "pairs": [],
+  "limitations": [
+    "Device unusable: cuInit/cudaGetDeviceCount=1001, /dev/itrctl ENOENT, /dev/iluvatar0 O_RDWR EACCES.",
+    "No device timing/token/logit data; pairs empty.",
+    "itrctl ENOENT <-> rc 1001 causality unverified."
+  ],
+  "next_direction": "Trace the hidden=4096 branch in rms_norm_3d<__half> to its stub, then compile a load-width-only pair."
+}

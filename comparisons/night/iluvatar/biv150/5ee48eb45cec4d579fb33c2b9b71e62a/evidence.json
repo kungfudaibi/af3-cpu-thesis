@@ -1,0 +1,66 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "clang -x ivcore",
+    "disassembler": "ixobjdump --sass"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16/float16, fp32 accumulate",
+    "eps": 1e-05
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {
+    "h2_92B": {
+      "observed": "h2_t256 loads 23 dwords = 92 B/thread, one dword short of the 96 B decomposition",
+      "tool": "tools/h2_reread_trace.py",
+      "finding": {
+        "iterations": 8,
+        "row_loads": 7,
+        "row_less_iteration": 3,
+        "store": "L267",
+        "weight_load": "L257",
+        "value_chain": "store operand <- L263 ml_mul_f32 <- L218 ml_mul_f32 v2, s10, v2 <- pre-barrier row load",
+        "arithmetic": "7 row re-reads x 4 B = 28 B; 32 (row) + 32 (weight) + 28 = 92 B"
+      },
+      "dependencies": [
+        "iteration grouping rule: post-barrier loads within 6 SASS lines belong together",
+        "v2 has no other write between L190 and L262 (checked exhaustively)"
+      ],
+      "not_claimed": [
+        "that the compiler does this deliberately",
+        "that it generalises to other block widths (at 1024 threads h2 and u4 are identical)"
+      ]
+    }
+  },
+  "correctness": {},
+  "pairs": [],
+  "limitations": [
+    "Device unavailable (cuInit=1001).",
+    "pairs empty; no timing data."
+  ],
+  "next_direction": "Finish the element trace, then the framework entry, then verification."
+}

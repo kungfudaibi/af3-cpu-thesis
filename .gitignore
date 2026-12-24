@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.so
+*.bin
+*.safetensors
+*.pt
+.env*
+id_ed25519*
+*.pem
+.venv/

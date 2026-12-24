@@ -1,0 +1,43 @@
+{
+  "hardware": {
+    "assigned_mapping": "/dev/xpu0 (single card)",
+    "card0": "reported busy with existing service; no device work submitted",
+    "device_identity": "not independently confirmed offline",
+    "occupancy": "not queried by opening the device",
+    "device_work_submitted": false
+  },
+  "framework": {
+    "vllm_installed": "0.24.0+flagos",
+    "vllm_trace_reported": "0.32.0",
+    "build_mismatch": "installed metadata differs from the trace build; limits exact attribution"
+  },
+  "sdk": {
+    "xpu_smi": "5.41.0 (from reference provenance, host-side)",
+    "xpu_clang": "KUNLUNXIN XPU C/C++ Compiler 4.0.0 based on clang 22.1.8",
+    "target": "xpu3-baidu-none-gnu",
+    "verified_this_run": "pending"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather + boolean-mask zero",
+    "call_site": "vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py:1513-1514",
+    "source_sha256": "97faa7eeb0c2a3ea0c51330a45c038d8c644c57da52946692168019585c6cee6",
+    "shape": "absent"
+  },
+  "reproduction": {
+    "project": "/workspace/p800-gdn",
+    "first_observation": "UTC=2026-11-19T11:18:51Z\nMODEL_CONFIG=absent\nPROJ_STATE=attrib.json change.patch check_state_path.py run_checks.sh \nPATCH_SHA=0c38b0827826e48176a4f769a540a0c50dff137f87a58898a7d454e58adf7d8e\nATTRIB_ORIG=[('orig1', 40, 52.86, 30, 59.83, 112.7), ('orig2', 40, 52.99, 30, 59.86, 112.86)]\n"
+  },
+  "instruction_evidence": {
+    "status": "pending",
+    "compiler_command": null
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation for this run; compiler excerpt and final verification pending.",
+    "Installed vLLM 0.24.0+flagos cannot be proven identical to the 0.32.0 trace build."
+  ],
+  "next_direction": "Regenerate change.patch and checks in the run directory, then attempt one offline XPU compile for instruction evidence."
+}

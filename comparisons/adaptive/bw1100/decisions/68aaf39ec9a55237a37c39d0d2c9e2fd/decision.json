@@ -1,0 +1,17 @@
+{
+  "parent": "68aaf39ec9a55237a37c39d0d2c9e2fd",
+  "node": "bw1100",
+  "reviewed": "2026-11-20T06:01:47.952890+00:00",
+  "handled": "2026-11-20T06:01:48.183667+00:00",
+  "reviewer": "missing-final/v1",
+  "action": "hold",
+  "next_direction": "",
+  "outcome": "hold",
+  "child": null,
+  "candidate_id": null,
+  "evidence_assessment": {
+    "stage": "unmeasured",
+    "reason": "缺少可复核的设备实验",
+    "assignment": "固定输入与候选版本，在空闲设备上先对照参考输出，再预热、同步并交替测量至少 8 对基线与候选。保存命令、原始配对数据和设备信息。"
+  }
+}

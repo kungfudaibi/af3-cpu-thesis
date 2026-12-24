@@ -1,0 +1,36 @@
+{
+  "model": "Qwen3.5-35B-A3B",
+  "tensor_parallel": 1,
+  "dtype": "bfloat16",
+  "model_mode": "language-model-only",
+  "image_id": "sha256:562f5a483b37b5dc6b143cbb5df5ef7707e72ddc2dc6f3603605f2829e0a026c",
+  "device_nodes": [
+    {
+      "PathOnHost": "/dev/xpu1",
+      "PathInContainer": "/dev/xpu1",
+      "CgroupPermissions": "rwm"
+    },
+    {
+      "PathOnHost": "/dev/xpuctrl",
+      "PathInContainer": "/dev/xpuctrl",
+      "CgroupPermissions": "rwm"
+    }
+  ],
+  "host_card": "xpu-smi index 3, PCI 00000000:2E:00.0",
+  "runtime_env": {
+    "XPU_VISIBLE_DEVICES": "0",
+    "CUDA_VISIBLE_DEVICES": "0",
+    "XPU_ENABLE_PROFILER_TRACING": "1",
+    "XPU_CUPTI_ENABLE_DEVICE": "0"
+  },
+  "model_config_and_index_sha256": [
+    "5e4d7f74fec2f360eb9cfbfcd6ec0c4c76e684d3a11caaed259d9fd9bfbc7944  /model/config.json",
+    "d8d0b7ca4e61ae107e3e87a3ff21136b3ac7c789e64bb24267227ca804e04205  /model/model.safetensors.index.json"
+  ],
+  "smi_version": "| XPU-SMI 5.41.0        Driver Version: 5.41.0.0     XPU-RT Version: 5.41.0   |",
+  "command": [
+    "-c",
+    "set -e\nsource /etc/bash_env.sh\nunset BASH_ENV FLAGCX_PATH VLLM_FL_FLAGOS_WHITELIST VLLM_FL_PREFER\ncp -r /plugin /tmp/p800-plugin\nSETUPTOOLS_SCM_PRETEND_VERSION=0.5.0.dev0 /flagos/bin/python -m pip install --no-index --no-deps --no-build-isolation /tmp/p800-plugin\nexport GEMS_VENDOR=kunlunxin VLLM_PLUGINS=fl USE_FLAGGEMS=1 CUDA_VISIBLE_DEVICES=0 XPU_VISIBLE_DEVICES=0\n/flagos/bin/python /tmp/apply_candidate.py\nexec /flagos/bin/vllm serve /model --served-model-name Qwen3.5-35B-A3B --host 127.0.0.1 --port 8000 --language-model-only --tensor-parallel-size 1 --dtype bfloat16 --max-model-len 2048 --max-num-seqs 1 --max-num-batched-tokens 2048 --gpu-memory-utilization 0.90 --enforce-eager --no-enable-prefix-caching --profiler-config '{\"profiler\": \"torch\", \"torch_profiler_dir\": \"/tmp/run-profile\", \"torch_profiler_with_stack\": false, \"torch_profiler_record_shapes\": false, \"torch_profiler_activities\": [\"CPU\", \"CUDA\"], \"ignore_frontend\": true, \"torch_profiler_dump_cuda_time_total\": false}'"
+  ],
+  "model_mount_readonly": true
+}

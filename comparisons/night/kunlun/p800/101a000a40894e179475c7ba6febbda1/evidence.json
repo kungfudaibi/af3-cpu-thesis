@@ -1,0 +1,36 @@
+{
+  "hardware": {
+    "mapping": "/dev/xpu0 single card",
+    "card0": "live service; no device work submitted",
+    "device_work_submitted": false,
+    "device_open_calls": 0,
+    "identity": "unverified offline",
+    "occupancy": "not queried by opening device"
+  },
+  "framework": {
+    "installed_vllm": "0.24.0+flagos",
+    "trace_vllm": "0.32.0",
+    "build_mismatch": true
+  },
+  "sdk": {
+    "compiler": "KUNLUNXIN 4.0.0 / clang 22.1.8",
+    "target": "xpu3-baidu-none-gnu"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather + masked zero"
+  },
+  "reproduction": {
+    "first_observation": "UTC=2026-11-19T17:25:40Z\n--- the replay command this review says is broken ---\n240:      \"TMP=$(mktemp -d); for f in vllm/v1/attention/backends/gdn_attn.py vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py; do mkdir -p $TMP/$(dirname $f); cp /flagos/lib/python3.10/site-packages/$f $TMP/$f; done; (cd $TMP && patch -p1 --dry-run < $PWD/change.patch && patch -p1 < $PWD/change.patch)\",\n--- reproduce the defect: cd into tmp, then read $PWD/change.patch ---\nls: cannot access 'change.patch': No such file or directory\nls_rc=2\n--- staged artifacts ---\nstaged 16 files, artifacts 5\n"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only."
+  ],
+  "next_direction": "Fix the documented replay command, then probe remaining offline compile entry points."
+}

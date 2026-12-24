@@ -1,0 +1,155 @@
+{
+  "queue": [
+    "replay 热点 triangle_attention。只切换 pin，按 AB、BA 验收。"
+  ],
+  "history": [],
+  "best": [],
+  "day": {
+    "date": "replay",
+    "base": [],
+    "calls": 3,
+    "profile": {
+      "phase_pct": {
+        "trunk": 53.03,
+        "diffusion": 45.23,
+        "confidence": 1.65
+      },
+      "nested_model_pct": {
+        "triangle_attention": 33.54,
+        "triangle_multiplication": 12.68,
+        "msa": 5.07
+      },
+      "phase": "trunk",
+      "hot": "triangle_attention",
+      "sample_self_pct": {
+        "aten::bmm": 35.85,
+        "aten::_softmax": 34.4,
+        "aten::add_": 12.25,
+        "aten::mm": 5.25
+      },
+      "seconds": 3613.69
+    },
+    "decisions": {
+      "Profiler: select a measured nested bottleneck": {
+        "choice": "triangle_attention",
+        "reason": "trunk阶段占53.03%，其中triangle_attention嵌套占比33.54%为最高；其热点样本self占比显示bmm 35.85%与_softmax 34.4%，与注意力计算一致，故选择该嵌套瓶颈。",
+        "facts": {
+          "profile": {
+            "phase_pct": {
+              "trunk": 53.03,
+              "diffusion": 45.23,
+              "confidence": 1.65
+            },
+            "nested_model_pct": {
+              "triangle_attention": 33.54,
+              "triangle_multiplication": 12.68,
+              "msa": 5.07
+            },
+            "phase": "trunk",
+            "hot": "triangle_attention",
+            "sample_self_pct": {
+              "aten::bmm": 35.85,
+              "aten::_softmax": 34.4,
+              "aten::add_": 12.25,
+              "aten::mm": 5.25
+            },
+            "seconds": 3613.69
+          },
+          "enabled": [],
+          "mapping": {
+            "pin": "OMP_PROC_BIND=close",
+            "wait": "OMP_WAIT_POLICY=PASSIVE",
+            "arena": "MALLOC_ARENA_MAX=2",
+            "blocktime": "KMP_BLOCKTIME=1"
+          },
+          "history": []
+        },
+        "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      },
+      "Planner: select a testable CPU runtime hypothesis": {
+        "choice": "pin",
+        "reason": "trunk占53.03%，热点triangle_attention占33.54%，样本自耗集中在bmm 35.85%与_softmax 34.4%，属多线程计算密集；当前无任何开关启用，优先测试OMP_PROC_BIND=close以固定线程亲和性，减少跨核迁移对bmm/softmax的影响。",
+        "facts": {
+          "profile": {
+            "phase_pct": {
+              "trunk": 53.03,
+              "diffusion": 45.23,
+              "confidence": 1.65
+            },
+            "nested_model_pct": {
+              "triangle_attention": 33.54,
+              "triangle_multiplication": 12.68,
+              "msa": 5.07
+            },
+            "phase": "trunk",
+            "hot": "triangle_attention",
+            "sample_self_pct": {
+              "aten::bmm": 35.85,
+              "aten::_softmax": 34.4,
+              "aten::add_": 12.25,
+              "aten::mm": 5.25
+            },
+            "seconds": 3613.69
+          },
+          "enabled": [],
+          "mapping": {
+            "pin": "OMP_PROC_BIND=close",
+            "wait": "OMP_WAIT_POLICY=PASSIVE",
+            "arena": "MALLOC_ARENA_MAX=2",
+            "blocktime": "KMP_BLOCKTIME=1"
+          },
+          "history": [],
+          "focus": "triangle_attention"
+        },
+        "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      },
+      "Critic: authorize only a testable single change. Reject fabricated evidence.": {
+        "choice": "test",
+        "reason": "trunk占53.03%、triangle_attention占33.54%，样本自耗bmm 35.85%与_softmax 34.4%为多线程计算密集；当前无开关启用，单测OMP_PROC_BIND=close可验证亲和性对跨核迁移的影响，属可测单一变更。",
+        "facts": {
+          "profile": {
+            "phase_pct": {
+              "trunk": 53.03,
+              "diffusion": 45.23,
+              "confidence": 1.65
+            },
+            "nested_model_pct": {
+              "triangle_attention": 33.54,
+              "triangle_multiplication": 12.68,
+              "msa": 5.07
+            },
+            "phase": "trunk",
+            "hot": "triangle_attention",
+            "sample_self_pct": {
+              "aten::bmm": 35.85,
+              "aten::_softmax": 34.4,
+              "aten::add_": 12.25,
+              "aten::mm": 5.25
+            },
+            "seconds": 3613.69
+          },
+          "enabled": [],
+          "mapping": {
+            "pin": "OMP_PROC_BIND=close",
+            "wait": "OMP_WAIT_POLICY=PASSIVE",
+            "arena": "MALLOC_ARENA_MAX=2",
+            "blocktime": "KMP_BLOCKTIME=1"
+          },
+          "history": [],
+          "focus": "triangle_attention",
+          "trial": [
+            "pin"
+          ],
+          "proposal": "trunk占53.03%，热点triangle_attention占33.54%，样本自耗集中在bmm 35.85%与_softmax 34.4%，属多线程计算密集；当前无任何开关启用，优先测试OMP_PROC_BIND=close以固定线程亲和性，减少跨核迁移对bmm/softmax的影响。"
+        },
+        "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      }
+    },
+    "retry": 0,
+    "toggle": "pin",
+    "trial": [
+      "pin"
+    ]
+  },
+  "last": "replay 热点 triangle_attention。只切换 pin，按 AB、BA 验收。"
+}

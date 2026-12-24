@@ -1,0 +1,55 @@
+{
+  "id": "79add3c88fde4c4cb06547039388f9ad",
+  "created": "2026-11-20T02:14:16.305399+00:00",
+  "scope": "用既有 GDN trace 定位 decode 前三项可归因的提交空隙，输出相关算子和一次可复查的计数。现有映射只允许离线。",
+  "verified": false,
+  "evidence": {
+    "hardware": {
+      "assigned_mapping": "/dev/xpu0, one card, as mounted",
+      "device_work_submitted": false,
+      "device_open_calls": 0,
+      "benchmark_runs": 0,
+      "identity": "UNVERIFIED offline",
+      "occupancy": "not probed (card 0 in service)"
+    },
+    "framework": {
+      "installed_vllm": "0.24.0+flagos",
+      "trace_vllm": "0.32.0",
+      "build_mismatch": true
+    },
+    "operator": {
+      "target": "decode submission gaps in the GDN prefill trace set"
+    },
+    "correctness": {
+      "status": "method pending"
+    },
+    "pairs": [],
+    "reproduction": {
+      "first_observation": "UTC=2026-11-19T23:45:00Z\n--- what decode-analysis code actually exists on disk ---\n/workspace/jobs/*/artifacts/decode_gaps.py: 18\n    /workspace/jobs/06dcef8706ec4b139696fa1a4939ec35/artifacts/decode_gaps.py 2397 B\n    /workspace/jobs/101a000a40894e179475c7ba6febbda1/artifacts/decode_gaps.py 2397 B\n    /workspace/jobs/142bcc1f20974a7c9698e27af2283456/artifacts/decode_gaps.py 2397 B\n    /workspace/jobs/166ebdf9445b46b286f81236826df03d/artifacts/decode_gaps.py 2397 B\n    /workspace/jobs/2054ed578c084a78b6af1c9c0386e5c6/artifacts/decode_gaps.py 2397 B\n/workspace/jobs/*/decode_gaps.py: 0\n/workspace/p800-gdn/**/decode_gaps.py: 1\n    /workspace/p800-gdn/decode_gaps.py 2397 B\n\n--- decode traces available ---\n   /workspace/reference/gdn-prefill/candidate-traces/decode1.json.gz  3269966B\n   /workspace/reference/gdn-prefill/candidate-traces/decode2.json.gz  3439399B\n   /workspace/reference/gdn-prefill/traces/decode1.json.gz  3309360B\n   /workspace/reference/gdn-prefill/traces/decode2.json.gz  3503017B\n"
+    },
+    "next_direction": "Parse the four decode traces and rank gaps.",
+    "instruction_evidence": {
+      "status": "not_applicable_to_this_request"
+    }
+  },
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "8eab0ef41c524f1f81bfd31e127f009b",
+      "completed_utc": "2026-11-20T02:10:08.990997+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "2a776e0ac8744be281c7a12a0188adfb",
+      "completed_utc": "2026-11-20T02:13:44.624509+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 8
+    }
+  }
+}

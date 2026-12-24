@@ -1,0 +1,577 @@
+{
+  "hardware": {
+    "sdk_product_name": "ZIXIAO C200",
+    "pci_vendor_device": "0x1ea0/0x2a22",
+    "pci_slot": "0000:83:00.0",
+    "hbm_bytes": 45063602176,
+    "kmd": "1.10.6",
+    "container_nodes": [
+      "/dev/gcu0"
+    ],
+    "mapping": "only /dev/gcu0 (241,0) is mapped; sysfs lists the card's 8 DTUs, all healthy/idle (host-side view)",
+    "gcuctl_present": false,
+    "capeff": "0000000000000000",
+    "occupancy": {
+      "total": 0,
+      "running": 0,
+      "waiting": 0,
+      "dev_request_mask": "0x0",
+      "dev_running_mask": "0x0",
+      "source": "/sys/bus/pci/drivers/enflame/gcu_processes"
+    }
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "vllm_plugin_fl": "0.3.0",
+    "flag_gems": "5.4.0",
+    "torch": "2.10.0+cpu",
+    "torch_gcu": "2.10.0+3.7.20260408",
+    "triton": "3.6.0",
+    "dispatch": "RMSNormFL.forward_oot -> _rms_norm = CachedOp('rms_norm') -> gcu.yaml rms_norm: [flagos, vendor:gcu, reference] -> flag_gems _enflame/gcu300/ops/rms_norm.py:rms_norm_forward",
+    "installed_source_sha256": "6fae24d0a7cebb23ed8f287a3c40e942aadbdc74afaac9bc24cb68ab75da15a3",
+    "call_site": "vllm/model_executor/models/qwen3_next.py:355-361  q,k,v = qkv.split([q_size,kv_size,kv_size], dim=-1); q = self.q_norm(q.view(-1, num_heads, head_dim)); k = self.k_norm(k.view(-1, num_kv_heads, head_dim))"
+  },
+  "sdk": {
+    "topscc": "TOPSCC Version: v1.9.10, Enflame compiler version 5.2.7",
+    "kmd": "1.10.6",
+    "triton_backend": "in-process _triton_gcu300...so; the external binary the gcu300 backend invoked for this kernel was only 'topscc --version' (traced)",
+    "target_check": "SDK device_ids.h 0x1ea0 + DTU_DEVICE_ID_CAPE_SCORPIO_S60 0x2a22 == observed PCI id; product ZIXIAO C200; emitted kernels carry arch_major_version 3 (gcu300)"
+  },
+  "operator": {
+    "name": "FlagGems gcu300 rms_norm_forward row addressing for a non-contiguous 3-D Q/K-norm input",
+    "observed_input": {
+      "shape": [
+        8192,
+        16,
+        128
+      ],
+      "dtype": "float32",
+      "stride": [
+        4096,
+        128,
+        1
+      ],
+      "contiguous": false,
+      "note": "qkv.split(dim=-1).view(-1,num_heads,head_dim): rows are 128 apart inside one token block, token blocks 4096 apart, so consecutive rows are NOT uniform"
+    },
+    "baseline": "x = x.contiguous() materialises an 8192x128 copy before the kernel, then addresses rows at pid*x_stride_r",
+    "candidate": "segmented addressing row_start = (pid//rows_per_outer)*x_stride_outer + (pid%rows_per_outer)*x_stride_r, with rows_per_outer=num_heads and x_stride_outer=stride(0); the copy is skipped for unit-last-stride dim==1/2 inputs and retained otherwise",
+    "copy_removed": true,
+    "copy_removed_scope": "this is a REAL copy of 8192*128 float32 = 4 MiB per Q-norm call (and the same for K) that disappears; unlike the earlier 2-D residual-stream case this is not a no-op contiguous() call"
+  },
+  "reproduction": {
+    "project": "/workspace/projects/s60-op-night",
+    "baseline_src": "src/rms_norm_baseline.py sha256 6fae24d0a7cebb23ed8f287a3c40e942aadbdc74afaac9bc24cb68ab75da15a3 (byte-identical to the installed file)",
+    "candidate_src": "src/rms_norm_candidate.py sha256 f8673dc3ae9398237152e9da0f3d5a8be17e6d35a75012a6ab3da17922a45516",
+    "compile_cmd_baseline": "RMS_SRC=src/rms_norm_baseline.py PYTHONPATH=/opt/flagtree COMPILE_ARCH=gcu300 python3.12 src/tt_compile_real.py",
+    "compile_cmd_candidate": "RMS_SRC=src/rms_norm_candidate.py PYTHONPATH=/opt/flagtree COMPILE_ARCH=gcu300 python3.12 src/tt_compile_real.py",
+    "compile_rc": 0,
+    "compiled_specialisations": {
+      "baseline": {
+        "constexprs": {
+          "y_stride_r": 128,
+          "y_stride_c": 1,
+          "x_stride_r": 128,
+          "x_stride_c": 1,
+          "N": 128,
+          "BLOCK_SIZE": 128
+        },
+        "ttir_len": 6442,
+        "llir_len": 38739,
+        "fatbin_bytes": 72694
+      },
+      "candidate_flat": {
+        "constexprs": {
+          "y_stride_r": 128,
+          "y_stride_c": 1,
+          "x_stride_r": 128,
+          "x_stride_c": 1,
+          "N": 128,
+          "BLOCK_SIZE": 128,
+          "x_stride_outer": 0,
+          "rows_per_outer": 1
+        },
+        "ttir_len": 4786,
+        "llir_len": 38739,
+        "fatbin_bytes": 72694
+      },
+      "candidate_split_3d": {
+        "constexprs": {
+          "y_stride_r": 128,
+          "y_stride_c": 1,
+          "x_stride_r": 128,
+          "x_stride_c": 1,
+          "N": 128,
+          "BLOCK_SIZE": 128,
+          "x_stride_outer": 4096,
+          "rows_per_outer": 16
+        },
+        "ttir_len": 5656,
+        "llir_len": 39645,
+        "fatbin_bytes": 73718
+      }
+    },
+    "disasm": "clang-offload-bundler --unbundle --targets=tops-dtu-enflame-tops--gcu300, then llvm-objdump -d -mcpu=gcu300",
+    "runner": "python3.12 tools/run_layout_ab.py  -> logs/layout_ab.json",
+    "runner_result": {
+      "device_ready": false,
+      "blockers": [
+        "/dev/gcuctl (238,0) not mapped in this container",
+        "CapEff=0: the control node cannot be created in-container"
+      ],
+      "pairs": [],
+      "mode": "offline",
+      "cases": {
+        "A_real_qwen3next_q_norm": {
+          "shape": [
+            8,
+            16,
+            128
+          ],
+          "stride": [
+            4096,
+            128,
+            1
+          ],
+          "skip_copy": true,
+          "expected_skip": true,
+          "plan": {
+            "sr": 128,
+            "so": 4096,
+            "rows_per_outer": 16
+          },
+          "address_formula_matched": true,
+          "candidate_max_abs_vs_ref": 0.0,
+          "cand_vs_base_max_abs": 0.0,
+          "bitwise_equal_to_baseline": true,
+          "ok": true
+        },
+        "B_gapped_split_view": {
+          "shape": [
+            8,
+            1,
+            128
+          ],
+          "stride": [
+            8199,
+            128,
+            1
+          ],
+          "skip_copy": true,
+          "expected_skip": true,
+          "plan": {
+            "sr": 128,
+            "so": 8199,
+            "rows_per_outer": 1
+          },
+          "address_formula_matched": true,
+          "candidate_max_abs_vs_ref": 0.0,
+          "cand_vs_base_max_abs": 0.0,
+          "bitwise_equal_to_baseline": true,
+          "ok": true
+        },
+        "C_3d_unsupported_fallback": {
+          "shape": [
+            2,
+            2,
+            4,
+            512
+          ],
+          "stride": [
+            4096,
+            2048,
+            512,
+            1
+          ],
+          "skip_copy": false,
+          "expected_skip": false,
+          "plan": {
+            "sr": 512,
+            "so": 0,
+            "rows_per_outer": 1
+          },
+          "address_formula_matched": true,
+          "candidate_max_abs_vs_ref": 0.0,
+          "cand_vs_base_max_abs": 0.0,
+          "bitwise_equal_to_baseline": true,
+          "ok": true
+        },
+        "D_nonunit_last_stride": {
+          "shape": [
+            8,
+            512
+          ],
+          "stride": [
+            1024,
+            2
+          ],
+          "skip_copy": false,
+          "expected_skip": false,
+          "plan": {
+            "sr": 512,
+            "so": 0,
+            "rows_per_outer": 1
+          },
+          "address_formula_matched": true,
+          "candidate_max_abs_vs_ref": 0.0,
+          "cand_vs_base_max_abs": 0.0,
+          "bitwise_equal_to_baseline": true,
+          "ok": true
+        }
+      },
+      "offline_pass": true,
+      "status": "blocked",
+      "note": "GCU runtime unavailable, so no kernel was executed and no timing exists. The offline check verifies the t*s0 + h*s1 row formula against real tensor pointers and a torch reference for the observed gapped split view and for layouts that must fall back."
+    },
+    "runtime_probe": {
+      "cmd": "./build/probe (topsGetDeviceCount)",
+      "rc": 134,
+      "first_stderr": "EE: [2026-11-19 12:51:49.235] [tid:3427] ase/device_enumerator.c:66:efDeviceEnumeratorCreate open gcuctl failed, err info:No such file or directory.",
+      "efsmi": "Error, driver not loaded"
+    }
+  },
+  "instruction_evidence": {
+    "source": "real Triton compile of the installed kernel and of the candidate, target gcu300",
+    "ir_baseline": "%in_ptr_2 = tt.addptr %in_ptr, %out_ptr_0   (row advance reuses pid*2048)",
+    "ir_candidate_split": "%row_start = arith.divsi %pid, %c16_i32 ; %row_start_1 = arith.remsi %pid, %c16_i32 ; %row_start_3 = arith.addi %row_start_0, %row_start_2 ; %in_ptr += %row_start_3",
+    "asm_div_rem": "the segmented kernel really emits integer divide/remainder: 'd0ca: 65 29 06 1b  l.diva.s r5, r5, r6' and 'e1ea: 25 21 85 13  l.rema.u r4, r4, r5' (asm/real_split_3d.s)",
+    "static_counts": {
+      "baseline": {
+        "entry": "0x1b90",
+        "symbol_bytes": 37728,
+        "n_instr": 6927,
+        "global_ld_w": 44,
+        "global_st_w": 346
+      },
+      "split_3d": {
+        "entry": "0x1b90",
+        "symbol_bytes": 38864,
+        "n_instr": 7126,
+        "global_ld_w": 44,
+        "global_st_w": 347
+      }
+    },
+    "counts_note": "baseline 6927 instr / 37728 B vs split_3d 7126 instr / 38864 B: +199 instructions and +1136 symbol bytes are separate compile-artifact facts, not runtime costs",
+    "claim": "no runtime instruction count, no profiler counter, no measured speedup"
+  },
+  "correctness": {
+    "method": "CPU check of the exact row formula against real tensor data_ptr addresses, plus a torch reference and a bitwise comparison with the baseline copy path",
+    "runner_cases": {
+      "A_real_qwen3next_q_norm": {
+        "shape": [
+          8,
+          16,
+          128
+        ],
+        "stride": [
+          4096,
+          128,
+          1
+        ],
+        "skip_copy": true,
+        "expected_skip": true,
+        "plan": {
+          "sr": 128,
+          "so": 4096,
+          "rows_per_outer": 16
+        },
+        "address_formula_matched": true,
+        "candidate_max_abs_vs_ref": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      },
+      "B_gapped_split_view": {
+        "shape": [
+          8,
+          1,
+          128
+        ],
+        "stride": [
+          8199,
+          128,
+          1
+        ],
+        "skip_copy": true,
+        "expected_skip": true,
+        "plan": {
+          "sr": 128,
+          "so": 8199,
+          "rows_per_outer": 1
+        },
+        "address_formula_matched": true,
+        "candidate_max_abs_vs_ref": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      },
+      "C_3d_unsupported_fallback": {
+        "shape": [
+          2,
+          2,
+          4,
+          512
+        ],
+        "stride": [
+          4096,
+          2048,
+          512,
+          1
+        ],
+        "skip_copy": false,
+        "expected_skip": false,
+        "plan": {
+          "sr": 512,
+          "so": 0,
+          "rows_per_outer": 1
+        },
+        "address_formula_matched": true,
+        "candidate_max_abs_vs_ref": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      },
+      "D_nonunit_last_stride": {
+        "shape": [
+          8,
+          512
+        ],
+        "stride": [
+          1024,
+          2
+        ],
+        "skip_copy": false,
+        "expected_skip": false,
+        "plan": {
+          "sr": 512,
+          "so": 0,
+          "rows_per_outer": 1
+        },
+        "address_formula_matched": true,
+        "candidate_max_abs_vs_ref": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      }
+    },
+    "pass": true,
+    "extended_suite": {
+      "A_real_qwen3next_q_norm": {
+        "shape": [
+          8,
+          16,
+          128
+        ],
+        "stride": [
+          4096,
+          128,
+          1
+        ],
+        "N": 128,
+        "M": 128,
+        "guard_skips_copy": true,
+        "expected_skip": true,
+        "plan": {
+          "sr": 128,
+          "sc": 1,
+          "so": 4096,
+          "rpo": 16
+        },
+        "address_formula_matched": true,
+        "baseline_max_abs": 0.0,
+        "candidate_max_abs": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      },
+      "B_real_qwen3next_k_norm": {
+        "shape": [
+          8,
+          8,
+          128
+        ],
+        "stride": [
+          4096,
+          128,
+          1
+        ],
+        "N": 128,
+        "M": 64,
+        "guard_skips_copy": true,
+        "expected_skip": true,
+        "plan": {
+          "sr": 128,
+          "sc": 1,
+          "so": 4096,
+          "rpo": 8
+        },
+        "address_formula_matched": true,
+        "baseline_max_abs": 0.0,
+        "candidate_max_abs": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      },
+      "C_split_with_row_gap": {
+        "shape": [
+          8,
+          1,
+          128
+        ],
+        "stride": [
+          8199,
+          128,
+          1
+        ],
+        "N": 128,
+        "M": 8,
+        "guard_skips_copy": true,
+        "expected_skip": true,
+        "plan": {
+          "sr": 128,
+          "sc": 1,
+          "so": 8199,
+          "rpo": 1
+        },
+        "address_formula_matched": true,
+        "baseline_max_abs": 0.0,
+        "candidate_max_abs": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      },
+      "D_contiguous_2d": {
+        "shape": [
+          8,
+          2048
+        ],
+        "stride": [
+          2048,
+          1
+        ],
+        "N": 2048,
+        "M": 8,
+        "guard_skips_copy": true,
+        "expected_skip": true,
+        "plan": {
+          "sr": 2048,
+          "sc": 1,
+          "so": 0,
+          "rpo": 1
+        },
+        "address_formula_matched": true,
+        "baseline_max_abs": 0.0,
+        "candidate_max_abs": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      },
+      "E_4d_outer_fallback": {
+        "shape": [
+          2,
+          2,
+          4,
+          2048
+        ],
+        "stride": [
+          16384,
+          8192,
+          2048,
+          1
+        ],
+        "N": 2048,
+        "M": 16,
+        "guard_skips_copy": false,
+        "expected_skip": false,
+        "plan": {
+          "sr": 2048,
+          "sc": 1,
+          "so": 0,
+          "rpo": 1
+        },
+        "address_formula_matched": true,
+        "baseline_max_abs": 0.0,
+        "candidate_max_abs": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      },
+      "F_nonunit_last_stride": {
+        "shape": [
+          8,
+          2048
+        ],
+        "stride": [
+          4096,
+          2
+        ],
+        "N": 2048,
+        "M": 8,
+        "guard_skips_copy": false,
+        "expected_skip": false,
+        "plan": {
+          "sr": 2048,
+          "sc": 1,
+          "so": 0,
+          "rpo": 1
+        },
+        "address_formula_matched": true,
+        "baseline_max_abs": 0.0,
+        "candidate_max_abs": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      },
+      "G_last_dim_mismatch": {
+        "shape": [
+          8,
+          2048
+        ],
+        "stride": [
+          2048,
+          1
+        ],
+        "N": 1024,
+        "M": 16,
+        "guard_skips_copy": false,
+        "expected_skip": false,
+        "plan": {
+          "sr": 1024,
+          "sc": 1,
+          "so": 0,
+          "rpo": 1
+        },
+        "address_formula_matched": true,
+        "baseline_max_abs": 0.0,
+        "candidate_max_abs": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      }
+    },
+    "extended_pass": true,
+    "branch_coverage": {
+      "skip_copy": [
+        "A_real_qwen3next_q_norm",
+        "B_real_qwen3next_k_norm",
+        "C_split_with_row_gap",
+        "D_contiguous_2d"
+      ],
+      "retain_copy": [
+        "E_4d_outer_fallback",
+        "F_nonunit_last_stride",
+        "G_last_dim_mismatch"
+      ]
+    },
+    "device_result_verified": false,
+    "scope_limit": "no GCU kernel was executed: the compiled variants are not run here"
+  },
+  "pairs": [],
+  "limitations": [
+    "Device work blocked and reproduced by the runner itself: /dev/gcuctl (238,0) is unmapped, CapEff=0000000000000000 and /dev is not writable, so the control node cannot be created. tools/run_layout_ab.py therefore takes its offline branch (status=blocked) before importing torch_gcu; topsGetDeviceCount aborts rc=134 and efsmi -L prints 'Error, driver not loaded'.",
+    "pairs is empty: no GCU kernel ran, no TOPS profiler counter, no device trace, no end-to-end vLLM latency/throughput and no token/logit comparison. No speedup is claimed.",
+    "Static instruction counts and symbol sizes are compile artifacts of one sample (M=8192, N=128, float32), not runtime measurements.",
+    "The removed copy is verified only at the address/aliasing level on CPU; the claim that a device copy kernel disappears is not measured."
+  ],
+  "next_direction": "Map /dev/gcuctl (238,0), then run tools/run_layout_ab.py --device unchanged: it already compares baseline vs candidate on the real qwen3_next split view and on a 4-D fallback, and does warmup + synchronize + interleaved pairs. Use a TOPS profiler copy counter or device trace to confirm the 4 MiB contiguous() copy is gone for the Q/K-norm case, then measure end-to-end qwen3_next decode/prefill latency and compare token/logit output against the unpatched path."
+}

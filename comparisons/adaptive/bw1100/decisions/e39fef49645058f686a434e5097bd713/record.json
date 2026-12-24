@@ -1,0 +1,27 @@
+{
+  "id": "e39fef49645058f686a434e5097bd713",
+  "created": "2026-11-20T06:05:12.253287+00:00",
+  "scope": "海光 BW1101 / DTK HIP gfx938 / fused residual RMSNorm / model",
+  "verified": false,
+  "evidence": {
+    "blocker": null
+  },
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "68287107627a4da8a0aea5fbd8379fb7",
+      "completed_utc": "2026-11-20T06:01:57.510777+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "missing-final/v1",
+      "backend": "evidence-policy"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 13
+    }
+  }
+}

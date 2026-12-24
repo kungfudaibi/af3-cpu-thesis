@@ -1,0 +1,262 @@
+{
+  "mid": {
+    "total_export_events": 136466,
+    "hlo_event_span_seconds": 3.997174346,
+    "hlo_event_count": {
+      "token_transformer_transition": 1488,
+      "token_transformer_other": 4344,
+      "token_transformer_attention": 895,
+      "unresolved": 2533,
+      "atom_decoder_transformer": 778,
+      "diffusion_sampling_other": 855,
+      "denoiser_other": 334,
+      "atom_encoder_transformer": 778,
+      "atom_decoder_other": 16,
+      "atom_encoder_other": 10
+    },
+    "summed_hlo_event_seconds": {
+      "token_transformer_transition": 1.0419097479999984,
+      "token_transformer_other": 1.251221343,
+      "token_transformer_attention": 1.3775533969999973,
+      "unresolved": 0.06707444000000007,
+      "atom_decoder_transformer": 0.8075167499999987,
+      "diffusion_sampling_other": 0.01574168100000001,
+      "denoiser_other": 0.12832564900000007,
+      "atom_encoder_transformer": 0.8132499119999995,
+      "atom_decoder_other": 0.005023243,
+      "atom_encoder_other": 0.017767566999999998
+    },
+    "hot_operations": [
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.127",
+        "summed_seconds": 0.220243316
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.70",
+        "summed_seconds": 0.14907803900000002
+      },
+      {
+        "scope": "token_transformer_transition",
+        "op": "ynn_fusion.119",
+        "summed_seconds": 0.141083956
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.89",
+        "summed_seconds": 0.125281225
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.108",
+        "summed_seconds": 0.11762160300000002
+      },
+      {
+        "scope": "token_transformer_transition",
+        "op": "ynn_fusion.62",
+        "summed_seconds": 0.09107731400000003
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.131",
+        "summed_seconds": 0.08790539599999998
+      },
+      {
+        "scope": "token_transformer_transition",
+        "op": "ynn_fusion.118",
+        "summed_seconds": 0.07279816000000001
+      },
+      {
+        "scope": "token_transformer_transition",
+        "op": "ynn_fusion.100",
+        "summed_seconds": 0.072727591
+      },
+      {
+        "scope": "token_transformer_transition",
+        "op": "ynn_fusion.81",
+        "summed_seconds": 0.072533922
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.130",
+        "summed_seconds": 0.068124807
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.129",
+        "summed_seconds": 0.06309810699999999
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.74",
+        "summed_seconds": 0.05894323000000001
+      },
+      {
+        "scope": "token_transformer_other",
+        "op": "ynn_fusion.135",
+        "summed_seconds": 0.051955140000000004
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.126",
+        "summed_seconds": 0.05023578499999999
+      },
+      {
+        "scope": "atom_decoder_transformer",
+        "op": "ynn_fusion.330",
+        "summed_seconds": 0.04980306600000001
+      },
+      {
+        "scope": "token_transformer_other",
+        "op": "ynn_fusion.132",
+        "summed_seconds": 0.049479511000000004
+      },
+      {
+        "scope": "atom_encoder_transformer",
+        "op": "ynn_fusion.211",
+        "summed_seconds": 0.049342194000000006
+      },
+      {
+        "scope": "token_transformer_other",
+        "op": "ynn_fusion.136",
+        "summed_seconds": 0.04757513499999999
+      },
+      {
+        "scope": "token_transformer_transition",
+        "op": "ynn_fusion.61",
+        "summed_seconds": 0.04751254399999999
+      }
+    ]
+  },
+  "late": {
+    "total_export_events": 131295,
+    "hlo_event_span_seconds": 3.9979853880000005,
+    "hlo_event_count": {
+      "atom_encoder_transformer": 829,
+      "token_transformer_transition": 1440,
+      "token_transformer_attention": 870,
+      "token_transformer_other": 4205,
+      "denoiser_other": 199,
+      "atom_decoder_transformer": 785,
+      "unresolved": 1384,
+      "diffusion_sampling_other": 445,
+      "atom_encoder_other": 11,
+      "atom_decoder_other": 14
+    },
+    "summed_hlo_event_seconds": {
+      "atom_encoder_transformer": 0.872565276000001,
+      "token_transformer_transition": 1.0234500719999986,
+      "token_transformer_attention": 1.3699621210000006,
+      "token_transformer_other": 1.1853295470000007,
+      "denoiser_other": 0.08420972699999997,
+      "atom_decoder_transformer": 0.8144290679999986,
+      "unresolved": 0.03919306700000014,
+      "diffusion_sampling_other": 0.0074231670000000005,
+      "atom_encoder_other": 0.017517653999999997,
+      "atom_decoder_other": 0.004992153
+    },
+    "hot_operations": [
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.108",
+        "summed_seconds": 0.2434666500000001
+      },
+      {
+        "scope": "token_transformer_transition",
+        "op": "ynn_fusion.100",
+        "summed_seconds": 0.146362781
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.89",
+        "summed_seconds": 0.124425642
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.70",
+        "summed_seconds": 0.12436128600000002
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.127",
+        "summed_seconds": 0.12433404699999998
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.112",
+        "summed_seconds": 0.08917322600000001
+      },
+      {
+        "scope": "token_transformer_transition",
+        "op": "ynn_fusion.99",
+        "summed_seconds": 0.077793328
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.111",
+        "summed_seconds": 0.075616391
+      },
+      {
+        "scope": "token_transformer_transition",
+        "op": "ynn_fusion.119",
+        "summed_seconds": 0.073975811
+      },
+      {
+        "scope": "token_transformer_transition",
+        "op": "ynn_fusion.62",
+        "summed_seconds": 0.07325641799999998
+      },
+      {
+        "scope": "token_transformer_transition",
+        "op": "ynn_fusion.81",
+        "summed_seconds": 0.07293572799999998
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.110",
+        "summed_seconds": 0.064747292
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.107",
+        "summed_seconds": 0.05884314799999999
+      },
+      {
+        "scope": "token_transformer_transition",
+        "op": "ynn_fusion.105",
+        "summed_seconds": 0.05193520700000001
+      },
+      {
+        "scope": "token_transformer_other",
+        "op": "ynn_fusion.116",
+        "summed_seconds": 0.051564803000000006
+      },
+      {
+        "scope": "token_transformer_other",
+        "op": "ynn_fusion.113",
+        "summed_seconds": 0.05136207999999999
+      },
+      {
+        "scope": "atom_decoder_transformer",
+        "op": "ynn_fusion.296",
+        "summed_seconds": 0.050578798
+      },
+      {
+        "scope": "atom_encoder_transformer",
+        "op": "ynn_fusion.279",
+        "summed_seconds": 0.04900874100000001
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.74",
+        "summed_seconds": 0.047383580999999994
+      },
+      {
+        "scope": "token_transformer_attention",
+        "op": "ynn_fusion.131",
+        "summed_seconds": 0.04630584
+      }
+    ]
+  }
+}

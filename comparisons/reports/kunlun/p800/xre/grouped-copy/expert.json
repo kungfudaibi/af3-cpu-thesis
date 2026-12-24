@@ -1,0 +1,5 @@
+{
+  "group": 4,
+  "rationale": "No prior measurements or reviews exist (history is empty), so there is no past evidence favoring any specific grouping factor. The baseline uses 16 copies; testing a mid-range factor of 4 gives a meaningful reduction in XRE copy submissions (16 -> 4) while keeping the grouping/metadata-staging overhead modest, which is the regime the hypothesis targets. Factors 8 and 16 would approach the baseline and leave little room to detect a grouping benefit, while factor 2 offers only a small reduction and may not stress the tradeoff. This is a first decision point, not an evidence-based optimum.",
+  "next_model_level_test": "If byte checks pass and grouped staging latency is lower than the 16-copy baseline in both alternating execution orders, advance the group=4 path to a representative small-batch MoE dispatch benchmark on P800 XRE; otherwise retain the 16-copy baseline and do not advance."
+}

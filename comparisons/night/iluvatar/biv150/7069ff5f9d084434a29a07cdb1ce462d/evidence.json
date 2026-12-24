@@ -1,0 +1,70 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "clang -x ivcore",
+    "disassembler": "ixobjdump --sass"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16/float16, fp32 accumulate",
+    "eps": 1e-05
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {
+    "h2_92B": {
+      "observed": "h2_t256 loads 23 dwords = 92 B/thread vs the 96 B full-re-read model",
+      "tools": [
+        "tools/h2_reread_trace.py",
+        "tools/slice.py"
+      ],
+      "exact_rule": "after the last sl_barrier each store delimits one output tile; instructions between two stores belong to the later store's tile. No line-distance threshold.",
+      "tiles": 8,
+      "row_loads_post_barrier": 7,
+      "weight_loads": 8,
+      "missing_row_loads": 1,
+      "row_less_tile": 3,
+      "arithmetic": "32 (first pass) + 32 (weight) + 28 (7 re-reads) = 92 B",
+      "provenance_correction": {
+        "withdrawn": "the previous run said the row-less tile reused tile 1's element (via a GAP=6 line grouping)",
+        "now": "both halves of tile 3's store slice back to L19, its own 0xc00 first-pass load, through L39/L40/L44 then L217/L218",
+        "meaning": "h2 already keeps 1 of 8 tiles live across the barrier; it is a one-eighth version of the same idea as u4"
+      },
+      "effect_on_candidate": "none: u4 keeps all 8 tiles, so 92->64 vs h2 (28 B) and 96->64 vs v4 (32 B) both still hold",
+      "scope": [
+        "straight-line region only: last barrier to a store",
+        "linear scan, no control-flow reconstruction",
+        "single build, THREADS=256, compiler line in out/build_log.txt"
+      ]
+    }
+  },
+  "correctness": {},
+  "pairs": [],
+  "limitations": [
+    "Device unavailable (cuInit=1001).",
+    "pairs empty; no timing data."
+  ],
+  "next_direction": "Confirm the grouping with the real tile index, then finalize."
+}

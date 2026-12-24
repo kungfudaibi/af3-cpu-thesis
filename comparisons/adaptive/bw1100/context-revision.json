@@ -1,0 +1,6 @@
+{
+  "installed": "2026-11-20T01:28:38.160046+00:00",
+  "transport_sha256": "e7dde260128148e678c96d2d8687f5cf8979c23c5b576ac49fdebe87bfca4347",
+  "server_sha256": "b48cc21f0c30f72cfda90f6f4828554835743c53188e1ae6a89272606ebf5a03",
+  "method": "Verified loopback-only SSH relay to the provider using the Mac uplink; keep previous device validation"
+}

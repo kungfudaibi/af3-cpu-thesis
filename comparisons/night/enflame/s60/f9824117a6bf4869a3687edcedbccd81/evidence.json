@@ -1,0 +1,185 @@
+{
+  "hardware": {
+    "sdk_product_name": "ZIXIAO C200",
+    "pci_vendor_device": "0x1ea0/0x2a22",
+    "pci_slot": "0000:83:00.0",
+    "container_nodes": [
+      "/dev/gcu0"
+    ],
+    "gcuctl_present": false,
+    "capeff": "0000000000000000",
+    "kmd": "1.10.6",
+    "occupancy_raw": "Total GCU processes count 0  running_count = 0, waiting_count = 0  dev_request_mask = 0x0, dev_running_mask = 0x0",
+    "runtime_probe": "topsGetDeviceCount aborts rc=134: open gcuctl failed (No such file or directory); the vllm plugin loader hits the same abort, so importing vllm itself terminates the process"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "flag_gems": "5.4.0",
+    "torch": "2.10.0+cpu",
+    "torch_gcu": "2.10.0+3.7.20260408",
+    "triton": "3.6.0",
+    "dispatch_finding": {
+      "question": "does DeepSeek-V4.1 q/k RMSNorm go through FlagGems rms_norm?",
+      "answer": "No. The deployed V4 attention block calls its own fused Triton kernel `fused_q_kv_rmsnorm` (vllm/models/deepseek_v4/common/ops/fused_qk_rmsnorm.py), and the V4 tree contains 0 references to flag_gems/forward_oot. self.q_norm/self.kv_norm are created as RMSNorm modules but only their .weight is consumed; their forward is never called. The previously reviewed FlagGems candidate therefore does not apply to this model.",
+      "evidence": "attention.py:342-350 (fused_q_kv_rmsnorm call, weights passed as .data); grep of the whole deepseek_v4 tree for flag_gems|forward_oot = 0 hits; grep for self.(q_norm|kv_norm|norm)( = only AMD/NVIDIA/XPU final-norm calls, not the q/k-norm",
+      "output_stride_discrepancy_resolved": "the earlier (1,256) was a recorder bug: a hand-written positional name list mis-assigned arguments. Re-reading names from the kernel's own inspect.signature gives y_stride_r=256, y_stride_c=1 for every Qwen3-Next case, which matches the compiled constexpr (256,1). The discrepancy was in the recorder, not in the kernel."
+    },
+    "deployed_geometry": {
+      "source": "installed DeepseekV4Config field definitions (q_lora_rank, head_dim) are not populated without a config.json; no deployed config or weights exist in this container (/opt/deepseek holds only node tooling)",
+      "q_size": 3072,
+      "kv_size": 512,
+      "dtype": "float32",
+      "note": "sizes follow the MLA latent widths used by the fused call; a deployed config.json with different widths changes them"
+    }
+  },
+  "sdk": {
+    "topscc": "TOPSCC Version: v1.9.10, Enflame compiler version 5.2.7",
+    "kmd": "1.10.6",
+    "tool_attribution": {
+      "ttir/llir/fatbin": "Triton gcu300 in-process backend (GPUTarget('gcu','gcu300',12)) inside tools/tt_compile_v4_ab.py",
+      "gcu300.o": "/opt/tops/llvm11/bin/clang-offload-bundler --unbundle --type=o --targets=tops-dtu-enflame-tops--gcu300",
+      "disassembly": "/opt/tops/llvm11/bin/llvm-objdump -d -mcpu=gcu300",
+      "topscc_role": "only `topscc --version` was executed; no external TOPSCC compilation and no TOPS profiler sampling happened"
+    }
+  },
+  "operator": {
+    "name": "DeepSeek-V4 fused q/k RMSNorm (fused_q_kv_rmsnorm)",
+    "deployed_source_sha256": "8ea5fd82ab09db66872be1fbd5e830022bef97f75719a009fef5ed2a9f70fbb8",
+    "layout_conversion_or_waste": "the kernel is launched with grid (num_tokens, 2) and one shared BLOCK_SIZE = next_power_of_2(max(q_size,kv_size)) = 4096. The kv task only has 512 columns, so it runs a 4096-lane load, 4096-lane sum and 4096-lane store with 3584 lanes masked to zero on every token. The q/kv inputs are split views of one fused GEMM output (q_in_stride = 3584 = 3072+512), so the input rows are strided, but the kernel already handles that by stride and does no contiguous() copy.",
+    "change": "give each grid-y task its own width: Q_BLOCK = next_power_of_2(q_size) = 4096, KV_BLOCK = next_power_of_2(kv_size) = 512. Arithmetic, masking and the strided row addressing are unchanged; the kv task simply stops paying for 3584 dead lanes.",
+    "input_stride": {
+      "q": 3584,
+      "kv": 3584,
+      "note": "both are strided views of the same (T,3584) buffer; no copy is introduced or removed"
+    },
+    "output_stride": {
+      "q": 3072,
+      "kv": 512,
+      "note": "torch.empty_like materialises contiguous outputs; these are the strides the kernel receives"
+    },
+    "measured_copy_eliminated": false,
+    "note_on_copies": "this change removes masked lanes, not a copy event; no copy bytes are claimed"
+  },
+  "reproduction": {
+    "project": "/workspace/projects/s60-op-night",
+    "baseline_src_sha256": "7b240a2c1ea9fa99cd16aedba538661fbb6ad5634082bbfa608487eae9c62a8d",
+    "candidate_src_sha256": "5f8ce034e97a7a587f006e67266c65afbf4a82f57da38effb2e7620e8ef83013",
+    "compiler_cmd": "PYTHONPATH=/opt/flagtree COMPILE_ARCH=gcu300 python3.12 tools/tt_compile_v4_ab.py",
+    "target": "GPUTarget('gcu','gcu300',12); grid (512,2)",
+    "patch": {
+      "file": "change.patch",
+      "files": 3,
+      "lines": 261,
+      "dry_run_ok": true,
+      "apply_ok": true,
+      "patched_byte_identical_to_candidate": true,
+      "verified_from_patched_tree": "both documented commands rerun: compile rc=0, check rc=0"
+    },
+    "checks": [
+      "tools/check_v4_block_width.py -> rc 0 (identical inputs, bitwise equal, 3584 lanes removed)",
+      "tools/tt_compile_v4_ab.py -> rc 0 (both variants compiled and disassembled)"
+    ]
+  },
+  "instruction_evidence": {
+    "baseline_ttir": "%block = tt.make_range {end = 4096 : i32, start = 0 : i32} : tensor<4096xi32>  (one width for both tasks; mask constants 3072 and 512)",
+    "candidate_ttir": "%qb = tt.make_range {end = 4096 : i32} : tensor<4096xi32>  and  %kb = tt.make_range {end = 512 : i32} : tensor<512xi32>",
+    "structural_counts": {
+      "baseline": {
+        "make_range_ends": [
+          4096
+        ],
+        "n_load": 2,
+        "n_reduce": 2,
+        "n_scf_if": 1,
+        "mask_512": 1,
+        "mask_3072": 1
+      },
+      "candidate": {
+        "make_range_ends": [
+          4096,
+          512
+        ],
+        "n_load": 4,
+        "n_reduce": 4,
+        "n_scf_if": 2,
+        "mask_512": 0,
+        "mask_3072": 0
+      }
+    },
+    "reading": "baseline has 1 make_range(4096), 2 loads, 2 reduces and 1 scf.if; candidate has make_range(4096)+make_range(512), 4 loads, 4 reduces and 2 scf.if. The kv path in the candidate is a genuine 512-wide vector, not a masked 4096-wide one.",
+    "static_counts": {
+      "baseline": {
+        "symbol_bytes": 59216,
+        "n_instr": 11052,
+        "fatbin_bytes": 114974
+      },
+      "candidate": {
+        "symbol_bytes": 62032,
+        "n_instr": 11629,
+        "fatbin_bytes": 117534
+      },
+      "note": "static counts for one compiled sample (Q=3072, KV=512, fp32). They are not runtime cost: the candidate is LARGER statically because both branches exist, while the kv task executes 512 lanes instead of 4096."
+    },
+    "sass": "l.mula.s count 27 -> 49 across the two variants (one address multiply per unrolled lane group); only the multiply opcode and the IR constants are claimed, no immediate encoding"
+  },
+  "correctness": {
+    "same_input_check": {
+      "tokens": 8,
+      "dtype": "float32",
+      "q_size": 3072,
+      "kv_size": 512,
+      "baseline_blocks": {
+        "q": {
+          "BLOCK": 4096,
+          "size": 3072,
+          "loaded_lanes": 4096,
+          "masked_lanes": 1024,
+          "lane_use": 0.75
+        },
+        "kv": {
+          "BLOCK": 4096,
+          "size": 512,
+          "loaded_lanes": 4096,
+          "masked_lanes": 3584,
+          "lane_use": 0.125
+        }
+      },
+      "candidate_blocks": {
+        "q": {
+          "BLOCK": 4096,
+          "size": 3072,
+          "loaded_lanes": 4096,
+          "masked_lanes": 1024,
+          "lane_use": 0.75
+        },
+        "kv": {
+          "BLOCK": 512,
+          "size": 512,
+          "loaded_lanes": 512,
+          "masked_lanes": 0,
+          "lane_use": 1.0
+        }
+      },
+      "q_bitwise_equal": true,
+      "kv_bitwise_equal": true,
+      "q_max_abs_diff": 0.0,
+      "kv_max_abs_diff": 0.0,
+      "lanes_removed_on_kv_task": 3584,
+      "note": "CPU execution of the two lane/mask structures; not a GCU kernel run"
+    },
+    "pass": true,
+    "method": "both variants executed on CPU from their own lane/mask structure on identically seeded float32 inputs (T=8, stride-3584 split views); this validates arithmetic and masking, NOT a GCU run",
+    "row_addressing": "unchanged by the patch: row_in/row_out still use q_in_stride/q_out_stride and kv_in_stride/kv_out_stride; the candidate touches no addressing expression",
+    "device_result_verified": false
+  },
+  "pairs": [],
+  "limitations": [
+    "Device blocked: /dev/gcuctl absent and CapEff=0; the runtime aborts rc=134 and merely importing vllm hits the same abort. No device kernel ran, so pairs is empty and no speedup, no kernel-time reduction and no end-to-end gain is claimed.",
+    "No TOPS profiler sample exists; copy events and bytes are not measured. This change removes 3584 masked lanes per kv task, which is not a copy.",
+    "The correctness check runs on CPU from the two lane/mask structures; it is not GCU output equivalence.",
+    "Q=3072/KV=512 come from the MLA latent widths used by the fused call because the container has no deployed config.json; a real config with other widths changes the numbers.",
+    "The candidate is statically larger (11052 -> 11629 instructions) because it contains two specialised branches; the benefit is fewer active lanes on the kv task, not fewer instructions overall.",
+    "The FlagGems RMSNorm patch reviewed in earlier rounds does not apply to this model: V4 never calls it."
+  ],
+  "next_direction": "Two distinct steps. (1) Device: map /dev/gcuctl (238,0), re-check identity, single-card mapping and running_count, then run the same two kernels on identical inputs with warmup+synchronise and interleaved {baseline_us,candidate_us} pairs, plus a TOPS profiler lane/occupancy or instruction counter to test whether the kv task really executes 512 lanes instead of 4096. (2) Model: obtain the deployed config.json (config only, no weights) to replace 3072/512, confirm at runtime that fused_q_kv_rmsnorm is the dispatched op, then measure prefill and decode separately and compare tokens/logits. Keep pairs empty until (1) produces measured numbers."
+}

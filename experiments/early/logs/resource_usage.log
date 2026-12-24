@@ -1,0 +1,23 @@
+Running as unit: af3-inference3-20261006.service; invocation ID: e2865f02da4e4ff0825333d696fdba99
+{
+  "command": [
+    "/home/researcher/af3-cpu-experiment/.venv/bin/python",
+    "run_alphafold.py",
+    "--json_path=/home/researcher/af3-cpu-experiment/inputs/37aa_2JO9.json",
+    "--model_dir=/home/researcher/af3-cpu-experiment/weights",
+    "--norun_data_pipeline",
+    "--output_dir=/home/researcher/af3-cpu-experiment/output",
+    "--fastnn=False"
+  ],
+  "returncode": 0,
+  "timed_out": false,
+  "wall_seconds": 199.04903071699664,
+  "peak_rss_kib": 3177280,
+  "user_seconds": 385.951058,
+  "system_seconds": 3.016366
+}
+Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+Service runtime: 3min 19.116s
+CPU time consumed: 6min 29.250s
+Memory peak: 3.9G (swap: 0B)

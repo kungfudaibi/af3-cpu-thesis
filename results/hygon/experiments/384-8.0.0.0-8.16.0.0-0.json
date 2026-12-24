@@ -1,0 +1,278 @@
+{
+  "pid": 3995,
+  "start": "2026-12-22T10:38:09.067347+08:00",
+  "status": "complete",
+  "scope": "synthetic CPU SDPA",
+  "history": [
+    {
+      "length": 384,
+      "seed": 245,
+      "order": "alternating",
+      "base_ms": [
+        42.975008487701416,
+        43.000828474760056,
+        43.006788939237595,
+        42.949967086315155,
+        42.88018494844437,
+        42.97834727913141,
+        42.807803489267826,
+        42.925906367599964,
+        42.946746572852135,
+        43.01370773464441,
+        42.88943577557802,
+        43.023768812417984
+      ],
+      "candidate_ms": [
+        47.94769547879696,
+        45.32869905233383,
+        44.81442831456661,
+        45.12312449514866,
+        45.067853294312954,
+        45.07291316986084,
+        44.79263722896576,
+        45.72808835655451,
+        44.849989004433155,
+        45.2338270843029,
+        44.90046855062246,
+        45.45929096639156
+      ],
+      "base_max_error": 0.0,
+      "base_profile": [
+        [
+          "aten::_scaled_dot_product_flash_attention_for_cpu",
+          43.48529899999999,
+          1
+        ],
+        [
+          "aten::empty_strided",
+          0.03270100000000002,
+          1
+        ],
+        [
+          "aten::scaled_dot_product_attention",
+          0.022561000000001514,
+          1
+        ],
+        [
+          "aten::transpose",
+          0.02255000000000848,
+          6
+        ],
+        [
+          "aten::as_strided",
+          0.017610000000000015,
+          7
+        ],
+        [
+          "aten::empty_like",
+          0.010009999999999962,
+          1
+        ]
+      ],
+      "base_hardware": {
+        "pmu": {
+          "unavailable": "Permission denied",
+          "event": 0
+        },
+        "cpu_seconds_per_wall": 7.874398369893774,
+        "diagnostic_ms": 43.44548098742962,
+        "qk_pv_gflops": 111.21612877063161,
+        "minimum_io_gbps": 1.212806091737031
+      },
+      "candidate_max_error": 0.0,
+      "candidate_profile": [
+        [
+          "aten::_scaled_dot_product_flash_attention_for_cpu",
+          43.09145799999997,
+          4
+        ],
+        [
+          "aten::cat",
+          0.5810720000000074,
+          1
+        ],
+        [
+          "aten::slice",
+          0.039511000000003633,
+          13
+        ],
+        [
+          "aten::as_strided",
+          0.036109999999969236,
+          41
+        ],
+        [
+          "aten::scaled_dot_product_attention",
+          0.0357200000000048,
+          4
+        ],
+        [
+          "aten::transpose",
+          0.03412200000002952,
+          24
+        ]
+      ],
+      "candidate_hardware": {
+        "pmu": {
+          "unavailable": "Permission denied",
+          "event": 0
+        },
+        "cpu_seconds_per_wall": 8.028949637365473,
+        "diagnostic_ms": 43.81802957504988,
+        "qk_pv_gflops": 110.27054969973511,
+        "minimum_io_gbps": 1.2024946012178144
+      },
+      "correct": true
+    },
+    {
+      "length": 384,
+      "seed": 907,
+      "order": "alternating",
+      "base_ms": [
+        42.92759578675032,
+        43.100460432469845,
+        42.9154671728611,
+        43.123841285705566,
+        43.02084818482399,
+        43.215712532401085,
+        43.041858822107315,
+        42.87588596343994,
+        42.81930439174175,
+        43.03236864507198,
+        43.04671846330166,
+        43.05960889905691
+      ],
+      "candidate_ms": [
+        45.21323647350073,
+        44.98903173953295,
+        45.68506684154272,
+        45.00372149050236,
+        44.99223083257675,
+        45.16549501568079,
+        44.95068080723286,
+        44.789986684918404,
+        44.73405610769987,
+        44.96691096574068,
+        44.95284054428339,
+        44.9772709980607
+      ],
+      "base_max_error": 0.0,
+      "base_profile": [
+        [
+          "aten::_scaled_dot_product_flash_attention_for_cpu",
+          43.157694,
+          1
+        ],
+        [
+          "aten::empty_strided",
+          0.20750400000000002,
+          1
+        ],
+        [
+          "aten::scaled_dot_product_attention",
+          0.01906999999999971,
+          1
+        ],
+        [
+          "aten::transpose",
+          0.01816999999999689,
+          6
+        ],
+        [
+          "aten::as_strided",
+          0.012440000000004602,
+          7
+        ],
+        [
+          "aten::empty",
+          0.007260000000000048,
+          3
+        ]
+      ],
+      "base_hardware": {
+        "pmu": {
+          "unavailable": "Permission denied",
+          "event": 0
+        },
+        "cpu_seconds_per_wall": 7.949928528680798,
+        "diagnostic_ms": 42.9739241177837,
+        "qk_pv_gflops": 112.43651370437595,
+        "minimum_io_gbps": 1.2261143258777978
+      },
+      "candidate_max_error": 0.0,
+      "candidate_profile": [
+        [
+          "aten::_scaled_dot_product_flash_attention_for_cpu",
+          42.94965700000001,
+          4
+        ],
+        [
+          "aten::cat",
+          0.5867129999999962,
+          1
+        ],
+        [
+          "aten::empty_strided",
+          0.037320000000001984,
+          4
+        ],
+        [
+          "aten::scaled_dot_product_attention",
+          0.03591200000000026,
+          4
+        ],
+        [
+          "aten::transpose",
+          0.033481000000005,
+          24
+        ],
+        [
+          "aten::as_strided",
+          0.029410999999988464,
+          41
+        ]
+      ],
+      "candidate_hardware": {
+        "pmu": {
+          "unavailable": "Permission denied",
+          "event": 0
+        },
+        "cpu_seconds_per_wall": 8.157180840829488,
+        "diagnostic_ms": 44.33701063195864,
+        "qk_pv_gflops": 108.97979225773858,
+        "minimum_io_gbps": 1.1884189585397926
+      },
+      "correct": true
+    }
+  ],
+  "experiment": "384-8.0.0.0-8.16.0.0-0",
+  "updated": "2026-12-22T10:38:18.427677+08:00",
+  "cores": [
+    49,
+    60,
+    51,
+    52,
+    50,
+    54,
+    63,
+    61
+  ],
+  "torch": "2.11.0",
+  "calibration": {
+    "copy_gbps": 38.117235592418105,
+    "copy_ms": [
+      7.072743959724903,
+      7.039353251457214,
+      7.0025017485022545,
+      7.048803381621838,
+      7.042364217340946
+    ],
+    "isa": "AVX512",
+    "cache": {
+      "index2": "512K",
+      "index0": "32K",
+      "index3": "16384K",
+      "index1": "32K"
+    }
+  }
+}

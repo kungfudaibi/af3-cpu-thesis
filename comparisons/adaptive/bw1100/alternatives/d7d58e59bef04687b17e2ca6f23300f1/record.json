@@ -1,0 +1,32 @@
+{
+  "id": "d7d58e59bef04687b17e2ca6f23300f1",
+  "created": "2026-11-20T02:31:25.464422+00:00",
+  "scope": "对 gfx938 的 AITER decode 入口做 dispatch trace，确认是否实际命中此前检查的存储路径。",
+  "verified": false,
+  "evidence": {
+    "framework": null,
+    "operator": null,
+    "method": null,
+    "correctness": null
+  },
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "f161605a30e34cf9b732bc2a95310d72",
+      "completed_utc": "2026-11-20T02:20:57.744627+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "Codex CLI configured GPT",
+      "backend": "gpt-codex",
+      "invocation_id": "727b77af8ef849dcb0fbbb988d62188e",
+      "completed_utc": "2026-11-20T02:21:55.096753+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 7
+    }
+  }
+}

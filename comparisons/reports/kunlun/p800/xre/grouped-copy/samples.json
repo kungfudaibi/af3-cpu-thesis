@@ -1,0 +1,171 @@
+{
+  "scope": "host_to_device_microbenchmark",
+  "bytes": 1048576,
+  "baseline_calls": 16,
+  "candidate_calls": 4,
+  "runtime": "/usr/local/xpu/so/libcudart.so",
+  "pairs": [
+    {
+      "baseline": {
+        "us": 262.275,
+        "correct": true
+      },
+      "candidate": {
+        "us": 140.408,
+        "correct": true
+      }
+    },
+    {
+      "candidate": {
+        "us": 136.888,
+        "correct": true
+      },
+      "baseline": {
+        "us": 262.896,
+        "correct": true
+      }
+    },
+    {
+      "baseline": {
+        "us": 264.906,
+        "correct": true
+      },
+      "candidate": {
+        "us": 133.928,
+        "correct": true
+      }
+    },
+    {
+      "candidate": {
+        "us": 138.357,
+        "correct": true
+      },
+      "baseline": {
+        "us": 263.465,
+        "correct": true
+      }
+    },
+    {
+      "baseline": {
+        "us": 263.195,
+        "correct": true
+      },
+      "candidate": {
+        "us": 136.448,
+        "correct": true
+      }
+    },
+    {
+      "candidate": {
+        "us": 133.608,
+        "correct": true
+      },
+      "baseline": {
+        "us": 268.986,
+        "correct": true
+      }
+    },
+    {
+      "baseline": {
+        "us": 261.806,
+        "correct": true
+      },
+      "candidate": {
+        "us": 134.578,
+        "correct": true
+      }
+    },
+    {
+      "candidate": {
+        "us": 159.978,
+        "correct": true
+      },
+      "baseline": {
+        "us": 262.836,
+        "correct": true
+      }
+    },
+    {
+      "baseline": {
+        "us": 265.115,
+        "correct": true
+      },
+      "candidate": {
+        "us": 135.197,
+        "correct": true
+      }
+    },
+    {
+      "candidate": {
+        "us": 133.548,
+        "correct": true
+      },
+      "baseline": {
+        "us": 268.396,
+        "correct": true
+      }
+    },
+    {
+      "baseline": {
+        "us": 262.906,
+        "correct": true
+      },
+      "candidate": {
+        "us": 135.328,
+        "correct": true
+      }
+    },
+    {
+      "candidate": {
+        "us": 134.298,
+        "correct": true
+      },
+      "baseline": {
+        "us": 262.775,
+        "correct": true
+      }
+    },
+    {
+      "baseline": {
+        "us": 267.806,
+        "correct": true
+      },
+      "candidate": {
+        "us": 133.038,
+        "correct": true
+      }
+    },
+    {
+      "candidate": {
+        "us": 132.418,
+        "correct": true
+      },
+      "baseline": {
+        "us": 266.406,
+        "correct": true
+      }
+    },
+    {
+      "baseline": {
+        "us": 262.886,
+        "correct": true
+      },
+      "candidate": {
+        "us": 134.338,
+        "correct": true
+      }
+    },
+    {
+      "candidate": {
+        "us": 133.508,
+        "correct": true
+      },
+      "baseline": {
+        "us": 263.535,
+        "correct": true
+      }
+    }
+  ],
+  "image_id": "sha256:487e4025ee281481f83b3c1ff18d4952f72f5a8aec4f82539e353c0b9a9355a4",
+  "arch": "x86_64"
+}

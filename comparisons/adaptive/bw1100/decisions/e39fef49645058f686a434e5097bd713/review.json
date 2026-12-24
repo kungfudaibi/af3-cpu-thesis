@@ -1,0 +1,15 @@
+{
+  "status": "agent_failed",
+  "finished": "2026-11-20T06:05:11.880158+00:00",
+  "feedback": {
+    "assessment": "执行器退出，但未返回最终报告。已归档容器返回的产物。",
+    "limitations": "本次专家产物仍需独立复测。",
+    "next_direction": "",
+    "action": "hold"
+  },
+  "agent": {
+    "role": "reviewer",
+    "backend": "evidence-policy",
+    "model": "missing-final/v1"
+  }
+}

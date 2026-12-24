@@ -1,0 +1,42 @@
+{
+  "job": "sdpa-20261222T024010Z",
+  "program": "sdpa",
+  "pid": 4272,
+  "cases": {
+    "37aa_2JO9": [
+      {
+        "elapsed_s": 296.6333449976519,
+        "peak_rss_kib": 6208524,
+        "torch": "2.5.1+cpu",
+        "program": "stock",
+        "calls": 0,
+        "verified": true,
+        "folder": "37aa_2JO9-0"
+      }
+    ]
+  },
+  "status": "failed",
+  "updated": "2026-12-22T02:45:41.047858+00:00",
+  "cores": [
+    41,
+    40,
+    37,
+    36,
+    45,
+    32,
+    47,
+    46
+  ],
+  "signature": {
+    "xfold-env/instrument.py": "31a1ef7e08b7cf28f78e679e0ce32867931e5be5db9182ca2e5fefbe9f9796f1",
+    "xfold-env/requirements-resolved.txt": "c4c051d0eb0f34030f7db1fbcbc017b8590b743c0d61bd5c616ddce129ef47b8",
+    "xfold-env/assets/run_xfold_research.py": "0e18df44141d1ed1d7210d8eb3329fbf24ad6b3a5e7a123196d380b5025f4509",
+    "native_kernel.py": "1fb3340766da378386a58bec5240ca7423025a493261da89028ef6f65bf5b4ed",
+    "xfold-env/processed/37aa_2JO9.json": "8c1d06cf2108c818e785af5e84f2f0a8f46e660b03d5e366f4b292648246c3ce",
+    "xfold-env/processed/583aa_1CF3.json": "20c6c8d7bb3b897476299445cf757567b249c3663e9d8848a54acef942617e59"
+  },
+  "case": "37aa_2JO9",
+  "arm": 1,
+  "active": "sdpa",
+  "error": "exit 1: /root/private_data/thesis-cpu/xfold-env/full/sdpa-20261222T024010Z/37aa_2JO9-1/run.log"
+}

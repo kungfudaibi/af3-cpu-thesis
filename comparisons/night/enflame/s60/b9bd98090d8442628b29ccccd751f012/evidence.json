@@ -1,0 +1,38 @@
+{
+  "hardware": {
+    "sdk_product_name": "ZIXIAO C200",
+    "pci_vendor_device": "0x1ea0/0x2a22",
+    "pci_slot": "0000:83:00.0",
+    "container_nodes": [
+      "/dev/gcu0"
+    ],
+    "gcuctl_present": false,
+    "occupancy_raw": "Total GCU processes count 0 \n\t running_count = 0, waiting_count = 0 \n\t dev_request_mask = 0x0, dev_running_mask = 0x0",
+    "kmd": "1.10.6"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "flag_gems": "5.4.0",
+    "dispatch_status": "pending"
+  },
+  "sdk": {
+    "topscc": "TOPSCC Version: v1.9.10 Enflame compiler version 5.2.7 "
+  },
+  "operator": {
+    "status": "pending"
+  },
+  "reproduction": {
+    "probe": "topsGetDeviceCount rc=134; /dev/gcuctl absent"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "/dev/gcuctl (238,0) unmapped, CapEff=0: device runtime unavailable"
+  ],
+  "next_direction": "re-audit rows_per_outer=1 with outer stride 8199 in the compiled candidate"
+}

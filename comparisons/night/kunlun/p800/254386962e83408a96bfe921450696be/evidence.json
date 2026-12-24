@@ -1,0 +1,46 @@
+{
+  "hardware": {
+    "assigned_mapping": "/dev/xpu0 (single card); /dev/xpuctrl control node present",
+    "device_node_mode": "crw-rw-rw- 1 root root 195,   0 Nov 19 08:05 /dev/xpu0",
+    "pci_sysfs": "--vendor\n0x1a03\n--device\n0x2000\n--uevent\nDRIVER=ast\nPCI_CLASS=30000\nPCI_ID=1A03:2000\nPCI_SUBSYS_ID=1A03:2000\nPCI_SLOT_NAME=0000:68:00.0\nMODALIAS=pci:v00001A03d00002000sv00001A03sd00002000bc03sc00i00",
+    "driver_drm_version": "drm 1.1.0 20060810",
+    "identity_source": "container /sys/class/drm and /dev nodes only; no device open, no xpu-smi call",
+    "occupancy": "no readable process holds /dev/xpu0 (visibility limited to permitted /proc entries)",
+    "occupancy_status": "unknown/indeterminate from container-visible /proc; card 0 reported as serving an existing workload, so no device work submitted",
+    "device_work_submitted": false
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos (installed metadata; differs from the 0.32.0+flagos quoted in earlier session context)",
+    "vllm_plugin_fl": "0.3.0",
+    "torch": "2.9.0+cu129",
+    "python_runtime": "Python 3.11.15\nbash: line 19: /flagos/bin/python: Permission denied",
+    "note": "metadata read offline from /flagos site-packages; imports not executed"
+  },
+  "sdk": {
+    "status": "pending inspection",
+    "candidate_xpu_sdk": "/usr/local/xpu (xpu-smi binary present); version not yet verified"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather + zero",
+    "framework_call_site": "pending source confirmation"
+  },
+  "reproduction": {
+    "status": "pending",
+    "raw_probe": "== REF ==\ntotal 104\ndrwxr-xr-x 4 1000 root 4096 Nov 19 10:14 .\ndrwxr-xr-x 3 1000 root   33 Nov 19 10:18 ..\n-rw-r--r-- 1 1000 root 5704 Nov 19 10:14 README.md\n-rw-r--r-- 1 1000 root 3246 Nov 19 10:14 analyze.py\n-rw-r--r-- 1 1000 root 1119 Nov 19 10:14 apply_candidate.py\n-rw-r--r-- 1 1000 root 5449 Nov 19 10:14 candidate-quality.json\ndrwx------ 2 1000 root  316 Nov 19 10:18 candidate-traces\n-rw-r--r-- 1 1000 root 2602 Nov 19 10:14 capture.py\n-rw-r--r-- 1 1000 root 1241 Nov 19 10:14 card-time.json\n-rw-r--r-- 1 1000 root  775 Nov 19 10:14 check_kernel.py\n-rw-r--r-- 1 1000 root 1282 Nov 19 10:14 collect_baseline.py\n-rw-r--r-- 1 1000 root 1858 Nov 19 10:14 decode-submit.json\n-rw-r--r-- 1 1000 root 3282 Nov 19 10:14 experiment.py\n-rw-r--r-- 1 1000 root 1100 Nov 19 10:14 expert-cost.json\n-rw-r--r-- 1 1000 root 1356 Nov 19 10:14 jl_gdn_state.py\n-rw-r--r-- 1 1000 root 2989 Nov 19 10:14 kernel-correctness.json\n-rw-r--r-- 1 1000 root 1113 Nov 19 10:14 launch-profile.py\n-rw-r--r-- 1 1000 root 5454 Nov 19 10:14 original-quality.json\n-rw-r--r-- 1 1000 root 2574 Nov 19 10:14 phases.py\n-rw-r--r-- 1 1000 root 2122 Nov 19 10:14 provenance.json\n-rw-r--r-- 1 1000 root 1773 Nov 19 10:14 quality_ab.py\n-rw-r--r-- 1 1000 root 5447 Nov 19 10:14 reversal-quality.json\n-rw-r--r-- 1 1000 root 4047 Nov 19 10:14 summary.json\n-rw-r--r-- 1 1000 root 2550 Nov 19 10:14 summary_profile.py\ndrwx------ 2 1000 root  316 Nov 19 10:18 traces\n== REF_FILES ==\n/workspace/reference/gdn-prefill/original-quality.json 5454\n/workspace/reference/gdn-prefill/summary.json 4047\n/workspace/reference/gdn-prefill/traces/control1.json 812\n/workspace/reference/gdn-prefill/traces/decode2.json 810\n/workspace/reference/gdn-prefill/traces/prefill2.json 675\n/workspace/reference/gdn-prefill/traces/prefill1.json.gz 843754\n/workspace/reference/gdn-prefill/traces/decode1.json 811\n/workspace/reference/gdn-prefill/traces/prefill1.json 674\n/workspace/reference/gdn-prefill/traces/warmup.json 810\n/workspace/reference/gdn-prefill/traces/decode2.json.gz 3503017\n/workspace/reference/gdn-prefill/traces/prefill2.json.gz 771390\n/workspace/reference/gdn-prefill/traces/control3.json 810\n/workspace/reference/gdn-prefill/traces/control2.json 808\n/workspace/reference/gdn-prefill/traces/decode1.json.gz 3309360\n/workspace/reference/gdn-prefill/provenance.json 2122\n/workspace/reference/gdn-prefill/quality_ab.py 1773\n/workspace/reference/gdn-prefill/candidate-quality.json 5449\n/workspace/reference/gdn-prefill/check_kernel.py 775\n/workspace/reference/gdn-prefill/jl_gdn_state.py 1356\n/workspace/reference/gdn-prefill/launch-profile.py 1113\n/workspace/reference/gdn-prefill/expert-cost.json 1100\n/workspace/reference/gdn-prefill/decode-submit.json 1858\n/workspace/reference/gdn-prefill/card-time.json 1241\n/workspace/reference/gdn-prefill/reversal-quality.json 5447\n/workspace/reference/gdn-prefill/phases.py 2574\n/workspace/reference/gdn-prefill/README.md 5704\n/workspace/reference/gdn-prefill/experiment.py 3282\n/workspace/reference/gdn-prefill/capture.py 2602\n/workspace/reference/gdn-prefill/candidate-traces/control1.json 810\n/workspace/reference/gdn-prefill/candidate-traces/decode2.json 809\n/workspace/reference/gdn-prefill/candidate-traces/prefill2.json 675\n/workspace/reference/gdn-prefill/candidate-traces/prefill1.json.gz 725197\n/workspace/reference/gdn-prefill/candidate-traces/decode1.json 809\n/workspace/reference/gdn-prefill/candidate-traces/prefill1.json 675\n/workspace/reference/gdn-prefill/candidate-traces/warmup.json 810\n/workspace/reference/gdn-prefill/candidate-traces/decode2.json.gz 3439399\n/workspace/reference/gdn-prefill/candidate-traces/prefill2.json.gz 733336\n/workspace/reference/gdn-prefill/candidate-traces/control3.json 810\n/workspace/reference/gdn-prefill/candidate-traces/control2.json 809\n/workspace/reference/gdn-prefill/candidate-traces/decode1.json.gz 3269966\n== DEV_MAP ==\ncrw-rw-rw- 1 root root 195,   0 Nov 19 08:05 /dev/xpu0\ncrw-rw-rw- 1 root root 195, 255 Nov 19 08:05 /dev/xpuctrl\n== SYSFS ==\n--vendor\n0x1a03\n--device\n0x2000\n--uevent\nDRIVER=ast\nPCI_CLASS=30000\nPCI_ID=1A03:2000\nPCI_SUBSYS_ID=1A03:2000\nPCI_SLOT_NAME=0000:68:00.0\nMODALIAS=pci:v00001A03d00002000sv00001A03sd00002000bc03sc00i00\n== DRM_VER ==\ndrm 1.1.0 20060810\n== OCCUPANCY_FD_SCAN ==\nno readable process holds /dev/xpu0 (visibility limited to permitted /proc entries)\n== INTERPRETERS ==\nPython 3.11.15\nbash: line 19: /flagos/bin/python: Permission denied\n== PKG_META ==\n--vllm-0.24.0+flagos.dist-info\nName: vllm\nVersion: 0.24.0+flagos\n--vllm_plugin_fl-0.3.0.dist-info\nName: vllm-plugin-fl\nVersion: 0.3.0\n--torch-2.9.0+cu129.dist-info\nName: torch\nVersion: 2.9.0+cu129\n== TRITON ==\nls: cannot access '/flagos/lib/python3.10/site-packages/triton*': No such file or directory\n/opt/flagtree/triton\n"
+  },
+  "instruction_evidence": {
+    "status": "pending",
+    "kind": "offline compiler IR or disassembly, no device execution"
+  },
+  "correctness": {
+    "status": "pending",
+    "pairs": []
+  },
+  "pairs": [],
+  "limitations": [
+    "This initial artefact records only read-only container observations; no trace, compiler, or patch work has been done yet.",
+    "Card 0 serves an existing workload; no device submission, occupancy query that opens the device, or benchmark was performed.",
+    "vLLM metadata is 0.24.0+flagos, not the 0.32.0+flagos stated in earlier session context; version must be reconciled before attribution."
+  ],
+  "next_direction": "Inspect /workspace/reference/gdn-prefill traces and kernel source, attribute the 112 ms to concrete call sites, then attempt offline compiler IR for the gather+zero path."
+}

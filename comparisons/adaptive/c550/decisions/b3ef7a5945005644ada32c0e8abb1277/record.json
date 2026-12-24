@@ -1,0 +1,165 @@
+{
+  "id": "b3ef7a5945005644ada32c0e8abb1277",
+  "created": "2026-11-20T02:33:02.886843+00:00",
+  "scope": "沐曦 C550 / FlagGems / W8A8 fused MoE / model",
+  "verified": false,
+  "evidence": {
+    "hardware": {
+      "assigned_node": "c550",
+      "vendor": "metax",
+      "gpu": "MetaX C550",
+      "pci": "0000:2b:00.0",
+      "uuid": "GPU-5c38962c-012a-0a94-0488-8a14cbaece1c",
+      "render_node": "/dev/dri/renderD128",
+      "mx_smi_product_string": "MXC550",
+      "occupancy_at_call1": {
+        "used_mib": 939,
+        "total_mib": 65536,
+        "used_pct": 1.4,
+        "gpu_util": "0%",
+        "perf_state": "P9",
+        "state": "Available",
+        "processes": "none ('no process found')"
+      },
+      "device_work_admissible": false,
+      "reason": "Card is IDLE (939/65536 MiB, P9, util 0%, no process) yet /dev/dri/renderD128 cannot be opened. os.getgroups()==[1000]; gid 44 (video) is NOT in the supplementary set, so the 660 root:video mode denies this process. The error is a plain PermissionError, not a sandbox-marked denial, so it is a DAC group issue. A one-shot wider-sandbox retry was refused for lack of an approval channel, and no privilege escalation was attempted. Conclusion: device execution and any device trace are NOT possible in this session.",
+      "device_block": {
+        "occupancy": "939 MiB / 65536, P9, util 0%, no process -> idle",
+        "render_node": "/dev/dri/renderD128 crw-rw---- root:video",
+        "os_getgroups": [
+          1000
+        ],
+        "gid44_held": false,
+        "open_rdonly": "PermissionError EACCES (plain, not landlock-marked)",
+        "escalation": "requested once, refused: 'requires approval, but no approval channel is available'",
+        "torch": "is_available False; 'CUDA driver initialization failed'",
+        "mx_smi_works_because": "it reads the kernel driver through sysfs, not the render node"
+      }
+    },
+    "framework": {
+      "vllm": "0.24.0+flagos",
+      "torch": "2.10.0+metax3.8.1.0",
+      "vllm_plugin_fl": "0.3.0+maca3.8.1.3"
+    },
+    "operator": {
+      "name": "fixed E=256 MoE forward: int8 activation quant -> moe_align_block_size -> expert-grouped GEMM",
+      "shape_used_for_predicates": {
+        "M": 32,
+        "topk": 8,
+        "E": 256,
+        "H": 2048,
+        "I": 512,
+        "dtype": "bf16 activations, int8 weights/acts",
+        "BLOCK_SIZE_M": 16
+      },
+      "numel_topk_ids": 256,
+      "GATE_VALUES_SAME_RUN": {
+        "gate1_vendor_info.tle_enabled": false,
+        "gate2_is_support_vendor()": false,
+        "module_HAS_TLE": false,
+        "vendor_name": "metax",
+        "note": "both gates read in a single process, one run, from the same objects the runtime uses"
+      },
+      "TLE_branch": {
+        "expression": "if HAS_TLE and topk_ids.is_cuda and block_expert_tle <= 1024",
+        "block_expert_tle": 256,
+        "le_1024": true,
+        "HAS_TLE": false,
+        "verdict": "NOT taken - HAS_TLE is False, so the TLE variants are not dispatched regardless of is_cuda"
+      },
+      "STAGE2_SELECTOR_VERIFIED": {
+        "branch_line": 642,
+        "source": "if num_experts == triton.next_power_of_2(num_experts): stage2_vec[grid](...) else: stage2[grid](...)",
+        "num_experts": 256,
+        "next_power_of_2": 256,
+        "is_power_of_two": true,
+        "selected_kernel": "moe_align_block_size_stage2_vec",
+        "why_they_differ": "stage2_vec uses a vectorised tl.cumsum over num_experts; stage2 uses a scalar loop i in range(1, num_experts+1)",
+        "distinct_jit_functions": true,
+        "verification_status": "SELECTOR EVALUATED, NOT TRACE-CONFIRMED. The predicate was evaluated with the same expression and the same E=256, but no device trace was captured, so the actually-launched kernel name remains unobserved. This preserves exactly the distinction the request asked me to check."
+      },
+      "dispatched_align_kernel_names_by_selector": [
+        "moe_align_block_size_stage1",
+        "moe_align_block_size_stage2_vec",
+        "moe_align_block_size_stage3",
+        "moe_align_block_size_stage4"
+      ],
+      "computed_launch_params": {
+        "max_num_tokens_padded": 4096,
+        "numel_sorted_token_ids": 4096,
+        "numel_expert_ids": 256,
+        "tokens_per_thread": 1,
+        "block_size_sorted": 16,
+        "block_size_expert": 1,
+        "grid_stage1_4": 256,
+        "grid_stage3": 1
+      },
+      "padding": {
+        "real_routed_slots": 256,
+        "padded_buffer_slots": 4096,
+        "slack_slots": 3840,
+        "slack_pct_of_buffer": 93.8
+      },
+      "pre_GEMM_activation_quant": {
+        "entry": "moe_kernel_quantize_input -> _int8_quantize (quant_dtype==torch.int8)",
+        "implementation": "PyTorch eager ops, NOT a fused Triton kernel",
+        "per_act_token_chain": [
+          "reshape(-1,K)",
+          "abs",
+          "amax(dim=-1,keepdim=True)",
+          "clamp(min=eps)",
+          "to(float32)",
+          "div(scale)",
+          "round",
+          "clamp(int8_min,int8_max)",
+          "to(int8)",
+          "reshape"
+        ],
+        "consequence": "several full-size temporaries are materialised before the grouped GEMM; a redundant-work candidate, unmeasured"
+      }
+    },
+    "correctness": {
+      "status": "NOT RUN",
+      "why": "no device access; no numerical comparison possible",
+      "what_is_proven": "TLE align variants cannot be dispatched on metax (HAS_TLE False, from tle_enabled False)"
+    },
+    "pairs": [],
+    "reproduction": {
+      "artifacts": "/workspace/jobs/b3ef7a5945005644ada32c0e8abb1277",
+      "status": "in progress"
+    },
+    "next_direction": "Blocker is now precise and single: this process lacks gid 44 (video) in its supplementary groups, so the render node cannot be opened even though the card is idle. Operator action: start the container with --group-add video, chmod the node, or run as a user already in that group. Once open() succeeds, one traced run at the recorded shape (M=32, topk=8, E=256, H=2048, I=512, bf16, int8 W8A8) settles the open items: real align kernel names (stage2_vec vs stage2), the quant kernels' names and timestamps, and the quant/align vs grouped-GEMM split. Offline meanwhile the stronger candidate is _int8_quantize's ~10 eager ops materialising full-size fp32 temporaries before the GEMM; fusing it into one Triton int8 per-token kernel removes those intermediates, but it needs a device for elementwise equivalence and interleaved timing, so it stays a candidate with empty pairs.",
+    "instruction_evidence": {
+      "status": "NONE",
+      "why": "no kernel could be launched: render node DAC-denied",
+      "device_timestamps": "NOT AVAILABLE - no trace captured",
+      "two_phase_timing": "NOT COMPUTED - requires a trace",
+      "what_is_verified": [
+        "both gate values in one run",
+        "stage2 selector expression result for E=256",
+        "launch parameters computed by the shipped formulas",
+        "TLE branch unreachable"
+      ]
+    }
+  },
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "12424c2be5824ef08bff3a0eddfe6f7a",
+      "completed_utc": "2026-11-20T02:29:33.126069+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "Codex CLI configured GPT",
+      "backend": "gpt-codex",
+      "invocation_id": "85199c90a9604f329f9a639b3af22c60",
+      "completed_utc": "2026-11-20T02:33:02.508796+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 8
+    }
+  }
+}

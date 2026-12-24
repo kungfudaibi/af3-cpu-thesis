@@ -1,0 +1,5 @@
+{
+  "assessment": "本轮提交仅支持记录一次设备与工具链预检，尚无新的算子诊断结论或实测推理收益。会话摘要列出 14 次标记为 completed 的 bash 调用，退出码为 0，但未提供逐条命令及输出，无法核验具体工具用途。所附 evidence.json 记载设备为 ZIXIAO C200，容器内仅列出 /dev/gcu0，单次占用采样显示零进程，同时记录缺少 /dev/gcuctl、运行时探针受阻。这些记录不足以确认设备任务提交前的可用性或单卡映射。TOPSCC 只有版本字符串，未见编译命令、指令产物或 TOPS profiler 采样。框架、算子、复现、指令证据和正确性均为 pending，pairs 为空。任务中引用的 RMSNorm 寻址修复属于前一轮离线诊断，本轮未提供复核、拷贝消除、算子加速或端到端收益的证据。",
+  "next_direction": "在指定容器内沿用前一轮补丁，优先用已安装的 Qwen3-Next 配置或现有 trace 核对真实 Q/K shape、dtype、stride 和 RMSNorm 分派。记录四维输入在 transpose 后、contiguous 前的 shape 和 stride，验证前导维能否直接合并，并用逐行偏移对照解释前一轮 max_abs_row_identity 为 21.0 时用例为何仍通过。将基线、候选、正确性检查、运行命令和离线编译产物摘录随完整 change.patch 一并保存。待设备运行时可用并重新核实身份、映射和占用后，再用相同输入校验设备输出，预热、同步并交错采集基线与候选耗时，以 TOPS profiler 核对拷贝事件和字节数。确认模型命中候选路径后，再测 prefill 和 decode，并比较 token 或 logits。",
+  "limitations": "仅审阅了所附任务文本、会话摘要和 evidence.json 文本。会话最终输出为空，未附 change.patch、原始命令日志、编译产物或 profiler 记录。无法独立核验 SDK 和设备探针输出、设备任务提交情况、容器边界或补丁可复现性，也无法核验首次调用写入、逐项原地更新、第三次调用时已保存可复现结果，以及末两次调用用于验证和报告。摘要中的退出码和哈希不足以核实这些事项。"
+}

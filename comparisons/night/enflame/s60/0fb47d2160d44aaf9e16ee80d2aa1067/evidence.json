@@ -1,0 +1,401 @@
+{
+  "hardware": {
+    "sdk_product_name": "ZIXIAO C200",
+    "pci_vendor_device": "0x1ea0/0x2a22",
+    "pci_slot": "0000:83:00.0",
+    "hbm_bytes": 45063602176,
+    "kmd": "1.10.6",
+    "container_nodes": [
+      "/dev/gcu0"
+    ],
+    "mapping": "only /dev/gcu0 (241,0) is mapped; sysfs lists the card's 8 DTUs (gcu0..gcu7), all healthy/idle; sysfs is host-side, not the container's device set",
+    "gcuctl_present": false,
+    "capeff": "0000000000000000",
+    "occupancy": {
+      "total": 0,
+      "running": 0,
+      "waiting": 0,
+      "dev_request_mask": "0x0",
+      "dev_running_mask": "0x0",
+      "source": "/sys/bus/pci/drivers/enflame/gcu_processes"
+    }
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "vllm_plugin_fl": "0.3.0",
+    "flag_gems": "5.4.0",
+    "torch": "2.10.0+cpu",
+    "torch_gcu": "2.10.0+3.7.20260408",
+    "triton": "3.6.0",
+    "dispatch": "RMSNormFL.forward_oot -> _rms_norm = CachedOp('rms_norm') -> gcu.yaml rms_norm: [flagos, vendor:gcu, reference] -> flag_gems _enflame/gcu300/ops/rms_norm.py:rms_norm_forward",
+    "installed_source_sha256": "6fae24d0a7cebb23ed8f287a3c40e942aadbdc74afaac9bc24cb68ab75da15a3"
+  },
+  "sdk": {
+    "topscc": "TOPSCC Version: v1.9.10, Enflame compiler version 5.2.7",
+    "kmd": "1.10.6",
+    "tools_actually_run": {
+      "traced_subprocess_of_triton_compile": [
+        [
+          "topscc",
+          "--version"
+        ]
+      ],
+      "note": "for this kernel the gcu300 backend spawned only 'topscc --version'; codegen ran in-process via _triton_gcu300...so, and a separate /opt/tops/bin/topscc compile of tools/rms_row.tops succeeded (rc=0)"
+    },
+    "target_check": "SDK device_ids.h 0x1ea0 + DTU_DEVICE_ID_CAPE_SCORPIO_S60 0x2a22 == observed PCI id; product ZIXIAO C200; emitted .dtu_kernel_code_t arch_major_version 3 / wavefront_size 32 (gcu300)"
+  },
+  "operator": {
+    "name": "FlagGems gcu300 rms_norm_forward layout conversion (x.contiguous())",
+    "shape": [
+      8,
+      2048
+    ],
+    "dtype": "float32",
+    "padded_row_stride": 2112,
+    "baseline_strides": [
+      2048,
+      1
+    ],
+    "candidate_strides": [
+      2112,
+      1
+    ],
+    "real_producer_trace": {
+      "qwen3_next_q_norm": {
+        "site": "qwen3_next.py:355-361 split then view(-1,H,D)",
+        "shape": [
+          512,
+          16,
+          128
+        ],
+        "stride": [
+          4096,
+          128,
+          1
+        ],
+        "dim": 3,
+        "guard_skips_call": false,
+        "contiguous_allocates_copy": true,
+        "real_copy_eliminated": false
+      },
+      "qwen3_next_k_norm": {
+        "site": "qwen3_next.py:355-361 split then view(-1,kvH,D)",
+        "shape": [
+          512,
+          8,
+          128
+        ],
+        "stride": [
+          4096,
+          128,
+          1
+        ],
+        "dim": 3,
+        "guard_skips_call": false,
+        "contiguous_allocates_copy": true,
+        "real_copy_eliminated": false
+      },
+      "deepseek_k_norm": {
+        "site": "deepseek_v2.py:696 k_norm(k) on projection output",
+        "shape": [
+          512,
+          128
+        ],
+        "stride": [
+          128,
+          1
+        ],
+        "dim": 2,
+        "guard_skips_call": true,
+        "contiguous_allocates_copy": false,
+        "real_copy_eliminated": false
+      },
+      "qwen2_residual_norm": {
+        "site": "qwen2.py:421 self.norm(hidden_states)",
+        "shape": [
+          512,
+          2048
+        ],
+        "stride": [
+          2048,
+          1
+        ],
+        "dim": 2,
+        "guard_skips_call": true,
+        "contiguous_allocates_copy": false,
+        "real_copy_eliminated": false
+      },
+      "padded_view_2d": {
+        "site": "synthetic padded activation view",
+        "shape": [
+          512,
+          2048
+        ],
+        "stride": [
+          2112,
+          1
+        ],
+        "dim": 2,
+        "guard_skips_call": true,
+        "contiguous_allocates_copy": true,
+        "real_copy_eliminated": true
+      },
+      "summary": {
+        "real_producers_found": [
+          "qwen3_next_q_norm",
+          "qwen3_next_k_norm",
+          "deepseek_k_norm",
+          "qwen2_residual_norm"
+        ],
+        "real_producers_skipping_copy": [
+          "deepseek_k_norm",
+          "qwen2_residual_norm",
+          "padded_view_2d"
+        ],
+        "answer": "No: the real producers traced here give either a contiguous 2-D residual-stream tensor (contiguous() is a no-op) or a 3-D strided QK-norm view from split() (the guard rejects it, copy retained). The installed tree therefore produced no 2-D strided input where the guard would eliminate an actual copy.",
+        "real_producers_found_eliminating_a_copy": [],
+        "synthetic_only_eliminating_a_copy": [
+          "padded_view_2d"
+        ]
+      }
+    },
+    "answer": "No real producer in the installed tree yields a 2-D strided RMSNorm input. Residual-stream norms get contiguous 2-D (contiguous() is a no-op); QK norms from split() are 3-D with stride (4096,128,1) and MUST keep the copy - the guard rejects them. A real copy is eliminated only for a synthetic padded 2-D view, which this tree does not produce."
+  },
+  "reproduction": {
+    "project": "/workspace/projects/s60-op-night",
+    "baseline_src": "src/rms_norm_baseline.py sha256 6fae24d0a7cebb23ed8f287a3c40e942aadbdc74afaac9bc24cb68ab75da15a3 (byte-identical to installed)",
+    "candidate_src": "src/rms_norm_candidate.py sha256 38986efb8f3cfebf1fca3a6f85b5ba5fcf0b35e09091c5dfe12d4da602ec1e8b",
+    "compile_cmd": "PYTHONPATH=/opt/flagtree COMPILE_ARCH=gcu300 python3.12 tools/tt_compile_real.py",
+    "compile_rc": 0,
+    "compile_output": {
+      "baseline": {
+        "strides": [
+          2048,
+          1
+        ],
+        "asm_keys": [
+          "fatbin",
+          "gcuir",
+          "llir",
+          "source",
+          "ttgir",
+          "ttir"
+        ],
+        "ttir_len": 6468,
+        "ttgir_len": 6468,
+        "llir_len": 48068,
+        "fatbin_bytes": 73718
+      },
+      "candidate": {
+        "strides": [
+          2112,
+          1
+        ],
+        "asm_keys": [
+          "fatbin",
+          "gcuir",
+          "llir",
+          "source",
+          "ttgir",
+          "ttir"
+        ],
+        "ttir_len": 6733,
+        "ttgir_len": 6733,
+        "llir_len": 48399,
+        "fatbin_bytes": 75254
+      }
+    },
+    "disasm": "clang-offload-bundler --unbundle --targets=tops-dtu-enflame-tops--gcu300, then llvm-objdump -d -mcpu=gcu300",
+    "device_runner": "python3.12 tools/run_device_ab.py -> logs/device_ab.json",
+    "device_runner_result": {
+      "layouts": [
+        "contiguous_2d",
+        "padded_row",
+        "zero_row_stride",
+        "d3_fallback"
+      ],
+      "pairs": [],
+      "per_layout": {},
+      "ready": false,
+      "blockers": [
+        "/dev/gcuctl (238,0) not mapped in this container",
+        "CapEff=0, so the control node cannot be created in-container"
+      ],
+      "status": "blocked"
+    },
+    "runtime_probe": {
+      "cmd": "./build/probe (topsGetDeviceCount)",
+      "rc": 134,
+      "first_stderr": "EE: [2026-11-19 12:51:49.235] [tid:3427] ase/device_enumerator.c:66:efDeviceEnumeratorCreate open gcuctl failed, err info:No such file or directory.",
+      "efsmi": "Error, driver not loaded"
+    }
+  },
+  "instruction_evidence": {
+    "source": "real Triton compile of the installed kernel (sha256 6fae24d0a7cebb23ed8f287a3c40e942aadbdc74afaac9bc24cb68ab75da15a3)",
+    "static_counts": {
+      "baseline": {
+        "entry": "0x1b90",
+        "symbol_bytes": 38752,
+        "n_instr": 7182,
+        "global_ld_w": 44,
+        "global_st_w": 337
+      },
+      "candidate": {
+        "entry": "0x1b90",
+        "symbol_bytes": 40272,
+        "n_instr": 7421,
+        "global_ld_w": 45,
+        "global_st_w": 338
+      }
+    },
+    "reconciliation": "baseline 7182 instr / 38752 B vs candidate 7421 instr / 40272 B: +239 instructions and +1520 symbol bytes are two separate facts (239 decoded instructions vs 1520 B of symbol size); neither is a runtime cost.",
+    "ir_baseline": "%in_ptr_2 = tt.addptr %in_ptr, %out_ptr_0   (row advance reuses pid*2048)",
+    "ir_candidate": "%in_ptr_2 = arith.muli %pid, %c2112_i32 ; %in_ptr_3 = tt.addptr %in_ptr, %in_ptr_2",
+    "asm_note": "only row-advance addressing changes; l.ld.w 44->45, l.st.w 337->338 (static)",
+    "claim": "no runtime instruction count, no profiler counter, no speedup"
+  },
+  "correctness": {
+    "method": "CPU emulation of the exact addresses rms_norm_kernel reads (row r at offset + r*x_stride_r, step x_stride_c), baseline vs candidate vs torch reference",
+    "cases": {
+      "A_row_strided_2d": {
+        "layout": "A_row_strided_2d",
+        "shape": [
+          10,
+          2048
+        ],
+        "stride": [
+          2112,
+          1
+        ],
+        "guard_skips_copy": true,
+        "copy_retained": false,
+        "baseline_max_abs": 0.0,
+        "candidate_max_abs": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "inv_rms_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      },
+      "B_contiguous_2d": {
+        "layout": "B_contiguous_2d",
+        "shape": [
+          10,
+          2048
+        ],
+        "stride": [
+          2048,
+          1
+        ],
+        "guard_skips_copy": true,
+        "copy_retained": false,
+        "baseline_max_abs": 0.0,
+        "candidate_max_abs": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "inv_rms_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      },
+      "C_3d_contiguous": {
+        "layout": "C_3d_contiguous",
+        "shape": [
+          2,
+          4,
+          2048
+        ],
+        "stride": [
+          8192,
+          2048,
+          1
+        ],
+        "guard_skips_copy": false,
+        "copy_retained": true,
+        "baseline_max_abs": 0.0,
+        "candidate_max_abs": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "inv_rms_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      },
+      "D_transposed_2d": {
+        "layout": "D_transposed_2d",
+        "shape": [
+          10,
+          2048
+        ],
+        "stride": [
+          1,
+          10
+        ],
+        "guard_skips_copy": false,
+        "copy_retained": true,
+        "baseline_max_abs": 0.0,
+        "candidate_max_abs": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "inv_rms_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      },
+      "E_zero_row_stride": {
+        "layout": "E_zero_row_stride",
+        "shape": [
+          10,
+          2048
+        ],
+        "stride": [
+          0,
+          1
+        ],
+        "guard_skips_copy": true,
+        "copy_retained": false,
+        "baseline_max_abs": 0.0,
+        "candidate_max_abs": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "inv_rms_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      },
+      "F_nonunit_last_stride": {
+        "layout": "F_nonunit_last_stride",
+        "shape": [
+          10,
+          2048
+        ],
+        "stride": [
+          4096,
+          2
+        ],
+        "guard_skips_copy": false,
+        "copy_retained": true,
+        "baseline_max_abs": 0.0,
+        "candidate_max_abs": 0.0,
+        "cand_vs_base_max_abs": 0.0,
+        "inv_rms_max_abs": 0.0,
+        "bitwise_equal_to_baseline": true,
+        "ok": true
+      }
+    },
+    "pass": true,
+    "branch_coverage": {
+      "skip_copy": [
+        "A_row_strided_2d",
+        "B_contiguous_2d",
+        "E_zero_row_stride"
+      ],
+      "retain_copy": [
+        "C_3d_contiguous",
+        "D_transposed_2d",
+        "F_nonunit_last_stride"
+      ]
+    },
+    "device_result_verified": false,
+    "scope_limit": "compiled kernel never executed; GCU runtime cannot initialise without /dev/gcuctl"
+  },
+  "pairs": [],
+  "limitations": [
+    "Device blocked and the runner proves it: /dev/gcuctl (238,0) absent, CapEff=0000000000000000, /dev not writable. tools/run_device_ab.py exits 2 with status=blocked before loading any model. topsGetDeviceCount aborts rc=134; efsmi -L prints 'Error, driver not loaded'.",
+    "pairs is empty: no GCU kernel ran, no profiler counter, no device trace, no end-to-end vLLM latency/throughput and no token/logit check. No speedup is claimed.",
+    "Static counts/sizes come from one offline sample ([8,2048] f32, row stride 2048 vs 2112) and are compile artefacts.",
+    "On every producer found in the installed tree the change avoids a no-op contiguous() call rather than a real copy, so the honest expected saving is negligible."
+  ],
+  "next_direction": "Map /dev/gcuctl (238,0) and re-run tools/run_device_ab.py unchanged: it already covers contiguous 2-D, 2112-padded row, zero row stride and 3-D fallback, checks output equality, and does warmup + synchronize + interleaved timing. Then use a TOPS profiler counter or device trace to confirm whether a copy kernel disappears for the padded case. Because no installed producer emits a strided 2-D activation, a model-level claim would first require finding or creating such a producer (e.g. a fused residual+norm epilogue that hands RMSNorm a slice), and only then end-to-end latency plus token/logit checks."
+}

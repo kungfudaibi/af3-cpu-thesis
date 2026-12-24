@@ -1,0 +1,13 @@
+{
+  "parent": "ba5d2261dfaf5535ba36e50ed446bb82",
+  "node": "s60",
+  "reviewed": "2026-11-20T06:24:31.807632+00:00",
+  "handled": "2026-11-20T06:24:32.328041+00:00",
+  "reviewer": "Codex CLI configured GPT",
+  "action": "hold",
+  "next_direction": "恢复条件是取得同一 BF16 特化（Q=3072、KV=512）的成对 LLIR、fatbin 和反汇编，并能将反汇编对应到各自的 fatbin。恢复后沿两版 KV 平方和到归约结果的数据依赖逐条标注可归属的跨线程交换与共享内存通信指令，按同一口径计算通信指令净差和融合内核静态指令净差，再检验是否过半。若归属仍无法可靠完成，记录具体缺项并停止。",
+  "outcome": "hold",
+  "child": null,
+  "candidate_id": null,
+  "evidence_assessment": null
+}

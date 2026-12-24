@@ -1,0 +1,136 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "clang -x ivcore",
+    "disassembler": "ixobjdump --sass"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16/float16, fp32 accumulate",
+    "eps": 1e-05
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "device_execution": "blocked",
+    "launch_table_file": "out/launch_table.txt",
+    "shape_to_config": {
+      "rows<=127": {
+        "block": 1024,
+        "stub": "rms_norm_3d_kernel<__half,2u,2u,false>"
+      },
+      "rows>=128": {
+        "block": 256,
+        "stub": "rms_norm_3d_kernel<__half,8u,2u,false>"
+      },
+      "note": "a previous report text inverted this pairing; the measurement here is the corrected one"
+    }
+  },
+  "instruction_evidence": {
+    "summary": "differential attribution replaces last round's unverified assertion",
+    "load_attribution": {
+      "file": "out/load_attribution.txt",
+      "tool": "tools/load_attribution.sh",
+      "method": "recompile the same kernel with the weight read constant-folded; surviving opcodes cannot be weight loads",
+      "t256": {
+        "h2_with_weight": {
+          "instr": 339,
+          "dword": 23
+        },
+        "h2_no_weight": {
+          "instr": 261,
+          "dword": 11
+        },
+        "v4_with_weight": {
+          "instr": 346,
+          "dword": 8,
+          "dwordx4": 2,
+          "a64dword": 8
+        },
+        "v4_no_weight": {
+          "instr": 289,
+          "dword": 0,
+          "dwordx4": 2,
+          "a64dword": 8
+        }
+      },
+      "conclusions": [
+        "the 8 ml_lsa_load_dword that vanish are the weight reads",
+        "ml_lsa_load_a64_dword survives, so it is a 64-bit address load for kernel parameters/pointers, not weight and not row data",
+        "last round's claim that those 8 were weight loads is withdrawn"
+      ]
+    },
+    "stores": {
+      "ordered_opcode_list_identical_at_256": true,
+      "ordered_opcode_list_identical_at_1024": true,
+      "t256": "2x ml_slb_store_b32x1 + 8x ml_lsa_store_dword (ordered identical)",
+      "t1024": "2x ml_slb_store_b32x1 + 2x ml_lsa_store_dword (ordered identical)",
+      "scope": "identical instruction sequence, not a byte-level memory comparison"
+    },
+    "kernel_identity": {
+      "file": "out/kernel_identity.txt",
+      "rows_le_127": "rms_norm_3d_kernel<__half,2u,2u,false> 312 instr",
+      "rows_ge_128": "rms_norm_3d_kernel<__half,8u,2u,false> 690 instr"
+    },
+    "caveat": "static instruction counts are codegen facts, not a speedup"
+  },
+  "correctness": {
+    "block_row_tiling": {
+      "checker": "tools/index_check.py",
+      "result": "PASS",
+      "threads": [
+        128,
+        256,
+        1024
+      ],
+      "rows_tested": [
+        2,
+        7,
+        64,
+        256
+      ],
+      "detail": "each block covers exactly the 2048 half2 slots of its own row, once; no cross-row leak"
+    },
+    "regression_withdrawn": "fixed PAIRS=32 overran the row 4x at 256 threads and 16x at 1024",
+    "cpu_contract_rc": 0,
+    "cpu_eps": 1e-05,
+    "cpu_scope": "fp32 accumulate + single fp16 cast; fp16 rounding budget 3.885e-3, tolerance 5e-3",
+    "device": "NOT RUN - cudaGetDeviceCount rc=1001",
+    "clean_tree": {
+      "applied": true,
+      "build_rc": 0,
+      "index_check": "PASS",
+      "attribution_reproduced": true,
+      "cpu_contract_rc": 0,
+      "device": {
+        "rows_64": "n=0 pairs",
+        "rows_256": "n=0 pairs"
+      }
+    }
+  },
+  "pairs": [],
+  "limitations": [
+    "Device unavailable (cuInit=1001).",
+    "pairs empty; no timing data."
+  ],
+  "next_direction": "Attribute the a64 loads by operand, compare stores byte-for-byte, extend index_check to multi-row grids."
+}

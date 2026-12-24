@@ -1,0 +1,10 @@
+FROM researcher/af3-xfold-aux:396a05c
+COPY --from=researcher/af3-xfold-runtime:torch251cpu /opt/xfold-venv /opt/xfold-venv
+ENV PYTHONPATH=/opt/xfold-aux-venv/lib/python3.12/site-packages:/opt/xfold
+COPY xfold /opt/xfold
+COPY run_xfold_research.py prepare_research_data.py verify_output.py /opt/experiment/
+RUN data=/opt/xfold-aux-venv/lib/python3.12/site-packages/share/libcifpp && \
+    mkdir -p "$data" && touch "$data/__init__.py" && \
+    cp /opt/dep-sources/cifpp/rsrc/*.dic "$data/" && \
+    /opt/xfold-venv/bin/python -c 'import jax, numpy, torch, alphafold3.cpp; from xfold.alphafold3 import AlphaFold3; assert jax.__version__ == "0.4.34" and numpy.__version__ == "2.1.3" and torch.__version__ == "2.5.1+cpu"; assert not torch.cuda.is_available()'
+WORKDIR /opt/xfold

@@ -1,0 +1,61 @@
+{
+  "id": "ef4372ab43854206987ee9d355ca8d5f",
+  "created": "2026-11-20T02:14:16.300812+00:00",
+  "scope": "沿已安装 PPU 后端追踪 paged attention 的 KV cache 更新，找出真实入口、布局要求及一次可复现派发。",
+  "verified": false,
+  "evidence": {
+    "hardware": {
+      "node": "810e",
+      "assigned_device": "/dev/alixpu_ppu0",
+      "device_open": {
+        "open": "error",
+        "errno": 19,
+        "strerror": "No such device"
+      },
+      "identity_status": "UNVERIFIED - open() result above; no device work submitted"
+    },
+    "framework": {
+      "flashinfer": "0.6.8.post1+v0.1.0.ppu2.1.0",
+      "vllm": "0.24.0+empty",
+      "torch": "2.10.0",
+      "triton": null
+    },
+    "operator": {
+      "name": "paged attention KV-cache update",
+      "status": "locating the real entry point"
+    },
+    "correctness": {
+      "status": "pending"
+    },
+    "pairs": [],
+    "reproduction": {
+      "project": "/workspace/jobs/ef4372ab43854206987ee9d355ca8d5f"
+    },
+    "next_direction": [
+      "identify the PPU-gated paged-KV write entry and its layout contract"
+    ],
+    "instruction_evidence": {
+      "available": false
+    }
+  },
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "93acccd5773b45cc8cd6aa7ac0f53f39",
+      "completed_utc": "2026-11-20T02:10:08.437798+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "cfa4b4d4010c48f5baf855f2232575bc",
+      "completed_utc": "2026-11-20T02:13:02.019666+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 8
+    }
+  }
+}

@@ -1,0 +1,328 @@
+{
+  "queue": [],
+  "best": [],
+  "archive": {},
+  "history": [],
+  "day": {
+    "date": "2026-12-15",
+    "base": [],
+    "calls": 3,
+    "runs": [
+      {
+        "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+        "mode": "clean",
+        "verified": true,
+        "config": [],
+        "wall": 3502.19181287603,
+        "rss_gib": 12.896671295166016,
+        "torch": "2.5.1+cpu",
+        "side": "A"
+      },
+      {
+        "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+        "mode": "clean",
+        "verified": true,
+        "config": [
+          "pin"
+        ],
+        "wall": 3503.542046712013,
+        "rss_gib": 12.956066131591797,
+        "torch": "2.5.1+cpu",
+        "side": "B"
+      }
+    ],
+    "log": [
+      {
+        "request_id": "2026-12-15-6521ce062494bc44",
+        "mode": "profile",
+        "side": "P",
+        "config": [],
+        "reported": true,
+        "response": {
+          "status": "yielded",
+          "why": "login"
+        }
+      },
+      {
+        "request_id": "2026-12-15-d9962456414bc5d2",
+        "mode": "profile",
+        "side": "P",
+        "config": [],
+        "reported": true,
+        "response": {
+          "status": "ok",
+          "data": {
+            "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+            "mode": "profile",
+            "verified": true,
+            "config": [],
+            "wall": 3468.009430959006,
+            "rss_gib": 12.958686828613281,
+            "torch": "2.5.1+cpu",
+            "profile": {
+              "phase_pct": {
+                "trunk": 53.14,
+                "diffusion": 45.13,
+                "confidence": 1.65
+              },
+              "nested_model_pct": {
+                "triangle_attention": 33.81,
+                "triangle_multiplication": 12.66,
+                "msa": 5.13
+              },
+              "phase": "trunk",
+              "hot": "triangle_attention",
+              "sample_self_pct": {
+                "aten::bmm": 35.69,
+                "aten::_softmax": 34.22,
+                "aten::add_": 12.35,
+                "aten::mm": 5.27
+              },
+              "seconds": 3447.84
+            }
+          }
+        }
+      },
+      {
+        "request_id": "2026-12-15-4d0140c261f2fb70",
+        "mode": "clean",
+        "side": "A",
+        "config": [],
+        "response": {
+          "status": "busy",
+          "why": "1791149 python3 0.0%"
+        }
+      },
+      {
+        "request_id": "2026-12-15-b686d03d4d40993f",
+        "mode": "clean",
+        "side": "A",
+        "config": [],
+        "reported": true,
+        "response": {
+          "status": "ok",
+          "data": {
+            "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+            "mode": "clean",
+            "verified": true,
+            "config": [],
+            "wall": 3502.19181287603,
+            "rss_gib": 12.896671295166016,
+            "torch": "2.5.1+cpu"
+          }
+        }
+      },
+      {
+        "request_id": "2026-12-15-300c063e5b7778a4",
+        "mode": "clean",
+        "side": "B",
+        "config": [
+          "pin"
+        ],
+        "reported": true,
+        "response": {
+          "status": "ok",
+          "data": {
+            "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+            "mode": "clean",
+            "verified": true,
+            "config": [
+              "pin"
+            ],
+            "wall": 3503.542046712013,
+            "rss_gib": 12.956066131591797,
+            "torch": "2.5.1+cpu"
+          }
+        }
+      },
+      {
+        "request_id": "2026-12-15-8503401e73428704",
+        "mode": "clean",
+        "side": "B",
+        "config": [
+          "pin"
+        ],
+        "reported": true,
+        "response": {
+          "status": "yielded",
+          "why": "login"
+        }
+      }
+    ],
+    "attempt": 3,
+    "case": {
+      "case": "1CF3",
+      "image": "sha256:1f35301954e6989dfd557de9cce04c284ef74be1be9342eb18ad0a389ea42d77",
+      "wall": 3634.1096648209787,
+      "rss_gib": 12.872123718261719,
+      "ready": true,
+      "verified": true,
+      "profile": {
+        "phase_pct": {
+          "trunk": 53.03,
+          "diffusion": 45.23,
+          "confidence": 1.65
+        },
+        "nested_model_pct": {
+          "triangle_attention": 33.54,
+          "triangle_multiplication": 12.68,
+          "msa": 5.07
+        },
+        "phase": "trunk",
+        "hot": "triangle_attention",
+        "sample_self_pct": {
+          "aten::bmm": 35.85,
+          "aten::_softmax": 34.4,
+          "aten::add_": 12.25,
+          "aten::mm": 5.25
+        },
+        "seconds": 3613.69
+      }
+    },
+    "retry_at": 1797364444.197059,
+    "profile": {
+      "phase_pct": {
+        "trunk": 53.14,
+        "diffusion": 45.13,
+        "confidence": 1.65
+      },
+      "nested_model_pct": {
+        "triangle_attention": 33.81,
+        "triangle_multiplication": 12.66,
+        "msa": 5.13
+      },
+      "phase": "trunk",
+      "hot": "triangle_attention",
+      "sample_self_pct": {
+        "aten::bmm": 35.69,
+        "aten::_softmax": 34.22,
+        "aten::add_": 12.35,
+        "aten::mm": 5.27
+      },
+      "seconds": 3447.84
+    },
+    "decisions": {
+      "Profiler: select a measured nested bottleneck": {
+        "choice": "triangle_attention",
+        "reason": "trunk阶段占53.14%，其中triangle_attention嵌套占比33.81%为最高；其算子样本自耗时以bmm 35.69%和_softmax 34.22%为主，是实测最大嵌套瓶颈。",
+        "facts": {
+          "profile": {
+            "phase_pct": {
+              "trunk": 53.14,
+              "diffusion": 45.13,
+              "confidence": 1.65
+            },
+            "nested_model_pct": {
+              "triangle_attention": 33.81,
+              "triangle_multiplication": 12.66,
+              "msa": 5.13
+            },
+            "phase": "trunk",
+            "hot": "triangle_attention",
+            "sample_self_pct": {
+              "aten::bmm": 35.69,
+              "aten::_softmax": 34.22,
+              "aten::add_": 12.35,
+              "aten::mm": 5.27
+            },
+            "seconds": 3447.84
+          },
+          "enabled": [],
+          "mapping": {
+            "pin": "OMP_PROC_BIND=close",
+            "wait": "OMP_WAIT_POLICY=PASSIVE",
+            "arena": "MALLOC_ARENA_MAX=2",
+            "blocktime": "KMP_BLOCKTIME=1"
+          },
+          "history": []
+        },
+        "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      },
+      "Planner: select a testable CPU runtime hypothesis": {
+        "choice": "pin",
+        "reason": "trunk占53.14%，热点triangle_attention占33.81%，其self样本集中在bmm 35.69%与_softmax 34.22%，属多线程密集计算；当前无任何开关启用，优先测试OMP_PROC_BIND=close以改善线程绑定与缓存局部性。",
+        "facts": {
+          "profile": {
+            "phase_pct": {
+              "trunk": 53.14,
+              "diffusion": 45.13,
+              "confidence": 1.65
+            },
+            "nested_model_pct": {
+              "triangle_attention": 33.81,
+              "triangle_multiplication": 12.66,
+              "msa": 5.13
+            },
+            "phase": "trunk",
+            "hot": "triangle_attention",
+            "sample_self_pct": {
+              "aten::bmm": 35.69,
+              "aten::_softmax": 34.22,
+              "aten::add_": 12.35,
+              "aten::mm": 5.27
+            },
+            "seconds": 3447.84
+          },
+          "enabled": [],
+          "mapping": {
+            "pin": "OMP_PROC_BIND=close",
+            "wait": "OMP_WAIT_POLICY=PASSIVE",
+            "arena": "MALLOC_ARENA_MAX=2",
+            "blocktime": "KMP_BLOCKTIME=1"
+          },
+          "history": [],
+          "focus": "triangle_attention"
+        },
+        "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      },
+      "Critic: authorize only a testable single change. Reject fabricated evidence.": {
+        "choice": "test",
+        "reason": "trunk占53.14%、triangle_attention占33.81%，self样本bmm 35.69%与_softmax 34.22%为多线程密集计算；当前enabled为空，单测OMP_PROC_BIND=close可验证线程绑定效果，属可测单一变更。",
+        "facts": {
+          "profile": {
+            "phase_pct": {
+              "trunk": 53.14,
+              "diffusion": 45.13,
+              "confidence": 1.65
+            },
+            "nested_model_pct": {
+              "triangle_attention": 33.81,
+              "triangle_multiplication": 12.66,
+              "msa": 5.13
+            },
+            "phase": "trunk",
+            "hot": "triangle_attention",
+            "sample_self_pct": {
+              "aten::bmm": 35.69,
+              "aten::_softmax": 34.22,
+              "aten::add_": 12.35,
+              "aten::mm": 5.27
+            },
+            "seconds": 3447.84
+          },
+          "enabled": [],
+          "mapping": {
+            "pin": "OMP_PROC_BIND=close",
+            "wait": "OMP_WAIT_POLICY=PASSIVE",
+            "arena": "MALLOC_ARENA_MAX=2",
+            "blocktime": "KMP_BLOCKTIME=1"
+          },
+          "history": [],
+          "focus": "triangle_attention",
+          "trial": [
+            "pin"
+          ],
+          "proposal": "trunk占53.14%，热点triangle_attention占33.81%，其self样本集中在bmm 35.69%与_softmax 34.22%，属多线程密集计算；当前无任何开关启用，优先测试OMP_PROC_BIND=close以改善线程绑定与缓存局部性。"
+        },
+        "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      }
+    },
+    "retry": 0,
+    "toggle": "pin",
+    "trial": [
+      "pin"
+    ],
+    "done": true
+  },
+  "last": "2026-12-15 剩余时间不足以完成 AB、BA，今晚不再启动。"
+}

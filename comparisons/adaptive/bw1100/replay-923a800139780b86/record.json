@@ -1,0 +1,494 @@
+{
+  "id": "hygon-bw1101-store-20261120T010659146960Z",
+  "verified": true,
+  "evidence": {
+    "hardware": "Hygon BW1101 / gfx938",
+    "framework": "DTK 26.04 HIP operator prototype",
+    "operator": "FP16 fused-add RMSNorm output, 1 x 4096",
+    "candidate_id": "1036c6a63f8cc08396b7ef96467e7a8bbfa97751acbb1f242ee4f0cfe4512485",
+    "binary_sha256": "96a9b2093a636446da8d90eee235f48aea7b76d585587ee5f11539a6c4d28eb8",
+    "method": "Output stores per kernel: 4 x 8 bytes versus 2 x 16 bytes. 128 warmup launches per arm, alternating AB/BA over 24 HIP-event pairs of 256 launches each, repeated in three fresh processes.",
+    "reproduction": "python3 trials/hygon/hygon_replay.py",
+    "correctness": {
+      "passed": true,
+      "run_on_device": true,
+      "reference": "Independent FP64 host reduction, atol=0.01 rtol=0.002 plus bit-exact baseline/candidate comparison over 4 seeded inputs."
+    },
+    "pairs": [
+      {
+        "baseline_us": 4.925043,
+        "candidate_us": 4.555043
+      },
+      {
+        "baseline_us": 4.861297,
+        "candidate_us": 4.505668
+      },
+      {
+        "baseline_us": 4.876297,
+        "candidate_us": 4.502496
+      },
+      {
+        "baseline_us": 4.869371,
+        "candidate_us": 4.505621
+      },
+      {
+        "baseline_us": 4.906246,
+        "candidate_us": 4.500618
+      },
+      {
+        "baseline_us": 4.871871,
+        "candidate_us": 4.503121
+      },
+      {
+        "baseline_us": 4.872496,
+        "candidate_us": 4.504336
+      },
+      {
+        "baseline_us": 4.864957,
+        "candidate_us": 4.504336
+      },
+      {
+        "baseline_us": 4.898082,
+        "candidate_us": 4.523711
+      },
+      {
+        "baseline_us": 4.891207,
+        "candidate_us": 4.541211
+      },
+      {
+        "baseline_us": 4.898707,
+        "candidate_us": 4.521832
+      },
+      {
+        "baseline_us": 4.883074,
+        "candidate_us": 4.516836
+      },
+      {
+        "baseline_us": 4.906824,
+        "candidate_us": 4.521828
+      },
+      {
+        "baseline_us": 4.882449,
+        "candidate_us": 4.518078
+      },
+      {
+        "baseline_us": 4.888074,
+        "candidate_us": 4.518078
+      },
+      {
+        "baseline_us": 4.883074,
+        "candidate_us": 4.521828
+      },
+      {
+        "baseline_us": 4.903699,
+        "candidate_us": 4.517449
+      },
+      {
+        "baseline_us": 4.892488,
+        "candidate_us": 4.518703
+      },
+      {
+        "baseline_us": 4.896863,
+        "candidate_us": 4.524363
+      },
+      {
+        "baseline_us": 4.878109,
+        "candidate_us": 4.519989
+      },
+      {
+        "baseline_us": 4.905613,
+        "candidate_us": 4.521238
+      },
+      {
+        "baseline_us": 4.885613,
+        "candidate_us": 4.52436
+      },
+      {
+        "baseline_us": 4.891863,
+        "candidate_us": 4.519989
+      },
+      {
+        "baseline_us": 4.884988,
+        "candidate_us": 4.522489
+      }
+    ],
+    "independent_repeats": [
+      {
+        "device_count": 1,
+        "arch": "gfx938:sramecc+:xnack-",
+        "pci": "0000:05:00.0",
+        "correctness": {
+          "seeds": 4,
+          "elements_per_seed": 4096,
+          "baseline_bad": 0,
+          "candidate_bad": 0,
+          "bit_differences": 0,
+          "baseline_max_abs": 0.00048828125,
+          "candidate_max_abs": 0.00048828125,
+          "passed": true
+        },
+        "timing": {
+          "warmup": 128,
+          "reps": 256,
+          "interleaved": true,
+          "synchronized": true
+        },
+        "pairs": [
+          {
+            "baseline_us": 4.849992,
+            "candidate_us": 4.490625
+          },
+          {
+            "baseline_us": 4.825625,
+            "candidate_us": 4.486246
+          },
+          {
+            "baseline_us": 4.834375,
+            "candidate_us": 4.454305
+          },
+          {
+            "baseline_us": 4.819301,
+            "candidate_us": 4.466805
+          },
+          {
+            "baseline_us": 4.866801,
+            "candidate_us": 4.449934
+          },
+          {
+            "baseline_us": 4.831797,
+            "candidate_us": 4.491805
+          },
+          {
+            "baseline_us": 4.828676,
+            "candidate_us": 4.473063
+          },
+          {
+            "baseline_us": 4.81118,
+            "candidate_us": 4.458062
+          },
+          {
+            "baseline_us": 4.86243,
+            "candidate_us": 4.450562
+          },
+          {
+            "baseline_us": 4.826809,
+            "candidate_us": 4.502434
+          },
+          {
+            "baseline_us": 4.86743,
+            "candidate_us": 4.453684
+          },
+          {
+            "baseline_us": 4.816813,
+            "candidate_us": 4.466808
+          },
+          {
+            "baseline_us": 4.863688,
+            "candidate_us": 4.449941
+          },
+          {
+            "baseline_us": 4.834309,
+            "candidate_us": 4.479312
+          },
+          {
+            "baseline_us": 4.856184,
+            "candidate_us": 4.477437
+          },
+          {
+            "baseline_us": 4.855563,
+            "candidate_us": 4.477441
+          },
+          {
+            "baseline_us": 4.850563,
+            "candidate_us": 4.464316
+          },
+          {
+            "baseline_us": 4.813707,
+            "candidate_us": 4.467441
+          },
+          {
+            "baseline_us": 4.838707,
+            "candidate_us": 4.450586
+          },
+          {
+            "baseline_us": 4.824332,
+            "candidate_us": 4.460586
+          },
+          {
+            "baseline_us": 4.853082,
+            "candidate_us": 4.468711
+          },
+          {
+            "baseline_us": 4.837457,
+            "candidate_us": 4.472457
+          },
+          {
+            "baseline_us": 4.840582,
+            "candidate_us": 4.468086
+          },
+          {
+            "baseline_us": 4.839957,
+            "candidate_us": 4.464332
+          }
+        ],
+        "occupancy_before": {
+          "busy_percent": 0,
+          "vram_used_bytes": 2203648,
+          "vram_total_bytes": 154602045440
+        }
+      },
+      {
+        "device_count": 1,
+        "arch": "gfx938:sramecc+:xnack-",
+        "pci": "0000:05:00.0",
+        "correctness": {
+          "seeds": 4,
+          "elements_per_seed": 4096,
+          "baseline_bad": 0,
+          "candidate_bad": 0,
+          "bit_differences": 0,
+          "baseline_max_abs": 0.00048828125,
+          "candidate_max_abs": 0.00048828125,
+          "passed": true
+        },
+        "timing": {
+          "warmup": 128,
+          "reps": 256,
+          "interleaved": true,
+          "synchronized": true
+        },
+        "pairs": [
+          {
+            "baseline_us": 5.028289,
+            "candidate_us": 4.524527
+          },
+          {
+            "baseline_us": 4.812035,
+            "candidate_us": 4.462649
+          },
+          {
+            "baseline_us": 4.880789,
+            "candidate_us": 4.463703
+          },
+          {
+            "baseline_us": 4.811824,
+            "candidate_us": 4.458703
+          },
+          {
+            "baseline_us": 4.891199,
+            "candidate_us": 4.464953
+          },
+          {
+            "baseline_us": 4.819324,
+            "candidate_us": 4.462453
+          },
+          {
+            "baseline_us": 4.858696,
+            "candidate_us": 4.451215
+          },
+          {
+            "baseline_us": 4.823711,
+            "candidate_us": 4.467465
+          },
+          {
+            "baseline_us": 4.891836,
+            "candidate_us": 4.47059
+          },
+          {
+            "baseline_us": 4.838086,
+            "candidate_us": 4.481215
+          },
+          {
+            "baseline_us": 4.855586,
+            "candidate_us": 4.472461
+          },
+          {
+            "baseline_us": 4.84559,
+            "candidate_us": 4.478711
+          },
+          {
+            "baseline_us": 4.897465,
+            "candidate_us": 4.476219
+          },
+          {
+            "baseline_us": 4.819965,
+            "candidate_us": 4.48684
+          },
+          {
+            "baseline_us": 4.861215,
+            "candidate_us": 4.474968
+          },
+          {
+            "baseline_us": 4.81309,
+            "candidate_us": 4.486215
+          },
+          {
+            "baseline_us": 4.86184,
+            "candidate_us": 4.465594
+          },
+          {
+            "baseline_us": 4.81807,
+            "candidate_us": 4.466219
+          },
+          {
+            "baseline_us": 4.83182,
+            "candidate_us": 4.474949
+          },
+          {
+            "baseline_us": 4.820574,
+            "candidate_us": 4.470574
+          },
+          {
+            "baseline_us": 4.861195,
+            "candidate_us": 4.472449
+          },
+          {
+            "baseline_us": 4.829946,
+            "candidate_us": 4.469949
+          },
+          {
+            "baseline_us": 4.851195,
+            "candidate_us": 4.470574
+          },
+          {
+            "baseline_us": 4.837445,
+            "candidate_us": 4.476824
+          }
+        ],
+        "occupancy_before": {
+          "busy_percent": 0,
+          "vram_used_bytes": 2211840,
+          "vram_total_bytes": 154602045440
+        }
+      }
+    ],
+    "first_run": {
+      "device_count": 1,
+      "arch": "gfx938:sramecc+:xnack-",
+      "pci": "0000:05:00.0",
+      "correctness": {
+        "seeds": 4,
+        "elements_per_seed": 4096,
+        "baseline_bad": 0,
+        "candidate_bad": 0,
+        "bit_differences": 0,
+        "baseline_max_abs": 0.00048828125,
+        "candidate_max_abs": 0.00048828125,
+        "passed": true
+      },
+      "timing": {
+        "warmup": 128,
+        "reps": 256,
+        "interleaved": true,
+        "synchronized": true
+      },
+      "pairs": [
+        {
+          "baseline_us": 4.925043,
+          "candidate_us": 4.555043
+        },
+        {
+          "baseline_us": 4.861297,
+          "candidate_us": 4.505668
+        },
+        {
+          "baseline_us": 4.876297,
+          "candidate_us": 4.502496
+        },
+        {
+          "baseline_us": 4.869371,
+          "candidate_us": 4.505621
+        },
+        {
+          "baseline_us": 4.906246,
+          "candidate_us": 4.500618
+        },
+        {
+          "baseline_us": 4.871871,
+          "candidate_us": 4.503121
+        },
+        {
+          "baseline_us": 4.872496,
+          "candidate_us": 4.504336
+        },
+        {
+          "baseline_us": 4.864957,
+          "candidate_us": 4.504336
+        },
+        {
+          "baseline_us": 4.898082,
+          "candidate_us": 4.523711
+        },
+        {
+          "baseline_us": 4.891207,
+          "candidate_us": 4.541211
+        },
+        {
+          "baseline_us": 4.898707,
+          "candidate_us": 4.521832
+        },
+        {
+          "baseline_us": 4.883074,
+          "candidate_us": 4.516836
+        },
+        {
+          "baseline_us": 4.906824,
+          "candidate_us": 4.521828
+        },
+        {
+          "baseline_us": 4.882449,
+          "candidate_us": 4.518078
+        },
+        {
+          "baseline_us": 4.888074,
+          "candidate_us": 4.518078
+        },
+        {
+          "baseline_us": 4.883074,
+          "candidate_us": 4.521828
+        },
+        {
+          "baseline_us": 4.903699,
+          "candidate_us": 4.517449
+        },
+        {
+          "baseline_us": 4.892488,
+          "candidate_us": 4.518703
+        },
+        {
+          "baseline_us": 4.896863,
+          "candidate_us": 4.524363
+        },
+        {
+          "baseline_us": 4.878109,
+          "candidate_us": 4.519989
+        },
+        {
+          "baseline_us": 4.905613,
+          "candidate_us": 4.521238
+        },
+        {
+          "baseline_us": 4.885613,
+          "candidate_us": 4.52436
+        },
+        {
+          "baseline_us": 4.891863,
+          "candidate_us": 4.519989
+        },
+        {
+          "baseline_us": 4.884988,
+          "candidate_us": 4.522489
+        }
+      ],
+      "occupancy_before": {
+        "busy_percent": 0,
+        "vram_used_bytes": 2150400,
+        "vram_total_bytes": 154602045440
+      }
+    },
+    "limitations": "Standalone HIP prototype, one shape. Framework dispatch and end-to-end inference remain unmeasured."
+  },
+  "created": "2026-11-20T01:06:59.152771+00:00",
+  "scope": "海光 BW1101 / DTK HIP gfx938 / fused residual RMSNorm",
+  "capability_change": "923a800139780b86e738e7858b75021d2506341bd337d9e214bdf4c2f62113ed"
+}

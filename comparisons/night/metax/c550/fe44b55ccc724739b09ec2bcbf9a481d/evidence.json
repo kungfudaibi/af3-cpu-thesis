@@ -1,0 +1,160 @@
+{
+  "hardware": {
+    "assigned_node": "c550",
+    "vendor": "metax",
+    "gpu": "MetaX C550",
+    "pci": "0000:2b:00.0",
+    "uuid": "GPU-5c38962c-012a-0a94-0488-8a14cbaece1c",
+    "render_node": "/dev/dri/renderD128",
+    "occupancy_at_call1": {
+      "used_mib": 63132,
+      "total_mib": 65536,
+      "used_pct": 96.3,
+      "gpu_util": "0%",
+      "temp_c": 41,
+      "state": "Available",
+      "processes_in_container_pidns": "none ('no process found')"
+    },
+    "device_work_admissible": false,
+    "reason": "96.3% VRAM held outside container PID namespace; device load DEFERRED, workload preserved"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "torch": "2.10.0+metax3.8.1.0",
+    "vllm_plugin_fl": "0.3.0+maca3.8.1.3",
+    "dispatch_evidence": {
+      "reached_backend": "vllm_fl default.flagos -> flaggems/impl/fused_moe.py -> flag_gems.invoke_fused_moe_triton_kernel (Triton)",
+      "vendor_metax_unreachable": "vendor.metax imports mcoplib inside the function; mcoplib absent -> ImportError at call time -> _failed_impls -> fallback (VLLM_FL_STRICT=0 default)",
+      "mctlass_status": "not reached on this path; earlier mctlass K=192 patch stays PAUSED",
+      "config_key_path": "dtype=hidden_states.dtype; W8A8 int8 + bf16 activations -> 'bf16' -> _PLAIN_HALF_CONFIG_DTYPES branch (the patched line)",
+      "tuning_table": "18 device keys in fused_moe_config.yaml, none MetaX/C550/xcore -> get_moe_configs None -> get_default_config runs",
+      "trace_search": "NO Triton JIT cache and no model call record in this container. Chain is from installed source + registry + verified missing module, NOT an executed model call.",
+      "jit_blocked": "triton 3.6.0+metax3.8.1.0 is cp312; interpreter is 3.11.15 -> ImportError; /flagos/bin/python3.12 not executable (Permission denied). No offline codegen, hence no instruction evidence."
+    }
+  },
+  "sdk": {
+    "maca": "3.8.1.3",
+    "driver": "3.8.1",
+    "mx_smi": "2.3.4",
+    "compiler": "mxcc 1.0.0",
+    "headers": "/opt/maca-3.8.1/include/mctlass",
+    "offload_arch": "xcore1500",
+    "device_triple": "mxc-metax-macahca"
+  },
+  "operator": {
+    "name": "fused_moe Triton K-tile selection",
+    "dtype": "int8 W8A8 with bf16 activations",
+    "entry": "get_default_config(M,E,N,K,topk,dtype,block_shape,gemm_stage)",
+    "defect": "baseline picks block_k=128 for M<=64; when K==64 that zero-pads K to 128, so HALF the K work is padding while the loop runs once either way",
+    "scope": "K==64 with M<=64 ONLY. Earlier K=192/320 versions were withdrawn as unmeasured tradeoffs."
+  },
+  "reproduction": {
+    "project": "/workspace/moe_dispatch",
+    "percase_runner": "python3 src/runner_config_compare.py bf16",
+    "exhaustive_runner": "python3 src/runner_exhaustive.py",
+    "baseline_file": "src/flag_gems_fused_moe_baseline.py (verbatim installed file)",
+    "candidate_file": "src/flag_gems_fused_moe_candidate.py",
+    "apply": "cd <copy of site-packages>; patch -p1 < change.patch",
+    "patch_path": "/workspace/jobs/fe44b55ccc724739b09ec2bcbf9a481d/change.patch",
+    "patch_bytes": 1234,
+    "patch_hunks": 1,
+    "patch_sha256": "6c488ac0287ee1eaa5a5b1f090cae4ea27c8b6713d07147fdb4e435dbbe06df2",
+    "logs": {
+      "percase": "/workspace/jobs/fe44b55ccc724739b09ec2bcbf9a481d/percase.log",
+      "apply": "/workspace/jobs/fe44b55ccc724739b09ec2bcbf9a481d/apply.log"
+    }
+  },
+  "instruction_evidence": {
+    "status": "NONE",
+    "kind": "diagnostic only",
+    "reason": "Triton JIT on device; only installed triton is cp312 vs 3.11.15 interpreter; no executable cp312 interpreter in sandbox",
+    "profile_counters": "none (mcTracer needs live target; card at 96.3%)",
+    "explicitly_not_evidence": "earlier mctlass probe IR / header mnemonics target a different unreachable path"
+  },
+  "correctness": {
+    "method": "AST-extract the REAL get_default_config from each file and execute both",
+    "dtype": "bf16 (= config key produced for W8A8 + bf16 activations)",
+    "exhaustive": {
+      "grid": "17 M values x 33 K values = 561 combinations",
+      "changed_pairs": 7,
+      "changed_K": [
+        64
+      ],
+      "changed_M": [
+        1,
+        8,
+        16,
+        32,
+        48,
+        63,
+        64
+      ],
+      "invariants": {
+        "1_no_change_when_M>64": "PASS",
+        "2_change_only_if_K%64==0 and K%128!=0": "PASS",
+        "3_change_is_always_128->64": "PASS",
+        "4_paddedK_strictly_falls": "PASS",
+        "5_loop_count_never_increases": "PASS"
+      },
+      "note": "this REPLACES the previous 15-shape sample and settles the earlier unsupported claim about prefill shapes: M>64 provably never changes"
+    },
+    "percase": {
+      "total": 13,
+      "pad_down": 4,
+      "regressed": 0,
+      "unchanged": 9
+    },
+    "k64": {
+      "base_BK": 128,
+      "cand_BK": 64,
+      "base_padK": 128,
+      "cand_padK": 64,
+      "dPadK_pct": -50.0,
+      "base_kiters": 1,
+      "cand_kiters": 1,
+      "dIters_pct": 0.0
+    },
+    "controls_deliberately_unchanged": {
+      "K=96": "64 does not divide 96 -> baseline 128 tile kept",
+      "K=192": "tradeoff: padK -25% but loops +50% -> NOT changed",
+      "K=320": "tradeoff: -16.7% vs +66.7% -> NOT changed"
+    },
+    "negative_controls": [
+      {
+        "name": "no-effect candidate",
+        "rc": 1,
+        "expected": 1
+      },
+      {
+        "name": "iteration-increasing candidate (block_k=32)",
+        "rc": 1,
+        "expected": 1,
+        "detail": "caught by INVARIANT 5 / loop-count assertion"
+      }
+    ],
+    "restored_rc": 0,
+    "exhaustive_rc": 0,
+    "patch_application": {
+      "clean_copy": "/tmp/v5/flag_gems/fused/fused_moe.py",
+      "dry_run_rc": 0,
+      "apply_rc": 0,
+      "applied_sha256": "44d48625f346af60fb4464a2fe6bcf72e1ce5e6293b341699f48adf7ad1a28d2",
+      "candidate_sha256": "44d48625f346af60fb4464a2fe6bcf72e1ce5e6293b341699f48adf7ad1a28d2",
+      "byte_identical": true,
+      "py_compile": "OK"
+    },
+    "NOT_checked": "elementwise equivalence, kernel latency, tokens/s, token/logit quality"
+  },
+  "pairs": [],
+  "limitations": [
+    "C550 GPU#0 held 63132/65536 MiB (96.3%) by a process invisible in this container PID namespace; device work deferred, existing workload preserved. pairs empty per offline rule.",
+    "No kernel launched: no latency, no tokens/s, no elementwise equivalence, no token/logit check. NO speedup claimed.",
+    "K=64: padded K halves (128->64) at identical loop count (1->1); this is a work reduction, not a measured time reduction.",
+    "Backend chain rests on installed source, the dispatch registry and a verified missing mcoplib module; no model call trace exists in this container.",
+    "Offline JIT compile impossible (cp312 triton vs 3.11.15 interpreter; cp312 interpreter not executable). No emitted-instruction evidence.",
+    "K=192/K=320 are deliberately NOT changed: their tradeoff is unmeasured and grows worse with K (loop increase approaches +100% while padding saved approaches 0).",
+    "The 200000-byte smem budget does not bind (max 147456 < 200000); that lead is retired.",
+    "Whether K==64 occurs in any real target MoE workload is NOT established here."
+  ],
+  "next_direction": "Confirm from a real model config whether any fused-MoE K equals 64 at decode time; if not, this candidate has no deployment surface and should be closed rather than extended. If it does occur, run baseline vs candidate on identical inputs against a reference (record tolerance, max abs/rel error), then warm up, synchronize and collect interleaved {baseline_us,candidate_us}; only then claim a gain, and add tokens/s plus token/logit checks for any model-level statement."
+}

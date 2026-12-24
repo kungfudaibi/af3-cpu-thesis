@@ -1,0 +1,1 @@
+37aa local attention error on actual activations. 331/175232 outside rtol=1e-5, atol=2e-6. Max abs 1.505e-5. Synthetic attention timings alone are insufficient.

@@ -1,0 +1,29 @@
+FROM harbor.baai.ac.cn/flagtree/flagtree-hcu-py310-torch2.10.0-dtk26.04-ubuntu22.04:202611-3.6-vllm0.24.0
+
+ENV UV_PYTHON_INSTALL_DIR=/opt/uv-python \
+    UV_CONCURRENT_BUILDS=1 \
+    CMAKE_BUILD_PARALLEL_LEVEL=8
+RUN /usr/bin/python3 -m pip install --no-cache-dir uv==0.13.6 && \
+    uv python install 3.12 && uv venv --python 3.12 /opt/af3-venv
+
+COPY . /opt/alphafold3
+WORKDIR /opt/alphafold3
+RUN export UV_NO_PROGRESS=1 UV_DEFAULT_INDEX=https://mirrors.huaweicloud.com/repository/pypi/simple; \
+    uv export --frozen --no-dev --no-emit-project --format requirements-txt >/tmp/af3-requirements.txt && \
+    awk '/^[[:alnum:]]/{skip=($0 ~ /^(cuda[-_]|nvidia[-_]|jax[-_]cuda)/)} !skip' /tmp/af3-requirements.txt | \
+        sed -E 's/^jax\[cuda12\]/jax/' >/tmp/af3-cpu-requirements.txt && \
+    uv pip install --python /opt/af3-venv/bin/python --require-hashes --no-deps -r /tmp/af3-cpu-requirements.txt
+
+RUN export UV_NO_PROGRESS=1 UV_DEFAULT_INDEX=https://mirrors.huaweicloud.com/repository/pypi/simple; \
+    (cd .af3-dep-archives && sha256sum -c SHA256SUMS) && \
+    for dependency in pybind11 abseil-cpp pybind11_abseil boost-rx my-eigen3 libmcfp cifpp dssp; do \
+        path="/tmp/af3-build-deps/$dependency"; \
+        mkdir -p "$path" && tar -xzf ".af3-dep-archives/$dependency.tar.gz" --strip-components=1 -C "$path" || exit 1; \
+        name=$(printf '%s' "$dependency" | tr '[:lower:]' '[:upper:]'); \
+        CMAKE_ARGS="$CMAKE_ARGS -DFETCHCONTENT_SOURCE_DIR_${name}=$path"; \
+    done && \
+    CMAKE_ARGS="$CMAKE_ARGS -DCIFPP_DOWNLOAD_CCD=OFF" \
+        uv pip install --python /opt/af3-venv/bin/python --no-deps .
+
+ENV PATH=/opt/af3-venv/bin:$PATH JAX_PLATFORMS=cpu LIBCIFPP_DATA_DIR=/ccd
+ENTRYPOINT ["/opt/af3-venv/bin/python", "-u", "/experiment/run_v305_1tce.py"]

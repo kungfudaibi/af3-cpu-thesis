@@ -1,0 +1,271 @@
+{
+  "hardware": {
+    "node": "810e",
+    "arch": "x86_64",
+    "assigned_device": "/dev/alixpu_ppu0",
+    "device_open": {
+      "/dev/alixpu_ppu0": {
+        "open": "error",
+        "errno": 19,
+        "strerror": "No such device"
+      },
+      "/dev/alixpu_ppu1": {
+        "open": "error",
+        "errno": 2,
+        "strerror": "No such file or directory"
+      },
+      "/dev/alixpu_ctl": {
+        "open": "error",
+        "errno": 2,
+        "strerror": "No such file or directory"
+      },
+      "ppu1_node_exists": false,
+      "sysfs_entries": [
+        "alixpu",
+        "alixpu_ppu0",
+        "alixpu_ppu1"
+      ],
+      "sdk_mode": "0o700",
+      "sdk_owner": [
+        0,
+        0
+      ],
+      "sdk_accessible": false,
+      "process_table": [
+        "PID USER     COMMAND",
+        "      1 ubuntu   python3",
+        "    264 ubuntu   MainThread",
+        "    288 ubuntu   bash",
+        "    290 ubuntu   python3",
+        "    291 ubuntu   sh",
+        "    292 ubuntu   ps"
+      ],
+      "compute_like_processes": [
+        "      1 ubuntu   python3",
+        "    290 ubuntu   python3"
+      ]
+    },
+    "occupancy": {
+      "method": "ps table only; device counters unreadable (SDK 0700)",
+      "rows": 7
+    },
+    "identity_status": "UNVERIFIED - node exists but open() fails; sysfs is virtual (no PCI modalias)"
+  },
+  "framework": {
+    "vllm": "0.24.0+empty",
+    "torch": "2.10.0",
+    "flashinfer": "0.6.8.post1+v0.1.0.ppu2.1.0",
+    "transformers": "5.8.1",
+    "triton": null,
+    "triton_importable": false,
+    "torch_import": {
+      "rc": 1,
+      "error_tail": "ValueError: libcublas.so.*[0-9] not found in the system path ['', '/usr/local/lib/python312.zip', '/usr/local/lib/python3.12', '/usr/local/lib/python3.12/lib-dynload', '/usr/local/lib/python3.12/site-packages', '/usr/local/lib/python3.12/site-packages/nvidia_cutlass_dsl/python_packages']"
+    }
+  },
+  "sdk": {
+    "PPU_SDK": "/usr/local/PPU_SDK",
+    "PPU_VERSION": "v2.1.0",
+    "CUDA_SDK_VER": "cuda-13.0",
+    "ldconfig_PPU_SDK_entries": 169,
+    "listing": "PermissionError (0700 root:root)",
+    "ppu_smi": "/bin/sh: 1: /usr/local/PPU_SDK/ppu-smi/bin/ppu-smi: Permission denied"
+  },
+  "operator": {
+    "name": "GDN chunked gated delta rule (prefill), flashinfer.gdn_prefill / vLLM ChunkGatedDeltaRule",
+    "shape_dtype_contract": "q [T,Hq,Dk] bf16; k/v [T,Hkv,Dk|Dv] bf16; g/beta [T,H_sab] fp32; state [N,H_sab,Dv,Dk] fp32; out [T,H_sab,Dv]; cu_seqlens int64",
+    "verified_example": {
+      "T": 8,
+      "Hq": 8,
+      "Hkv": 2,
+      "Dk": 128,
+      "Dv": 128,
+      "H_sab": 8,
+      "N": 2,
+      "dtype": "bfloat16",
+      "state_shape": [
+        2,
+        8,
+        128,
+        128
+      ]
+    },
+    "dispatch_audit": [
+      {
+        "file": "vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py:176-177",
+        "finding": "if not current_platform.is_cuda(): return backend, 'triton' -- non-CUDA platform (a PPU is not 'cuda' unless it masquerades) falls straight to Triton"
+      },
+      {
+        "file": "vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py:186-211",
+        "finding": "only two supported kernels: FlashInfer (SM90, or SM10x + CUDA runtime>=13 + intact cutlass-dsl) and in-tree CuteDSL (SM10x); every other case returns 'triton'. No PLA or SAIL branch exists."
+      },
+      {
+        "file": "grep over vllm/**/*.py for 'PLA|SAIL|alixpu|ppu'",
+        "finding": "no PLA/SAIL/alixpu import or dispatch in installed vLLM 0.24.0+empty"
+      },
+      {
+        "file": "flashinfer/gdn_prefill.py:333-336",
+        "finding": "flashinfer's own fallback is 'SM90 Hopper path (C++ JIT kernel)' -- there is no PPU kernel; arch gate requires SM90/SM100 per docstring line 186"
+      },
+      {
+        "file": "vllm/triton_utils/__init__.py:8-17",
+        "finding": "Triton path requires import triton; triton is not installed in this image (find_spec None), so the only non-vendor GDN backend is unusable"
+      }
+    ],
+    "pla_status": "NOT FOUND in accessible filesystem: no 'pla'/'sail' importable module, no PLA headers/libs outside /usr/local/PPU_SDK (mode 0700). Presence inside the SDK is UNVERIFIED, not disproven."
+  },
+  "reproduction": {
+    "project": "/workspace/810e-gdn-pla",
+    "compiler_command": null,
+    "compiler_note": "nvcc is on PATH only inside /usr/local/PPU_SDK/CUDA_SDK/bin (0700 root); command -v nvcc -> empty for uid 1000. No compiler invocation was possible.",
+    "commands": [
+      "python3 verify_gdn_contract.py  # baseline replica vs candidate validator, same inputs",
+      "cp $SP/flashinfer/gdn_prefill.py baseline/gdn_prefill.py; python3 - <<'PY' ... (patch applied in candidate/gdn_prefill.py)",
+      "readelf -h/-n flash_mla_cuda.cpython-312-x86_64-linux-gnu.so; strings -a ... | grep -Eo 'sm_[0-9]+'",
+      "python3 -c 'import torch'  # rc=1, libcublas.so.* not found",
+      "python3 -c 'import os; os.open(\"/dev/alixpu_ppu0\", os.O_RDWR)'  # OSError errno 19 ENODEV"
+    ],
+    "artifacts": {
+      "change.patch": {
+        "path": "/workspace/jobs/c66c1591a4654023890be13573278e2f/change.patch",
+        "sha256": "ddf14c2c5774c0be291bd1d4cb0f8cdc21a5dbeb92822287aeb0281225b1ae45",
+        "bytes": 5729,
+        "verified": "applied with patch -p1 to a pristine baseline copy; result byte-identical to candidate/gdn_prefill.py; patched file compiles"
+      },
+      "runner_report.json": {
+        "path": "/workspace/810e-gdn-pla/runner_report.json",
+        "sha256": "0017875e9175e62b9bbf48aace818fa1fe5bc876fccec59c677f189d16b316f1"
+      },
+      "gdn_shape_contract.py": {
+        "path": "/workspace/810e-gdn-pla/gdn_shape_contract.py",
+        "sha256": "ebc1a59ad8a6afed25f9df4be09dfe91abd2670783aa925885ed6118de2ea6bd"
+      },
+      "candidate/gdn_prefill.py": {
+        "path": "/workspace/810e-gdn-pla/candidate/gdn_prefill.py",
+        "sha256": "9d4531306eab1604b51b438c4bdbb60380ac1e02664e3aad465b107158745ea3"
+      },
+      "baseline/gdn_prefill.py": {
+        "path": "/workspace/810e-gdn-pla/baseline/gdn_prefill.py",
+        "sha256": "3fe7c62e67bb6b1ce49dc338bee0ba7ecda67c6fbdffd408261369531ef5c648"
+      }
+    }
+  },
+  "instruction_evidence": {
+    "available": false,
+    "reason": "no compiler, no device, and SDK 0700; no PPU instruction could be emitted or captured. No opcode is claimed.",
+    "observed_binary": {
+      "file": "flash_mla_cuda.cpython-312-x86_64-linux-gnu.so",
+      "sha256": "a58fbde5dd9891a5257ae42b43ea175e020fd037a8e7bb3ec4684b55598a6ab9",
+      "elf_machine": "Advanced Micro Devices X86-64",
+      "embedded_arch_tags": [
+        "sm_61",
+        "sm_62",
+        "sm_70",
+        "sm_72",
+        "sm_75",
+        "sm_80",
+        "sm_86",
+        "sm_87",
+        "sm_89",
+        "sm_90"
+      ],
+      "interpretation": "the PPU-tagged wheel ships CUDA fatbin arch tags (sm_61..sm_90); no PPU ISA section is exposed. This is packaging evidence only, not a PPU opcode."
+    },
+    "profile_counters": null
+  },
+  "correctness": {
+    "status": "contract-level PASS; kernel numerics NOT tested",
+    "what_was_tested": "GDN prefill layout/dtype contract with the installed validation block replayed verbatim as baseline (baseline/baseline_validation.py) vs candidate validate_gdn_prefill_layouts, identical 9 cases",
+    "summary": {
+      "valid_case_accepted": true,
+      "invalid_cases_rejected": 8,
+      "invalid_cases_total": 8,
+      "divergences": 8
+    },
+    "cases": [
+      {
+        "case": "valid_gqa_bf16",
+        "baseline": "accept",
+        "candidate": "accept",
+        "baseline_detail": "{'note': 'baseline reached kernel launch with tensors unvalidated'}",
+        "candidate_detail": "{'T': 8, 'Hq': 8, 'Hkv': 2, 'Dk': 128, 'Dv': 128, 'H_sab': 8, 'N': 2, 'state_shape': (2, 8, 128, 128)}"
+      },
+      {
+        "case": "state_wrong_dtype_fp16",
+        "baseline": "accept",
+        "candidate": "reject",
+        "baseline_detail": "{'note': 'baseline reached kernel launch with tensors unvalidated'}",
+        "candidate_detail": "GDNShapeError: initial_state must be float32, got float16"
+      },
+      {
+        "case": "state_wrong_layout_64x128",
+        "baseline": "accept",
+        "candidate": "reject",
+        "baseline_detail": "{'note': 'baseline reached kernel launch with tensors unvalidated'}",
+        "candidate_detail": "GDNShapeError: initial_state must be [N, H, V, K] = (2, 8, 128, 128), got (2, 8, 64, 128)"
+      },
+      {
+        "case": "state_transposed_vk_vs_kv",
+        "baseline": "accept",
+        "candidate": "reject",
+        "baseline_detail": "{'note': 'baseline reached kernel launch with tensors unvalidated'}",
+        "candidate_detail": "GDNShapeError: initial_state must be [N, H, V, K] = (2, 8, 64, 128), got (2, 8, 128, 64)"
+      },
+      {
+        "case": "g_dtype_bf16",
+        "baseline": "accept",
+        "candidate": "reject",
+        "baseline_detail": "{'note': 'baseline reached kernel launch with tensors unvalidated'}",
+        "candidate_detail": "GDNShapeError: g must be float32, got bfloat16"
+      },
+      {
+        "case": "beta_wrong_heads",
+        "baseline": "accept",
+        "candidate": "reject",
+        "baseline_detail": "{'note': 'baseline reached kernel launch with tensors unvalidated'}",
+        "candidate_detail": "GDNShapeError: beta must be [T, 8] = (8, 8), got (8, 4)"
+      },
+      {
+        "case": "v_head_dim_mismatch",
+        "baseline": "accept",
+        "candidate": "reject",
+        "baseline_detail": "{'note': 'baseline reached kernel launch with tensors unvalidated'}",
+        "candidate_detail": "GDNShapeError: initial_state must be [N, H, V, K] = (2, 8, 64, 128), got (2, 8, 128, 128)"
+      },
+      {
+        "case": "cu_seqlens_bad_total",
+        "baseline": "accept",
+        "candidate": "reject",
+        "baseline_detail": "{'note': 'baseline reached kernel launch with tensors unvalidated'}",
+        "candidate_detail": "GDNShapeError: cu_seqlens must be strictly increasing 0..8, got [0, 4, 7]"
+      },
+      {
+        "case": "cu_seqlens_not_int64",
+        "baseline": "accept",
+        "candidate": "reject",
+        "baseline_detail": "{'note': 'baseline reached kernel launch with tensors unvalidated'}",
+        "candidate_detail": "GDNShapeError: cu_seqlens must be 1D int64, got (3,) int32"
+      }
+    ],
+    "not_tested": [
+      "kernel output vs reference GDN recurrence",
+      "token/logit quality",
+      "any device execution"
+    ],
+    "runner_rc": 0
+  },
+  "pairs": [],
+  "limitations": [
+    "device /dev/alixpu_ppu0 exists (235:1) but open(O_RDWR) -> ENODEV(19); /dev/alixpu_ppu1 has sysfs entry but no node; /dev/alixpu_ctl absent. Device identity and occupancy could not be established.",
+    "/usr/local/PPU_SDK is mode 0700 root:root; uid 1000 cannot read headers, libs, ppu-smi or nvcc. SDK version comes only from env vars (PPU_VERSION=v2.1.0, CUDA_SDK_VER=cuda-13.0), not from files.",
+    "torch 2.10.0 fails to import: libcudart.so.13 / libcublas.so.* not found; triton is not installed, so the resolved 'triton' GDN fallback cannot run either.",
+    "No performance claim: pairs is empty, no warmup/sync/interleaved timing was possible.",
+    "PLA presence inside the SDK is unverified; the verified statement is only that vLLM 0.24.0+empty has no PLA/SAIL dispatch branch.",
+    "prior run 844ac38d3cbd49d8b12151ce913c5f7a has no evidence.json and no change.patch; only events.ndjson/result.json remain, so its 18 tool calls could not be reconstructed."
+  ],
+  "next_direction": [
+    "Platform owner: chmod/chgrp PPU_SDK (or mount a read-only copy) and attach the assigned card so open() no longer returns ENODEV; then re-check occupancy with ppu-smi before any timing.",
+    "With a working torch+device: run verify_gdn_contract.py on real tensors, then measure baseline (installed flashinfer gdn_prefill) vs candidate (with validate_gdn_prefill_layouts) on identical inputs after warmup, with torch.cuda.synchronize and interleaved pairs; expect no speedup, only earlier rejection of invalid layouts.",
+    "To settle PLA vs Triton: once the SDK is readable, grep its headers for a gated-delta/PLA entry point and map it to vLLM's _resolve_gdn_prefill_backend; today that function has no PPU branch."
+  ]
+}

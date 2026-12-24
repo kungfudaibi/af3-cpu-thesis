@@ -1,0 +1,175 @@
+{
+  "hardware": {
+    "assigned_node": "c550",
+    "vendor": "metax",
+    "gpu": "MetaX C550",
+    "pci": "0000:2b:00.0",
+    "uuid": "GPU-5c38962c-012a-0a94-0488-8a14cbaece1c",
+    "render_node": "/dev/dri/renderD128",
+    "driver_from_sysfs": "METAX",
+    "occupancy_at_call1": {
+      "used_mib": 63132,
+      "total_mib": 65536,
+      "used_pct": 96.3,
+      "gpu_util": "0%",
+      "temp_c": 41,
+      "state": "Available",
+      "processes_in_container_pidns": "none ('no process found')"
+    },
+    "device_work_admissible": false,
+    "reason": "96.3% VRAM held outside container PID namespace; device load DEFERRED, workload preserved"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "torch": "2.10.0+metax3.8.1.0",
+    "vllm_plugin_fl": "0.3.0+maca3.8.1.3",
+    "dispatch_evidence": {
+      "reached_backend": "vllm_fl default.flagos -> flaggems/impl/fused_moe.py -> flag_gems.invoke_fused_moe_triton_kernel (Triton)",
+      "vendor_backend_check_NEW": "flag_gems/runtime/backend/ has 18 vendor dirs including _metax. _metax/fused/__init__.py exports ONLY flash_mla, sparse_attn_triton, top_k_per_row_prefill - it does NOT provide fused_moe, so MoE falls through to the GENERIC flag_gems/fused/fused_moe.py. The patched file is therefore the correct target.",
+      "vendor_metax_unreachable": "vllm_fl vendor.metax imports mcoplib inside the function; mcoplib absent -> ImportError -> _failed_impls -> fallback (VLLM_FL_STRICT=0)",
+      "mctlass_status": "not reached by this workload; earlier mctlass patch stays PAUSED",
+      "config_dtype_key_VERIFIED": "W8A8 with bfloat16 activations -> _get_config_dtype_str returns 'bf16' (activation dtype, not quantization mode)",
+      "device_name_gate_VERIFIED": "get_config_file_name embeds current_platform.get_device_name(). All 39 shipped device names are NVIDIA_*/AMD_*; mx-smi -L reports 'MXC550'. So the device_name segment can NEVER match on C550 -> get_moe_configs always returns None -> get_default_config ALWAYS runs. This makes the branch reachable unconditionally, independent of shape.",
+      "bf16_table_coverage": "only 2 files carry ',dtype=bf16' (E=64/N=8960 and E=128/N=8960, H100_80GB_HBM3), so even the dtype segment misses for every other N",
+      "N_semantics_VERIFIED": "config_n = w2_shape[2] (line 220); configs/README states 'N (intermediate size)' and Mixtral I=14336 -> TP2 N=7168 -> TP4 N=3584",
+      "gemm_dimensions_VERIFIED": {
+        "w1": "(E, 2I, H) -> gemm1: N=2I, K=H",
+        "w2": "(E, H, I) -> gemm2: N=H, K=I"
+      },
+      "trace": "no model trace, no vLLM autotune cache, no Triton JIT cache on disk; chain from source + registry + verified absent module"
+    }
+  },
+  "sdk": {
+    "maca": "3.8.1.3",
+    "driver": "3.8.1",
+    "mx_smi": "2.3.4",
+    "compiler": "mxcc 1.0.0",
+    "triton": "3.6.0+metax3.8.1.0",
+    "offload_arch": "xcore1500",
+    "device_triple": "mxc-metax-macahca"
+  },
+  "operator": {
+    "name": "fused_moe Triton K-tile selection",
+    "dtype": "int8 W8A8 with bf16 activations",
+    "entry": "get_default_config(M,E,N,K,topk,dtype,block_shape,gemm_stage,enable_gemm_fast_path)",
+    "trigger": "M<=64 and K==64 (gemm2 when I==64, gemm1 when H==64)",
+    "defect": "baseline block_k=128 at M<=64; at K=64 that pads K to 128, so 100% of real K is padding, while the loop count is 1 either way",
+    "SINGLE_FIELD_CHECK_NEW": "diffed baseline vs candidate over M in {1,8,16,32,48,63,64,65,128} x N in {2048,4096,8192} x K in {64,96,128,192,320} x both gemm stages x enable_gemm_fast_path in {False,True}: ONLY BLOCK_SIZE_K differs (84 cases). num_stages changed in 0 cases, so the smem-budget loop (smem_per_stage*num_stages > 200_000) never re-fires.",
+    "gemm2_fast_path_interaction_NEW": "can_use_gemm_fast_path requires enable_gemm_fast_path AND M>=4096; at M<=64 it is always False, so the candidate cannot enable/disable the gemm2 fast path (which would override block_n via _HALF_GEMM2_TILE_N=256). No interaction.",
+    "alternatives_left_alone": "K=192 and K=320 drop padding but raise loop count (2->3, 3->5), so they are deliberately untouched"
+  },
+  "reproduction": {
+    "project": "/workspace/moe_dispatch",
+    "self_contained_in_run_dir": true,
+    "run_dir_src": "src/{baseline,candidate,runner_controls,runner_exhaustive,runner_config_compare}.py - copied into this run dir",
+    "note": "runners write to ../logs relative to their own dir, so logs/ must exist next to src/ (created here); this is why a bare copy first exited rc=1 with FileNotFoundError",
+    "commands": [
+      "python3 src/runner_exhaustive.py",
+      "python3 src/runner_config_compare.py bf16",
+      "python3 src/runner_controls.py"
+    ],
+    "apply": "cd <copy of site-packages>; patch -p1 < change.patch",
+    "patch_path": "/workspace/jobs/fa7a30df5a5c49c88569a269c25dc73a/change.patch",
+    "patch_bytes": 1534,
+    "patch_hunks": 1,
+    "patch_sha256": "01a68735d2f42a01b1874c3d4afaf35ff3a7c0430b9b83a497bb53ba15374bcb"
+  },
+  "instruction_evidence": {
+    "status": "NONE",
+    "kind": "diagnostic only",
+    "metax_backend": "/opt/triton/triton/backends/metax/compiler.py line 462 emits '--offload-arch=xcore1500' (static read, NOT an executed compile)",
+    "blocker": "libtriton.so is cp312 while the only runnable interpreter is 3.11.15 -> ImportError; no cp312 binary exists in the container",
+    "no_cache": "no *.ttgir / *.ptx / *.s cache anywhere on disk",
+    "profile_counters": "none (GPU held at 96.3%)",
+    "why_mctlass_not_used": "mctlass is reachable only through vendor.metax, whose import fails before any mctlass call"
+  },
+  "correctness": {
+    "method": "AST-extract the REAL get_default_config (plus its 5 module-level tuning constants) from each file and execute baseline vs candidate",
+    "exhaustive": {
+      "grid": "17 M x 33 K = 561 combos",
+      "changed_pairs": 7,
+      "changed_K": [
+        64
+      ],
+      "changed_M": [
+        1,
+        8,
+        16,
+        32,
+        48,
+        63,
+        64
+      ],
+      "invariants": {
+        "1_no_change_when_M>64": "PASS",
+        "2_change_only_if_K%64==0 and K%128!=0": "PASS",
+        "3_change_is_always_128->64": "PASS",
+        "4_paddedK_strictly_falls": "PASS",
+        "5_loop_count_never_increases": "PASS"
+      }
+    },
+    "k64": {
+      "base_BK": 128,
+      "cand_BK": 64,
+      "base_padK": 128,
+      "cand_padK": 64,
+      "padding_share": "100% of real K -> 0%",
+      "base_kiters": 1,
+      "cand_kiters": 1
+    },
+    "required_controls_NEW": [
+      {
+        "id": "C1",
+        "case": "K!=64 at M=32 (K=96,128,192,256,320,1408,2048)",
+        "result": "PASS - candidate never fires",
+        "rc": 0
+      },
+      {
+        "id": "C2",
+        "case": "M>64 with K=64 (M=65,96,128,512,2048)",
+        "result": "PASS - candidate never fires",
+        "rc": 0
+      },
+      {
+        "id": "C3",
+        "case": "tuned-config hit E=64,N=8960,dtype=bf16",
+        "result": "PASS - the file exists, so get_moe_configs returns it and get_default_config is never consulted; candidate cannot fire",
+        "rc": 0
+      },
+      {
+        "id": "C4",
+        "case": "positive control M=32,K=64",
+        "result": "PASS - baseline block_k=128 -> candidate block_k=64",
+        "rc": 0
+      }
+    ],
+    "controls_selftest": "deliberately broke the candidate to fire at all K; C1 reported rc=1 as required; restoring gave rc=0",
+    "coverage": {
+      "status": "UNRESOLVED for a named deployment",
+      "established": "the default branch is reached UNCONDITIONALLY on C550 because the device_name segment can never match a shipped table; the trigger then needs I==64 (TP-sharded) or H==64",
+      "not_established": "no config.json or weights exist in the container; no vLLM log, launch args, or autotune cache; no named model, TP degree or I could be confirmed. The only literal 64 in 290 model files is vision.py out_hidden_size=64, unrelated to MoE K.",
+      "why_not_closed": "closure needs verified deployment coverage showing no hits; a local search miss is explicitly not sufficient"
+    },
+    "patch_application": {
+      "clean_copy": "/tmp/v1/flag_gems/fused/fused_moe.py",
+      "dry_run_rc": 0,
+      "apply_rc": 0,
+      "applied_sha256": "0367cb52ee74ee6d5e57d7af8a4c3ee20918264a87e418e7417d4a2739f80f8c",
+      "byte_identical": true,
+      "py_compile": "OK"
+    },
+    "NOT_checked": "elementwise equivalence, latency, tokens/s, token/logit quality"
+  },
+  "pairs": [],
+  "limitations": [
+    "C550 GPU#0 held 63132/65536 MiB (96.3%) by a process invisible in this container; device work deferred, workload preserved. pairs empty.",
+    "No kernel launched: no latency, no tokens/s, no elementwise equivalence, no token/logit check. NO speedup claimed.",
+    "Coverage UNRESOLVED: no model config, weights, vLLM log or autotune cache in the container, so no named model/TP/I could be confirmed. A local miss is not proof of no hits.",
+    "N is the TP-sharded intermediate size, so N=64 cannot be dismissed as synthetic; it also cannot be shown to match this deployment.",
+    "K=64 is a WORK reduction (padding 100% of real K -> 0%, loops unchanged 1->1), not a measured time reduction.",
+    "Offline JIT blocked: libtriton.so is cp312, only 3.11.15 runs, no cp312 binary, no Triton cache -> no instruction-level evidence.",
+    "Metax backend and --offload-arch=xcore1500 are static source reads, not an executed compile.",
+    "K=192/K=320 deliberately unchanged: padding falls but loops rise, tradeoff unmeasured."
+  ],
+  "next_direction": "Coverage is the only open item, and it cannot be closed from inside this container. Next step: name the served W8A8 MoE and its TP degree from the deployment side (config.json or launcher), compute N = moe_intermediate_size / tp and the trigger I==64 or H==64. If no deployment in that defined scope yields N==64 (or H==64), close the candidate on that evidence. If one does, the synthetic shape M=32,E=64,N=2816,K=64,bf16 validates selector behaviour, but W8A8 elementwise equivalence against a reference, warmed-up synchronized interleaved {baseline_us,candidate_us} pairs, and tokens/s plus token/logit checks must all run on the card before any performance claim. Re-verify PCI/UUID/render node and occupancy first when a card frees."
+}

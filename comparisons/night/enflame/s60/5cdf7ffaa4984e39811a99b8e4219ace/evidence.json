@@ -1,0 +1,40 @@
+{
+  "hardware": {
+    "sdk_product_name": "ZIXIAO C200",
+    "pci_vendor_device": "0x1ea0/0x2a22",
+    "pci_slot": "0000:83:00.0",
+    "hbm_bytes": "0xa7e000000",
+    "container_nodes": [
+      "/dev/gcu0"
+    ],
+    "gcuctl_present": false,
+    "occupancy_source": "/sys/bus/pci/drivers/enflame/gcu_processes",
+    "occupancy_total": 0,
+    "kmd": "1.10.6"
+  },
+  "framework": {
+    "status": "dispatch path located",
+    "vllm": "0.24.0+flagos",
+    "flag_gems": "5.4.0"
+  },
+  "sdk": {
+    "topscc": "TOPSCC Version: v1.9.10 Enflame compiler version 5.2.7 "
+  },
+  "operator": {
+    "status": "pending"
+  },
+  "reproduction": {
+    "status": "pending"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "/dev/gcuctl (238:0) absent, uid 1000 CapEff=0 -> runtime init blocked"
+  ],
+  "next_direction": "offline Triton RMSNorm compile with stubbed GCU driver"
+}

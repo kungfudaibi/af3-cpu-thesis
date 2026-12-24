@@ -1,0 +1,36 @@
+{
+  "hardware": {
+    "mapping": "/dev/xpu0 only",
+    "card0": "busy with live service",
+    "device_work_submitted": false,
+    "identity": "unverified offline",
+    "occupancy": "not queried by opening device"
+  },
+  "framework": {
+    "installed": "vllm 0.24.0+flagos",
+    "trace": "0.32.0",
+    "build_mismatch": true
+  },
+  "sdk": {
+    "compiler": "KUNLUNXIN 4.0.0 / clang 22.1.8",
+    "target": "xpu3-baidu-none-gnu"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather + masked zero",
+    "call_site": "vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py:1513-1514"
+  },
+  "reproduction": {
+    "first_observation": "UTC=2026-11-19T12:19:40Z\n--- metadata builder sites ---\n/flagos/lib/python3.10/site-packages/vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py:1510:            prefill_has_initial_state = attn_metadata.prefill_has_initial_state\n/flagos/lib/python3.10/site-packages/vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py:1512:            assert prefill_has_initial_state is not None\n/flagos/lib/python3.10/site-packages/vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py:1514:            initial_state[~prefill_has_initial_state, ...] = 0\n/flagos/lib/python3.10/site-packages/vllm/model_executor/layers/mamba/ops/cpu/gdn_attention.py:157:        prefill_has_initial_state = has_initial_state[\n/flagos/lib/python3.10/site-packages/vllm/model_executor/layers/mamba/ops/cpu/gdn_attention.py:169:                has_initial_state=prefill_has_initial_state,\n/flagos/lib/python3.10/site-packages/vllm/model_executor/layers/mamba/ops/cpu/gdn_attention.py:181:                has_initial_state=prefill_has_initial_state,\n/flagos/lib/python3.10/site-packages/vllm/model_executor/layers/mamba/ops/cpu/gdn_attention.py:191:        initial_state[~prefill_has_initial_state, ...] = 0\n/flagos/lib/python3.10/site-packages/vllm/v1/attention/backends/gdn_attn.py:74:    prefill_has_initial_state: torch.Tensor | None = None\n/flagos/lib/python3.10/site-packages/vllm/v1/attention/backends/gdn_attn.py:332:        prefill_has_initial_state: torch.Tensor | None = None\n/flagos/lib/python3.10/site-packages/vllm/v1/attention/backends/gdn_attn.py:401:                prefill_has_initial_state = has_initial_state[num_decodes:]\n/flagos/lib/python3.10/site-packages/vllm/v1/attention/backends/gdn_attn.py:403:                prefill_has_initial_state = has_initial_state\n/flagos/lib/python3.10/site-packages/vllm/v1/attention/backends/gdn_attn.py:498:            prefill_has_initial_state=prefill_has_initial_state,\n--- mask dtype/device origin ---\n/flagos/lib/python3.10/site-packages/vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py:1510:            prefill_has_initial_state = attn_metadata.prefill_has_initial_state\n/flagos/lib/python3.10/site-packages/vllm/model_executor/layers/mamba/ops/cpu/gdn_attention.py:157:        prefill_has_initial_state = has_initial_state[\n/flagos/lib/python3.10/site-packages/vllm/v1/attention/backends/gdn_attn.py:401:                prefill_has_initial_state = has_initial_state[num_decodes:]\n/flagos/lib/python3.10/site-packages/vllm/v1/attention/backends/gdn_attn.py:403:                prefill_has_initial_state = has_initial_state\n/flagos/lib/python3.10/site-packages/vllm/v1/attention/backends/gdn_attn.py:498:            prefill_has_initial_state=prefill_has_initial_state,\n"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only."
+  ],
+  "next_direction": "Locate where prefill_has_initial_state is produced to remove the device scalar reduction from the candidate."
+}

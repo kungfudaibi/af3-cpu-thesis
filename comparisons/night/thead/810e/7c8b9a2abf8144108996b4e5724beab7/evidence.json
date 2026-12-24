@@ -1,0 +1,398 @@
+{
+  "hardware": {
+    "node": "810e",
+    "arch": "x86_64",
+    "assigned_device": "/dev/alixpu_ppu0",
+    "device_open": {
+      "open": "error",
+      "errno": 19,
+      "strerror": "No such device",
+      "flags": "O_RDWR|O_CLOEXEC"
+    },
+    "other_nodes": {
+      "/dev/alixpu_ppu1": "absent (sysfs entry only)",
+      "/dev/alixpu_ctl": "absent"
+    },
+    "identity_status": "UNVERIFIED - char node 235:1 exists, open() ENODEV; sysfs virtual, no PCI modalias",
+    "occupancy": {
+      "method": "ps -eo pid,user,comm only; ppu-smi unreachable (EACCES)",
+      "conclusion": "no device work submitted; existing processes untouched"
+    }
+  },
+  "framework": {
+    "vllm": "0.24.0+empty",
+    "torch": "2.10.0",
+    "triton": null,
+    "flashinfer": "0.6.8.post1+v0.1.0.ppu2.1.0",
+    "torch_import": {
+      "ok": false,
+      "error": "ValueError: libcublas.so.*[0-9] not found in the system path"
+    },
+    "triton_import": {
+      "ok": false,
+      "detail": "find_spec('triton') is None"
+    }
+  },
+  "sdk": {
+    "path": "/usr/local/PPU_SDK",
+    "mode": "0o700",
+    "owner": "0:0",
+    "readable_by_uid_1000": false,
+    "PPU_VERSION_env": "v2.1.0",
+    "CUDA_SDK_VER_env": "cuda-13.0",
+    "version_source": "environment variables only; directory traversal denied",
+    "ppu_smi_reachable": false,
+    "nvcc_reachable": false,
+    "nvcc_probe": "Permission denied on /usr/local/PPU_SDK/CUDA_SDK/bin/nvcc"
+  },
+  "operator": {
+    "name": "GDN chunked gated delta rule (prefill): flashinfer.gdn_prefill <-> vLLM ChunkGatedDeltaRule",
+    "tensor_contract": "q/k/v [T,H,head_size] bf16 with head_size identical across q,k,v; g/beta [T,Hsab] fp32; state [N,Hsab,head_size,head_size] fp32 (square); output [T,Hsab,head_size]; cu_seqlens int64",
+    "contract_scope": "Dv == Dk and square state are constraints of the installed SM90 kernel (gdn_prefill_launcher.cu:133-137), not of GDN in general",
+    "new_verified_finding": {
+      "claim": "the installed GDN prefill translation unit never contains a PPU instruction, at either arch 800 or 900, even though the PPU copy-atom header IS textually included (PPU_AIU_LOAD_BASE appears twice in the preprocessed text)",
+      "evidence_kind": "COMPLETE REAL PREPROCESSOR OUTPUT (gcc -E), 161k lines per arch, missing CUDA SDK headers replaced by empty labelled stubs so the include graph can finish",
+      "tool": "gcc -E -P -x c++ -I<cutlass> -I<flashinfer> -I<cupy cuda-12> -I<libcu++> -I<stubs> -DUSE_SAIL -D__CUDA_ARCH__={800,900}",
+      "runs": [
+        {
+          "tu": "gdn_prefill",
+          "arch": 800,
+          "rc": 0,
+          "preprocessed_lines": 161161,
+          "stub_headers": [
+            "cuComplex.h",
+            "cuda.h",
+            "cuda_runtime.h",
+            "cuda_runtime_api.h",
+            "cutlass/util/device_memory.h",
+            "driver_types.h"
+          ],
+          "asm_counts": {
+            "ppu.mma": 0,
+            "ppu.cp.async": 0,
+            "ppu.ldmatrix": 0,
+            "mma.sync": 63,
+            "PPU_AIU_LOAD_BASE": 2
+          },
+          "layout_switch_defined": 0,
+          "layout_switch_called": 0
+        },
+        {
+          "tu": "gdn_prefill",
+          "arch": 900,
+          "rc": 0,
+          "preprocessed_lines": 161143,
+          "stub_headers": [
+            "cuComplex.h",
+            "cuda.h",
+            "cuda_runtime.h",
+            "cuda_runtime_api.h",
+            "cutlass/util/device_memory.h",
+            "driver_types.h"
+          ],
+          "asm_counts": {
+            "ppu.mma": 0,
+            "ppu.cp.async": 0,
+            "ppu.ldmatrix": 0,
+            "mma.sync": 63,
+            "PPU_AIU_LOAD_BASE": 2
+          },
+          "layout_switch_defined": 0,
+          "layout_switch_called": 0
+        },
+        {
+          "tu": "attention_prefill",
+          "arch": 800,
+          "rc": 0,
+          "preprocessed_lines": 55758,
+          "stub_headers": [
+            "cooperative_groups.h",
+            "cuda.h",
+            "cuda_bf16.h",
+            "cuda_device_runtime_api.h",
+            "cuda_fp8.h",
+            "cuda_runtime.h",
+            "driver_types.h"
+          ],
+          "asm_counts": {
+            "ppu.mma": 8,
+            "ppu.cp.async": 0,
+            "ppu.ldmatrix": 2,
+            "mma.sync": 8,
+            "PPU_AIU_LOAD_BASE": 0
+          },
+          "layout_switch_defined": 1,
+          "layout_switch_called": 3
+        },
+        {
+          "tu": "attention_prefill",
+          "arch": 900,
+          "rc": 0,
+          "preprocessed_lines": 55470,
+          "stub_headers": [
+            "cooperative_groups.h",
+            "cuda.h",
+            "cuda_bf16.h",
+            "cuda_device_runtime_api.h",
+            "cuda_fp8.h",
+            "cuda_runtime.h",
+            "driver_types.h"
+          ],
+          "asm_counts": {
+            "ppu.mma": 2,
+            "ppu.cp.async": 0,
+            "ppu.ldmatrix": 0,
+            "mma.sync": 2,
+            "PPU_AIU_LOAD_BASE": 0
+          },
+          "layout_switch_defined": 1,
+          "layout_switch_called": 0
+        }
+      ],
+      "summary": {
+        "completed": true,
+        "gdn_ppu_mma_any_arch": 0,
+        "gdn_ppu_copy_asm_any_arch": 0,
+        "attn800_ppu_mma": 8,
+        "attn800_layout_switch_calls": 3,
+        "conclusion": "the GDN prefill TU never contains ppu.mma / ppu.cp.async at arch 800 or 900 even though the PPU copy-atom header is textually included; the attention prefill TU at arch 800 does contain ppu.mma with live call sites"
+      },
+      "control": "the same method on attention/prefill.cuh at arch 800 yields 8 ppu.mma with 3 live layout_switch_m16n16k16_PPU2GPU call sites (1 call site at arch 900), so the method does detect PPU asm when it is actually present",
+      "how_this_settles_the_prior_limit": "the previous run could not reach layout.hpp:44; with a 7-step labelled stub loop the GDN TU now preprocesses to completion (rc=0) and still shows 0 ppu.mma / 0 ppu.cp.async / 0 ppu.ldmatrix",
+      "stub_disclosure": "6 empty stubs were required: cuda_runtime.h, cuda_runtime_api.h, cuda.h, driver_types.h, cuComplex.h, cutlass/util/device_memory.h. They supply only declarations; gcc -E does not type-check, so they cannot introduce or remove ppu.* asm text."
+    },
+    "dispatch_audit": {
+      "selector_source": "/usr/local/lib/python3.12/site-packages/vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py",
+      "selector_lines": [
+        150,
+        213
+      ],
+      "selector_sha256": "9ce10f5f28362abcd7f2566069304563c0c52a0703534225b8a552cd8f5cf5b7",
+      "stub_note": "only current_platform predicates are stubbed; selector body is installed source",
+      "results": [
+        {
+          "scenario": "PPU exposed as non-CUDA platform",
+          "requested": "auto",
+          "resolved": "triton"
+        },
+        {
+          "scenario": "PPU masquerading as SM90",
+          "requested": "auto",
+          "resolved": "flashinfer"
+        },
+        {
+          "scenario": "PPU masquerading as SM100, cutlass-dsl intact",
+          "requested": "auto",
+          "resolved": "flashinfer"
+        },
+        {
+          "scenario": "PPU masquerading as SM100, cutlass-dsl broken",
+          "requested": "auto",
+          "resolved": "triton"
+        },
+        {
+          "scenario": "PPU masquerading as SM100, head_k=64",
+          "requested": "auto",
+          "resolved": "triton"
+        }
+      ],
+      "ppu_or_pla_ever_selected": false,
+      "no_pla_sail_ppu_token_in_selector": true,
+      "triton_available_in_image": false
+    },
+    "dispatch_conclusion": "installed selector never returns PLA/SAIL/PPU across the 5 PPU-identity scenarios; PPU as non-CUDA -> triton, SM90 -> flashinfer, SM100+intact cutlass-dsl -> flashinfer, otherwise triton. Triton is absent from the image, so no branch executes here.",
+    "documented_ppu_implementation": {
+      "artifact": "flashinfer/data/cutlass/include/ppu/cute/arch/mma_ppu.hpp",
+      "sha256": "a5752f0946446370ada96177a8cbf2207be14572da7e254bd158c93a972913cf",
+      "excerpt_line": 114,
+      "excerpt": "ppu.mma.sync.aligned.m16n16k16.row.col.f32.bf16.bf16.f32",
+      "comparability": "the documented PPU attention path is reachable only at __CUDA_ARCH__==800 with USE_SAIL; the GDN prefill TU, preprocessed at the same arch and same flag, emits no ppu.mma at all"
+    }
+  },
+  "reproduction": {
+    "project": "/workspace/810e-gdn-pla",
+    "patched_tree": "/workspace/810e-gdn-pla/patched-check",
+    "prior_artifact": {
+      "path": "/workspace/jobs/76c705c802284ef583fea07a55722b50",
+      "has_evidence": true,
+      "has_change_patch": true,
+      "patch_sha256": "952ae90441a5d89a8647cb5e6e6f6a0fbfeccd8d65310f085842fc07c5bf3cfd"
+    },
+    "compiler_command": "gcc -E -P -x c++ (executed, full TU); GDN JIT itself would use -gencode=arch=compute_90a,code=sm_90a (NOT executed: nvcc under 0700 SDK)",
+    "commands": [
+      "python3 gdn_ppu_preprocess.py       # GDN vs attention, arch 800/900",
+      "bash tools/gdn_contract/sail_preprocess_probe.sh",
+      "python3 tools/gdn_contract/verify_gdn_contract.py",
+      "patch -p1 < change.patch            # applied to pristine installed gdn_prefill.py"
+    ],
+    "artifacts": {
+      "change.patch": {
+        "path": "/workspace/jobs/7c8b9a2abf8144108996b4e5724beab7/change.patch",
+        "sha256": "ff69281dc76ef2c72356d7a441a825d72bf7362aee61b9ef1e93e52a3ac357f4",
+        "bytes": 23110
+      },
+      "runner_report.json": {
+        "path": "/workspace/810e-gdn-pla/tools/gdn_contract/runner_report.json",
+        "sha256": "670683c0462bec5aab0ba9b2ae3838104614f101d773b775a0494ad5674d349e"
+      },
+      "ppu_preprocess_report.json": {
+        "path": "/workspace/810e-gdn-pla/ppu_preprocess_report.json",
+        "sha256": "eb03c86a272f8d230c62378d7c89be69d52533d6f27846a98e5dc9749d862fb3"
+      },
+      "dispatch_audit.json": {
+        "path": "/workspace/810e-gdn-pla/dispatch_audit.json",
+        "sha256": "aac5ad3cab4ac82ce6ed539b716f82a6f51ef823b2f7c308a5943aa40e882d1f"
+      }
+    },
+    "patch_verification": "patch -p1 applied to a pristine copy of installed gdn_prefill.py; byte-identical to candidate; compiles; patched tree runner rc=0; PPU preprocessor probe rc=0 in the patched tree"
+  },
+  "instruction_evidence": {
+    "available": false,
+    "observed_emitted_instruction": null,
+    "reason": "no nvcc (SDK 0700) and no device; no instruction was compiled or disassembled. What IS observed is the preprocessed source text after the real preprocessor, which is one step short of an emitted instruction.",
+    "preprocessed_source_evidence": {
+      "gdn_prefill": {
+        "arch_800": {
+          "ppu.mma": 0,
+          "ppu.cp.async": 0,
+          "mma.sync": 63
+        },
+        "arch_900": {
+          "ppu.mma": 0,
+          "ppu.cp.async": 0,
+          "mma.sync": 63
+        }
+      },
+      "attention_prefill_control": {
+        "arch_800": {
+          "ppu.mma": 8
+        },
+        "arch_900": {
+          "ppu.mma": 2
+        }
+      }
+    },
+    "source_excerpt": {
+      "kind": "source-level ISA string, NOT an emitted instruction",
+      "file": "flashinfer/data/cutlass/include/ppu/cute/arch/mma_ppu.hpp:114",
+      "text": "ppu.mma.sync.aligned.m16n16k16.row.col.f32.bf16.bf16.f32"
+    },
+    "profile_counters": null
+  },
+  "correctness": {
+    "status": "PASS at contract level on the patched tree; kernel numerics NOT tested",
+    "runner_rc": 0,
+    "v_case_isolated": true,
+    "summary": {
+      "total": 10,
+      "passed": 10,
+      "baseline_accepts": 10,
+      "candidate_rejects": 9,
+      "failures": []
+    },
+    "cases": [
+      {
+        "case": "valid_gqa_bf16",
+        "expect": "accept",
+        "baseline": "accept",
+        "candidate": "accept",
+        "candidate_detail": "{'T': 8, 'Hq': 8, 'Hkv': 2, 'Dk': 128, 'Dv': 128, 'H_sab': 8, 'N': 2, 'state_shape': (2, 8, 128, 128)}",
+        "pass": true
+      },
+      {
+        "case": "state_wrong_dtype_fp16",
+        "expect": "initial_state must be float32",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: initial_state must be float32, got float16",
+        "pass": true
+      },
+      {
+        "case": "state_shape_64x128",
+        "expect": "initial_state must be [N, H, V, K]",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: initial_state must be [N, H, V, K] = (2, 8, 128, 128), got (2, 8, 64, 128)",
+        "pass": true
+      },
+      {
+        "case": "state_transposed_vk",
+        "expect": "initial_state must be [N, H, V, K]",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: initial_state must be [N, H, V, K] = (2, 8, 128, 128), got (2, 8, 128, 64)",
+        "pass": true
+      },
+      {
+        "case": "g_dtype_bf16",
+        "expect": "g must be float32",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: g must be float32, got bfloat16",
+        "pass": true
+      },
+      {
+        "case": "beta_wrong_heads",
+        "expect": "beta must be",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: beta must be [T, 8] = (8, 8), got (8, 4)",
+        "pass": true
+      },
+      {
+        "case": "v_head_count_mismatch",
+        "expect": "v head count 4 must equal k head count 2",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: v head count 4 must equal k head count 2 (q may have more heads: 8)",
+        "pass": true
+      },
+      {
+        "case": "v_head_dim_diff_64_vs_128",
+        "expect": "v head dim 64 must equal k head dim 128",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: v head dim 64 must equal k head dim 128 for the installed SM90 GDN kernel: gdn_prefill_launcher.cu:133-137 checks head_size == q/k/v.size(2) and a square state. This is an implementatio",
+        "pass": true
+      },
+      {
+        "case": "cu_seqlens_bad_total",
+        "expect": "cu_seqlens",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: cu_seqlens must be strictly increasing 0..8, got [0, 4, 7]",
+        "pass": true
+      },
+      {
+        "case": "cu_seqlens_not_int64",
+        "expect": "cu_seqlens must be 1D int64",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: cu_seqlens must be 1D int64, got (3,) int32",
+        "pass": true
+      }
+    ],
+    "isolation_note": "v_head_count_mismatch keeps q/k/v token dims, dtypes, g/beta, cu_seqlens and initial_state [2,8,128,128] valid; rejection is the v head-count check alone",
+    "baseline_replica": "tools/gdn_contract/baseline_validation.py replays the installed checkpoint-validation block verbatim",
+    "not_tested": [
+      "kernel output vs a GDN recurrence reference",
+      "token/logit quality",
+      "device execution",
+      "timing"
+    ]
+  },
+  "pairs": [],
+  "limitations": [
+    "/dev/alixpu_ppu0 open(O_RDWR) -> ENODEV(19); device identity, mapping and device-level occupancy unverified. pairs empty by design.",
+    "/usr/local/PPU_SDK is 0700 root:root: headers, libs, ppu-smi and nvcc unreachable, so the SDK version and any PLA/SAIL entry point inside it remain UNVERIFIED.",
+    "torch cannot import and triton is absent, so no real framework invocation was possible; the selector was evaluated from its installed body with stubbed platform predicates.",
+    "Preprocessed source is not machine code: whether nvcc later drops or adds anything is unobserved without nvcc and a device.",
+    "6 empty CUDA-SDK header stubs were required to finish preprocessing; they cannot change ppu.* text but mean this is not the vendor toolchain's own preprocessing.",
+    "No opcode or speedup is claimed."
+  ],
+  "next_direction": [
+    "Platform owner: grant read access to PPU_SDK and attach the assigned card so open() stops returning ENODEV; then run ppu-smi for identity/occupancy before any benchmark.",
+    "With nvcc reachable, run the GDN JIT with -keep and compare the emitted SASS against this preprocessed text to close the last gap between source and instruction.",
+    "With a working device: invoke ChunkGatedDeltaRule through vLLM on a Qwen3-Next-sized config, record the resolved backend, compare output/final state against a GDN recurrence reference, then time baseline vs candidate after warmup with synchronization, interleaved."
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "id": "cea2526c510352e09a4bd9b824d543fa",
+  "created": "2026-11-20T06:06:56.158241+00:00",
+  "scope": "ZW810E / vLLM PPU / GDN / model",
+  "verified": false,
+  "evidence": {
+    "hardware": {
+      "node": "810e",
+      "assigned_device": "/dev/alixpu_ppu0",
+      "device_open": {
+        "open": "error",
+        "errno": 19,
+        "strerror": "No such device"
+      },
+      "identity_status": "UNVERIFIED - see open() result; no device work submitted"
+    },
+    "framework": {
+      "vllm": "0.24.0+empty",
+      "flashinfer": "0.6.8.post1+v0.1.0.ppu2.1.0",
+      "torch": "2.10.0",
+      "triton": null
+    },
+    "operator": {
+      "name": "GDN decode recurrent state update",
+      "status": "walking the call chain"
+    },
+    "correctness": {
+      "status": "pending"
+    },
+    "pairs": [],
+    "reproduction": {
+      "project": "/workspace/jobs/cea2526c510352e09a4bd9b824d543fa",
+      "files": {
+        "gdn_layer": "/usr/local/lib/python3.12/site-packages/vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py",
+        "gdn_backend": "/usr/local/lib/python3.12/site-packages/vllm/v1/attention/backends/gdn_attn.py"
+      }
+    },
+    "next_direction": [
+      "resolve each call segment to file:line and find the write predicate"
+    ],
+    "instruction_evidence": {
+      "available": false
+    }
+  },
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "40b9e604ec644e39948aa8bfca0cddf3",
+      "completed_utc": "2026-11-20T06:04:01.861083+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "Codex CLI configured GPT",
+      "backend": "gpt-codex",
+      "invocation_id": "caa5c7ec3ae046189fd6ad22d971958d",
+      "completed_utc": "2026-11-20T06:06:55.849826+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 8
+    }
+  }
+}

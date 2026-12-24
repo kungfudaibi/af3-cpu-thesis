@@ -1,0 +1,5 @@
+{
+  "assessment": "本轮应归类为 C550 上 FlagGems W8A8 fused MoE 的离线编译诊断。会话末尾称 TTIR 阶段通过、TTGIR 的 PassManager 失败，但缺少实际编译命令、IR 和原始错误输出。`cuda:{capability}` 与 `1500` 的兼容性仍是猜测，此前的 EXDEV 是否已解决也未得到证实。首轮摘要报告显存占用 63132/65536 MiB（96.3%），据此暂缓设备测试合理。指令与正确性字段均为 pending，pairs 为空，现有材料无法确认 K tile 或向量访存发生变化，也无法支持算子延迟、模型吞吐或 token 与 logit 质量方面的结论。",
+  "next_direction": "先取回 calls.ndjson 和实际编译输出，在 /workspace/moe_dispatch 中复现所报 TTGIR 失败，记录完整命令、实际 target、失败 pass 和原始诊断。仅在日志显示 EXDEV 仍发生时，核对缓存暂存与目标是否位于同一文件系统。再从具名部署配置或已有轨迹确认实际 FlagGems 分发、量化配置及 GEMM shape/dtype，用同一输入生成基线和候选的可比 IR 或指令摘录，并交付含完整差异、运行方式与正确性检查的 change.patch。设备忙或映射不确定时保留空 pairs。确认指定单卡可用后，先验证数值，再做预热、同步后的交错配对计时。模型级收益另需实测 tokens/s 并核对 token 与 logit。",
+  "limitations": "本次评审仅核对所供材料，未调用工具。任务元数据、工具清单和结果清单均记载 14 次 bash 调用，结果均标记 completed，会话退出码为 0。这些记录只能核对计数和会话状态。所供 evidence.json 仅有第 1 次调用的摘要，缺少原始命令输出、文件快照、calls.ndjson、编译日志和 change.patch，因此无法验证首次写入位置、逐项原地更新、第三次调用时已保存可复现结果，或最后两次调用用于核验和汇报。所报哈希也缺少可供复算的原件。单次 0% 利用率与容器内未见进程无法确定显存归属，也无法验证全程遵守指定容器与单卡映射约束。"
+}

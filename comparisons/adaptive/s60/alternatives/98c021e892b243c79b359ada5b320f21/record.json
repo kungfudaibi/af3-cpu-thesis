@@ -1,0 +1,38 @@
+{
+  "id": "98c021e892b243c79b359ada5b320f21",
+  "created": "2026-11-20T02:18:41.155738+00:00",
+  "scope": "检查已安装 DeepSeek-V4 attention 输入投影与 Q/KV 分割之间是否拷贝，记录实际存储别名及 stride。",
+  "verified": false,
+  "evidence": {
+    "framework": "vLLM (installed in /flagos)",
+    "operator": "attention qkv projection -> q/kv split -> fused_q_kv_rmsnorm",
+    "method": "static source inspection of installed vLLM DeepSeek-V4 attention module + runtime alias/stride probe on one verified-idle ZIXIAOC200 with synthetic tensors",
+    "correctness": {
+      "passed": null,
+      "reference": null,
+      "run_on_device": null
+    },
+    "pairs": [],
+    "blocker": null
+  },
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "4d8f2f9607484f918c76a9fccd99db3c",
+      "completed_utc": "2026-11-20T02:15:07.724116+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "3c634674d5334685901d5b1a8f5abd9a",
+      "completed_utc": "2026-11-20T02:16:41.685072+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 8
+    }
+  }
+}

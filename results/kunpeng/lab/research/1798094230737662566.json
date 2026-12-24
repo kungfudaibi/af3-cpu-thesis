@@ -1,0 +1,78 @@
+{
+  "agents": [
+    {
+      "role": "math",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "hypothesis": "在 aarch64 FP32 softmax 中，将 aten::_softmax 的归约路径改为按行分段双精度累加（k32）并在每段内先减最大值（center），可降低 FP32 求和误差与消去误差，且不改变逐元素门槛；由于 softmax 占 attention 约 16.9% 墙钟，若归约误差是主要数值瓶颈，则端到端误差应下降而墙钟不显著恶化。",
+        "prediction": "相对 stock，max_abs 误差在 583^2 x 256 与 583 x 768 两类形状上下降至少 20%，端到端墙钟变化在 ±2% 内；若误差不降或墙钟恶化超过 2%，则假设被证伪。",
+        "falsifier": "在相同输入与逐元素门槛下，若 max_abs 误差未下降 20%，或端到端墙钟恶化超过 2%，或任何元素越过原门槛，则证伪。",
+        "program": "rows center k32 aten",
+        "extension": "提出分段双精度归约的 softmax 新算法：对每行先求 FP32 最大值并减之，再以 32 元素为段用 FP64 累加指数和，段间用 FP64 合并，最后以 FP64 倒数乘回并转 FP32；该算法超出当前指令集，因为当前仅允许单一精度策略且未定义分段 FP64 归约与段间合并。"
+      }
+    },
+    {
+      "role": "compiler",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "hypothesis": "在 aarch64 FP32 softmax 中，将 aten::_softmax 的输入按行连续化（pack）并展平（flatten）后，再执行 center（减最大值）与 renorm（再归一），可减少跨步访问和重复最大值扫描，从而降低 attention 作用域中 softmax 的墙钟占比；该收益不依赖线程数或门槛调整。",
+        "prediction": "在相同输入形状与调用次数下，候选程序相对 stock 的 softmax 墙钟时间下降 3%–8%，且数值误差保持在 FP32 可接受范围（max_abs 不高于 1e-6）；若收益存在，应主要体现在 aten::_softmax 的 sampled_pct 与 approx_wall_pct 同步下降，而非仅改变调用分布。",
+        "falsifier": "若候选程序在完整复测中 softmax 墙钟时间相对 stock 的下降小于 1%，或 max_abs 超过 1e-6，或 aten::_softmax 的 sampled_pct 未下降而仅其他算子占比变化，则假设被证伪。",
+        "program": "rows flatten pack center renorm stable",
+        "extension": "提出一种面向 aarch64 FP32 softmax 的“分段连续化 + 单遍最大值/指数和融合”新算法：先按行将跨步输入以 pack 连续化到临时缓冲，flatten 后以固定小段（如 256 元素）进行分段双精度累加最大值与指数和，段间用 residual 对极小值高精度重算，最后 renorm 归一；该算法不改变线程数或门槛，仅通过循环重排与连续化减少库派发和跨步访问。"
+      }
+    },
+    {
+      "role": "memory",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "hypothesis": "在 aarch64 固定 CPU FP32 的 aten::_softmax 上，将行优先输入按 pack 连续化后再执行 center 与 renorm，可减少跨行/跨列访问的缓存行浪费与 TLB 压力；但 pack 引入的额外内存放大和线程竞争可能抵消收益，因此仅在 pack 后紧邻 center 且不叠加 wide/k32/k64/residual 时，softmax 墙钟时间应下降。",
+        "prediction": "在 attention 形状（含 583^2 x 256 与 583 x 768 两类 slab）上，program='pack center renorm aten' 相对 stock 的 softmax 墙钟变化为负（改善），幅度约 1%–4%；若 pack 的临时缓冲导致 cgroup 内存压力或线程竞争，则改善消失或转正。",
+        "falsifier": "若在相同输入、相同线程配置下，'pack center renorm aten' 的 softmax 墙钟时间不低于 stock（变化 >= 0%），或 max_abs 超过 1e-6，或出现资源失败/内存放大导致的重试，则该假设被证伪。",
+        "program": "pack center renorm aten",
+        "extension": "提出“分块行内 pack+center 融合”新算法：按 L2 缓存行大小将每行切成固定 tile（如 4KB），在寄存器/栈上完成该 tile 的连续化与减最大值，再写回同一临时 slab 并立即做 exp 与累加，避免整行 pack 造成的全量内存放大；对跨 tile 的 renorm 采用两遍 tile 扫描（第一遍求全局 max 与 sum，第二遍 renorm），使临时缓冲仅为单 tile 大小，从而在保持缓存局部性的同时把内存放大从 O(rows*cols) 降到 O(tile)，并减少多线程对同一 slab 的写竞争。"
+      }
+    },
+    {
+      "role": "profile",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "hypothesis": "在 aarch64 固定 CPU FP32 基准上，对 aten::_softmax 采用 rows 分块并紧邻 leaf 的 residual 高精度重算，可减少长行归约中的舍入误差与重复遍历，从而在保持数值误差不劣于 stock 的前提下降低 attention 范围 softmax 的墙钟时间；该收益不依赖线程数或门槛调整。",
+        "prediction": "若假设成立，rows residual aten 相对 stock 的 softmax 墙钟时间应下降至少 1%，且最大绝对误差不超过 2e-7；若下降不足 1% 或误差超限，则假设被证伪。",
+        "falsifier": "在相同 aarch64 固定 CPU FP32 基准、相同输入与调用次数下，rows residual aten 的 softmax 墙钟时间相对 stock 下降小于 1%，或最大绝对误差大于 2e-7，或出现资源失败，即证伪。",
+        "program": "rows residual aten",
+        "extension": "提出“行内分段双精度补偿归约”：对每行按固定小段做 FP32 局部最大值与局部和，段间用双精度累加局部和与补偿项，最后仅对接近最大值的小值元素用双精度重算并回写；该算法不改变线程数或门槛，仅改变归约顺序与补偿结构，用于检验 softmax 长行归约的数值与性能边界。"
+      }
+    }
+  ],
+  "history": [
+    {
+      "round": 53,
+      "program": "x exp",
+      "status": "rejected_full",
+      "gain": [
+        0.4387729527715654,
+        0.4342045494979476
+      ],
+      "predicted": 7.320961557484031,
+      "full": [
+        7348.317055741325,
+        7389.9210179094225
+      ],
+      "max_abs": [
+        6.705522537231445e-08,
+        2.086162567138672e-07
+      ],
+      "reason": null,
+      "hypothesis": null,
+      "lesson": null
+    }
+  ],
+  "choice": {
+    "target": "softmax",
+    "mode": "audit",
+    "threads": 8,
+    "block": 1,
+    "formula": "trace53"
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "hardware": {
+    "node": "biv150",
+    "vendor": "iluvatar",
+    "product": "BI-V150 (COREX)",
+    "device_nodes": [
+      "/dev/iluvatar0 (507:0)"
+    ],
+    "itrctl": "MISSING (/dev/itrctl ENOENT; sysfs 506:0)",
+    "mapping": "COREX_VISIBLE_DEVICES=all; CUDA_VISIBLE_DEVICES unset",
+    "occupancy": "no visible process holds /dev/iluvatar* or /dev/itrctl",
+    "kmd": "4.4.0",
+    "device_state": "cuInit(0)=1001"
+  },
+  "framework": {
+    "name": "ixformer",
+    "version": "0.7.0+corex.4.5.0",
+    "eps_default": 1e-05
+  },
+  "sdk": {
+    "corex": "4.5.0",
+    "kmd": "4.4.0",
+    "device_compiler": "clang -x ivcore",
+    "disassembler": "ixobjdump --sass"
+  },
+  "operator": {
+    "name": "RMSNorm",
+    "shape": "[rows, hidden=4096]",
+    "dtype": "float16/float16, fp32 accumulate",
+    "eps": 1e-05
+  },
+  "reproduction": {
+    "project": "/workspace/biv150-corex-rmsnorm",
+    "device_execution": "blocked"
+  },
+  "instruction_evidence": {
+    "counting_rules": {
+      "tool": "tools/count_report.py",
+      "R1": "bytes from encoded width of global data loads/stores",
+      "R2": "the entry sl_lsa_load_b32x8 is the kernarg fetch, excluded",
+      "R3": "loads and stores counted separately, never summed against a load-only claim",
+      "R4": "last sl_barrier splits accumulate from store pass"
+    },
+    "counts_final": {
+      "h2_t256": {
+        "loads": 23,
+        "stores": 8,
+        "load_B": 92,
+        "pre": 8,
+        "post": 15
+      },
+      "v4_t256": {
+        "loads": 18,
+        "stores": 8,
+        "load_B": 96,
+        "pre": 2,
+        "post": 16,
+        "post_mix": {
+          "dword": 8,
+          "a64": 8
+        }
+      },
+      "u4_t256": {
+        "loads": 16,
+        "stores": 8,
+        "load_B": 64,
+        "pre": 8,
+        "post": 8,
+        "post_mix": {
+          "dword": 8
+        }
+      },
+      "t1024_all": {
+        "loads": 4,
+        "stores": 2,
+        "load_B": 16
+      }
+    },
+    "reconciliation": {
+      "31_26_24": "those were loads+stores, not loads; correct load-only counts are 23/18/16",
+      "not_minus_8_instr": "instruction count falls by 2, not 8, because width changes (2 dwordx4 + 8 dword -> 16 dword); bytes fall by exactly 32",
+      "h2_92B": "h2 issues 7 post-barrier row loads, not 8; 5 pre-barrier row values are still read after the barrier. Hypothesis: the compiler already keeps part of the row live. Not proven element by element."
+    },
+    "register_sweep": {
+      "launch_bounds": {
+        "tested": "__launch_bounds__(256, mb) for mb in 1,2,4,8",
+        "result": "byte-identical SASS to the plain build",
+        "conclusion": "this toolchain does not act on launch_bounds; no register-limit knob exists to sweep"
+      },
+      "pairs_axis": {
+        "method": "same source, THREADS varied so PAIRS=4096/(2*THREADS) varies",
+        "table": {
+          "128": {
+            "PAIRS": 16,
+            "vgpr": 38,
+            "spill": 0,
+            "load_B": 128,
+            "instr": 442
+          },
+          "256": {
+            "PAIRS": 8,
+            "vgpr": 22,
+            "spill": 0,
+            "load_B": 64,
+            "instr": 298
+          },
+          "512": {
+            "PAIRS": 4,
+            "vgpr": 14,
+            "spill": 0,
+            "load_B": 32,
+            "instr": 247
+          },
+          "1024": {
+            "PAIRS": 2,
+            "vgpr": 10,
+            "spill": 0,
+            "load_B": 16,
+            "instr": 274
+          }
+        },
+        "conclusion": "vgpr tracks PAIRS, no spill at any width; the held row stays in registers"
+      }
+    }
+  },
+  "correctness": {},
+  "pairs": [],
+  "limitations": [
+    "Device unavailable (cuInit=1001).",
+    "pairs empty; no timing data."
+  ],
+  "next_direction": "State the counting rule, explain h2's 92 B, then save the partial result."
+}

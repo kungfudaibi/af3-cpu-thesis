@@ -1,0 +1,413 @@
+{
+  "bit_exact": 24,
+  "cases": [
+    {
+      "dtype": "torch.float32",
+      "index_dtype": "torch.int64",
+      "indices": [
+        1
+      ],
+      "keep": [
+        false
+      ],
+      "shape": [
+        32,
+        128,
+        128
+      ]
+    },
+    {
+      "dtype": "torch.float32",
+      "index_dtype": "torch.int64",
+      "indices": [
+        1
+      ],
+      "keep": [
+        false
+      ],
+      "shape": [
+        3,
+        7,
+        9
+      ]
+    },
+    {
+      "dtype": "torch.float32",
+      "index_dtype": "torch.int64",
+      "indices": [
+        2
+      ],
+      "keep": [
+        true
+      ],
+      "shape": [
+        32,
+        128,
+        128
+      ]
+    },
+    {
+      "dtype": "torch.float32",
+      "index_dtype": "torch.int64",
+      "indices": [
+        2
+      ],
+      "keep": [
+        true
+      ],
+      "shape": [
+        3,
+        7,
+        9
+      ]
+    },
+    {
+      "dtype": "torch.float32",
+      "index_dtype": "torch.int64",
+      "indices": [
+        2,
+        0,
+        2,
+        -1
+      ],
+      "keep": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "shape": [
+        32,
+        128,
+        128
+      ]
+    },
+    {
+      "dtype": "torch.float32",
+      "index_dtype": "torch.int64",
+      "indices": [
+        2,
+        0,
+        2,
+        -1
+      ],
+      "keep": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "shape": [
+        3,
+        7,
+        9
+      ]
+    },
+    {
+      "dtype": "torch.float32",
+      "index_dtype": "torch.int32",
+      "indices": [
+        1
+      ],
+      "keep": [
+        false
+      ],
+      "shape": [
+        32,
+        128,
+        128
+      ]
+    },
+    {
+      "dtype": "torch.float32",
+      "index_dtype": "torch.int32",
+      "indices": [
+        1
+      ],
+      "keep": [
+        false
+      ],
+      "shape": [
+        3,
+        7,
+        9
+      ]
+    },
+    {
+      "dtype": "torch.float32",
+      "index_dtype": "torch.int32",
+      "indices": [
+        2
+      ],
+      "keep": [
+        true
+      ],
+      "shape": [
+        32,
+        128,
+        128
+      ]
+    },
+    {
+      "dtype": "torch.float32",
+      "index_dtype": "torch.int32",
+      "indices": [
+        2
+      ],
+      "keep": [
+        true
+      ],
+      "shape": [
+        3,
+        7,
+        9
+      ]
+    },
+    {
+      "dtype": "torch.float32",
+      "index_dtype": "torch.int32",
+      "indices": [
+        2,
+        0,
+        2,
+        -1
+      ],
+      "keep": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "shape": [
+        32,
+        128,
+        128
+      ]
+    },
+    {
+      "dtype": "torch.float32",
+      "index_dtype": "torch.int32",
+      "indices": [
+        2,
+        0,
+        2,
+        -1
+      ],
+      "keep": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "shape": [
+        3,
+        7,
+        9
+      ]
+    },
+    {
+      "dtype": "torch.bfloat16",
+      "index_dtype": "torch.int64",
+      "indices": [
+        1
+      ],
+      "keep": [
+        false
+      ],
+      "shape": [
+        32,
+        128,
+        128
+      ]
+    },
+    {
+      "dtype": "torch.bfloat16",
+      "index_dtype": "torch.int64",
+      "indices": [
+        1
+      ],
+      "keep": [
+        false
+      ],
+      "shape": [
+        3,
+        7,
+        9
+      ]
+    },
+    {
+      "dtype": "torch.bfloat16",
+      "index_dtype": "torch.int64",
+      "indices": [
+        2
+      ],
+      "keep": [
+        true
+      ],
+      "shape": [
+        32,
+        128,
+        128
+      ]
+    },
+    {
+      "dtype": "torch.bfloat16",
+      "index_dtype": "torch.int64",
+      "indices": [
+        2
+      ],
+      "keep": [
+        true
+      ],
+      "shape": [
+        3,
+        7,
+        9
+      ]
+    },
+    {
+      "dtype": "torch.bfloat16",
+      "index_dtype": "torch.int64",
+      "indices": [
+        2,
+        0,
+        2,
+        -1
+      ],
+      "keep": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "shape": [
+        32,
+        128,
+        128
+      ]
+    },
+    {
+      "dtype": "torch.bfloat16",
+      "index_dtype": "torch.int64",
+      "indices": [
+        2,
+        0,
+        2,
+        -1
+      ],
+      "keep": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "shape": [
+        3,
+        7,
+        9
+      ]
+    },
+    {
+      "dtype": "torch.bfloat16",
+      "index_dtype": "torch.int32",
+      "indices": [
+        1
+      ],
+      "keep": [
+        false
+      ],
+      "shape": [
+        32,
+        128,
+        128
+      ]
+    },
+    {
+      "dtype": "torch.bfloat16",
+      "index_dtype": "torch.int32",
+      "indices": [
+        1
+      ],
+      "keep": [
+        false
+      ],
+      "shape": [
+        3,
+        7,
+        9
+      ]
+    },
+    {
+      "dtype": "torch.bfloat16",
+      "index_dtype": "torch.int32",
+      "indices": [
+        2
+      ],
+      "keep": [
+        true
+      ],
+      "shape": [
+        32,
+        128,
+        128
+      ]
+    },
+    {
+      "dtype": "torch.bfloat16",
+      "index_dtype": "torch.int32",
+      "indices": [
+        2
+      ],
+      "keep": [
+        true
+      ],
+      "shape": [
+        3,
+        7,
+        9
+      ]
+    },
+    {
+      "dtype": "torch.bfloat16",
+      "index_dtype": "torch.int32",
+      "indices": [
+        2,
+        0,
+        2,
+        -1
+      ],
+      "keep": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "shape": [
+        32,
+        128,
+        128
+      ]
+    },
+    {
+      "dtype": "torch.bfloat16",
+      "index_dtype": "torch.int32",
+      "indices": [
+        2,
+        0,
+        2,
+        -1
+      ],
+      "keep": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "shape": [
+        3,
+        7,
+        9
+      ]
+    }
+  ]
+}

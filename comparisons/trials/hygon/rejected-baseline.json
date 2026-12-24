@@ -1,0 +1,19 @@
+{
+  "scope": "Initial on-device validation of the overnight store-merge kernel with a four-seed initialized-input harness",
+  "original_expert_source_sha256": "b42b7cbaccb7f6a95ba95636f90ba1a48c3ff675b3485928ca8085a41073ae59",
+  "device_count": 1,
+  "arch": "gfx938:sramecc+:xnack-",
+  "pci": "0000:05:00.0",
+  "correctness": {
+    "seeds": 4,
+    "elements_per_seed": 4096,
+    "baseline_bad": 16258,
+    "candidate_bad": 0,
+    "bit_differences": 16323,
+    "baseline_max_abs": 3.6513672,
+    "candidate_max_abs": 0.00048828125,
+    "passed": false
+  },
+  "pairs": [],
+  "finding": "The second baseline 8-byte write added 8 in the call-site pointer and another 8 in the store instruction. The original device branch also needed to fill inputs before checking results."
+}

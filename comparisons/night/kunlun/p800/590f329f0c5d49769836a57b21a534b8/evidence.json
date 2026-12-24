@@ -1,0 +1,42 @@
+{
+  "hardware": {
+    "mapping": "/dev/xpu0 single card",
+    "card0": "live service; no device work submitted",
+    "device_work_submitted": false,
+    "device_open_calls": 0,
+    "identity": "unverified offline",
+    "occupancy": "not queried by opening device"
+  },
+  "framework": {
+    "installed_vllm": "0.24.0+flagos",
+    "trace_vllm": "0.32.0",
+    "build_mismatch": true
+  },
+  "sdk": {
+    "compiler": "KUNLUNXIN 4.0.0 / clang 22.1.8",
+    "target": "xpu3-baidu-none-gnu"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather + masked zero",
+    "call_site": "vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py:1513-1514",
+    "kernel_origin": "flag_gems/runtime/backend/_kunlunxin/ops/index.py:378 generates a per-rank Python module named index_<key>.py containing _index_jit_function; the generated source for rank-3 input with one index tensor was reproduced offline into generated_index_kernel.py",
+    "mask_producer": "gdn_attn.py:390 has_initial_state = context_lens_tensor > 0, where context_lens_tensor = m.compute_num_computed_tokens() = m.seq_lens - query_lens (device)",
+    "host_metadata": "CommonAttentionMetadata._num_computed_tokens_cpu, sliced to num_reqs_padded (gpu_model_runner.py:2292-2294), passed at :2343",
+    "row_order_proof": "gpu_model_runner.py:2118 uses self.num_computed_tokens[req_indices_gpu] to build positions and :2121-2122 the same tensor to build self.seq_lens, while :2292 reads input_batch.num_computed_tokens_cpu_tensor. Both consume the reordered InputBatch, so host counts and device seq_lens share row order. Device seq_lens host source is optimistic_seq_lens_cpu = num_computed_tokens_cpu + num_scheduled (:2014-2018) and is copied to device at :2007/:2115; device num_computed_tokens is a non-blocking copy of input_batch.num_computed_tokens_cpu_tensor (:2104-2107)."
+  },
+  "reproduction": {
+    "first_observation": "UTC=2026-11-19T14:10:36Z\n--- interpreters ---\n--- triton package python tag ---\n/opt/flagtree/triton/_C\n/opt/flagtree/triton/_C/libtriton.so\n--- generated flag_gems index kernel source cache ---\n/flagos/lib/python3.10/site-packages/flag_gems/ops/index_add.py\n/flagos/lib/python3.10/site-packages/flag_gems/ops/index_copy_.py\n/flagos/lib/python3.10/site-packages/flag_gems/ops/index_fill.py\n/flagos/lib/python3.10/site-packages/flag_gems/ops/index_put.py\n/flagos/lib/python3.10/site-packages/flag_gems/ops/index_reduce.py\n--- code_cache_dir impl ---\n\n\ndef cache_dir() -> Path:\n    \"\"\"Return cache directory for generated files in flaggems. Create it if it does not exist.\"\"\"\n    _cache_dir = cache_dir_path()\n    os.makedirs(_cache_dir, exist_ok=True)\n    return _cache_dir\n\n\ndef code_cache_dir() -> Path:\n    _code_cache_dir = cache_dir() / \"code_cache\"\n    os.makedirs(_code_cache_dir, exist_ok=True)\n    return _code_cache_dir\n\n\ndef config_cache_dir() -> Path:\n    _config_cache_dir = cache_dir() / \"config_cache\"\n    os.makedirs(_config_cache_dir, exist_ok=True)\n    return _config_cache_dir\n\n\n"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "status": "partial",
+    "note": "runner pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only."
+  ],
+  "next_direction": "Obtain attributable IR for the generated flag_gems index kernel, then ship patch plus fixed-prefix runner."
+}

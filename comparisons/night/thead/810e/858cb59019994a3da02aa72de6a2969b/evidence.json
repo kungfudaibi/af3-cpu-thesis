@@ -1,0 +1,337 @@
+{
+  "hardware": {
+    "node": "810e",
+    "arch": "x86_64",
+    "assigned_device": "/dev/alixpu_ppu0",
+    "device_open": {
+      "open": "error",
+      "errno": 19,
+      "strerror": "No such device",
+      "flags": "O_RDWR|O_CLOEXEC"
+    },
+    "identity_status": "UNVERIFIED - char node 235:1 exists, open() ENODEV; sysfs virtual",
+    "occupancy": {
+      "method": "ps -eo pid,user,comm only; ppu-smi unreachable (EACCES)",
+      "conclusion": "no device work submitted; existing processes untouched"
+    }
+  },
+  "framework": {
+    "vllm": "0.24.0+empty",
+    "torch": "2.10.0",
+    "triton": null,
+    "flashinfer": "0.6.8.post1+v0.1.0.ppu2.1.0",
+    "torch_import": {
+      "ok": false,
+      "error": "ValueError: libcublas.so.*[0-9] not found in the system path"
+    },
+    "triton_import": {
+      "ok": false,
+      "detail": "find_spec('triton') is None"
+    }
+  },
+  "sdk": {
+    "path": "/usr/local/PPU_SDK",
+    "mode": "0o700",
+    "owner": "0:0",
+    "readable_by_uid_1000": false,
+    "PPU_VERSION_env": "v2.1.0",
+    "version_source": "environment variables only; traversal denied",
+    "ppu_smi_reachable": false,
+    "nvcc_reachable": false,
+    "nvcc_probe": "Permission denied"
+  },
+  "operator": {
+    "name": "GDN chunked gated delta rule (prefill): vLLM ChunkGatedDeltaRule -> flashinfer.gdn_prefill",
+    "tensor_contract": "GQA regime Hq>=Hv with Hk==Hv and Hq==ratio*Hk; GVA regime Hv>Hq with Hq==Hk and Hv==ratio*Hk; g/beta [T,Hsab] fp32, Hsab=max(Hq,Hv); state [N,Hsab,D,D] fp32; Dv==Dk",
+    "three_way_gva_regression": {
+      "note": "the direct reproduction the previous review asked for; same input into all three implementations",
+      "input": {
+        "Hq": 2,
+        "Hk": 2,
+        "Hv": 8,
+        "D": 128,
+        "T": 8,
+        "Hsab": 8,
+        "num_seqs": 2,
+        "dtype_qkv": "bfloat16",
+        "dtype_g_beta_state": "float32"
+      },
+      "authority": {
+        "launcher": "flashinfer/data/csrc/gdn_prefill_launcher.cu:94-98 (GVA branch)",
+        "docstring": "flashinfer/gdn_prefill.py:184 (Supports GVA)"
+      },
+      "observed": {
+        "installed_baseline": "accept",
+        "pre_fix_candidate": "reject",
+        "fixed_candidate": "accept"
+      },
+      "details": {
+        "installed_baseline": "",
+        "pre_fix_candidate": "GDNShapeError: v head count 8 must equal k head count 2 (q may have more heads: 2)",
+        "fixed_candidate": ""
+      },
+      "pass": true,
+      "significance": "installed baseline accepts and the FIXED candidate accepts, while the project's own pre-fix validator rejects with 'v head count 8 must equal k head count 2'. That is the false rejection, reproduced rather than asserted.",
+      "legacy_fixture_provenance": "legacy/gdn_shape_contract_legacy.py was recovered verbatim from the added hunk of job caa883fcc42d4674abf4239db7b3b69a/change.patch, so it is the exact code that shipped, not a re-implementation"
+    },
+    "harness_defect_found_and_fixed": {
+      "where": "tools/gdn_contract/gva_three_way.py, outcome()",
+      "symptom": "every implementation was reported as 'accept', including the pre-fix one",
+      "cause": "outcome() returned 'accept' without ever calling fn(**kw); the try block contained no call",
+      "fix": "outcome() now calls fn(**kw) as its first statement",
+      "why_it_matters": "without this the three-way check would have 'passed' by fabricating agreement; it is recorded rather than silently corrected"
+    },
+    "gdn_jit_path": {
+      "file": "flashinfer/jit/gdn.py",
+      "spec": "gen_gdn_prefill_sm90_module (line 31)",
+      "flags_line": 87,
+      "flags": "sm90a_nvcc_flags + ['-DFLAT_SM90A_ENABLED','-std=c++20']",
+      "adds_USE_SAIL": false
+    },
+    "sail_pla_conditions": {
+      "use_sail_defined_when": {
+        "file": "flashinfer/jit/core.py",
+        "lines": "469-472",
+        "code": "USE_SAIL = 'PPU_SDK' in os.environ.keys(); if USE_SAIL: cflags/cuda_cflags.append('-DUSE_SAIL')",
+        "env_satisfied_here": true
+      },
+      "ppu_branch_gate": {
+        "file": "flashinfer/data/include/flashinfer/macros.cuh",
+        "lines": "14, 26, 33-34",
+        "arch_800": "SAIL_ARCH_SM80_FEAT=1",
+        "arch_890_plus": "SAIL_MMA_COMPATIBLE=1 -> CUDA mma.sync"
+      },
+      "ppu_asm_sites": {
+        "file": "flashinfer/data/include/flashinfer/attention/prefill.cuh",
+        "lines": "511, 519",
+        "text": "ppu.mma.sync.aligned.m16n16k16.row.col.bf16.bf16.bf16.bf16"
+      },
+      "pla": {
+        "found": false,
+        "searched": "flashinfer and vLLM GDN layer, *.py/*.cuh/*.hpp, for PLA_, pla_kernel, libpla",
+        "conclusion": "no PLA identifier exists in any readable installed source; PLA cannot be inspected further while PPU_SDK is 0700"
+      }
+    },
+    "dispatch_audit": {
+      "selector_source": "/usr/local/lib/python3.12/site-packages/vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py",
+      "selector_lines": [
+        150,
+        213
+      ],
+      "selector_sha256": "9ce10f5f28362abcd7f2566069304563c0c52a0703534225b8a552cd8f5cf5b7",
+      "stub_note": "only current_platform predicates are stubbed; selector body is installed source",
+      "results": [
+        {
+          "scenario": "PPU exposed as non-CUDA platform",
+          "requested": "auto",
+          "resolved": "triton"
+        },
+        {
+          "scenario": "PPU masquerading as SM90",
+          "requested": "auto",
+          "resolved": "flashinfer"
+        },
+        {
+          "scenario": "PPU masquerading as SM100, cutlass-dsl intact",
+          "requested": "auto",
+          "resolved": "flashinfer"
+        },
+        {
+          "scenario": "PPU masquerading as SM100, cutlass-dsl broken",
+          "requested": "auto",
+          "resolved": "triton"
+        },
+        {
+          "scenario": "PPU masquerading as SM100, head_k=64",
+          "requested": "auto",
+          "resolved": "triton"
+        }
+      ],
+      "ppu_or_pla_ever_selected": false,
+      "no_pla_sail_ppu_token_in_selector": true,
+      "triton_available_in_image": false
+    },
+    "dispatch_conclusion": "installed selector returns only triton/flashinfer across the 5 PPU-identity scenarios; no PLA/SAIL/PPU branch exists"
+  },
+  "reproduction": {
+    "project": "/workspace/810e-gdn-pla",
+    "patched_tree": "/workspace/810e-gdn-pla/patched-check",
+    "prior_artifact": {
+      "path": "/workspace/jobs/6766c4f3d98d498f894daad2fb657107",
+      "has_change_patch": false,
+      "note": "that run ended mid-regression with no patch"
+    },
+    "commands": [
+      "PYTHONPATH=<proj>:<proj>/tools/gdn_contract python3 tools/gdn_contract/gva_three_way.py",
+      "PYTHONPATH=<proj>:<proj>/tools/gdn_contract python3 tools/gdn_contract/verify_gdn_contract.py",
+      "patch -p1 < change.patch   # applied to a pristine copy of installed gdn_prefill.py"
+    ],
+    "compiler_command": "not executed: no nvcc (PPU_SDK 0700) and no device. JIT flags quoted from flashinfer/jit/gdn.py:87.",
+    "artifacts": {
+      "change.patch": {
+        "path": "/workspace/jobs/858cb59019994a3da02aa72de6a2969b/change.patch",
+        "sha256": "8613ad90018986173ac67471033aac2b90c133937726eef6006f9eb52ef482c4",
+        "bytes": 27709
+      },
+      "gva_three_way_report.json": {
+        "path": "/workspace/810e-gdn-pla/tools/gdn_contract/gva_three_way_report.json",
+        "sha256": "1b04298ddff153b4c2c443c7c88ac49b9ee9a1ef14fc74ffbc9fb5f2f95a39ad"
+      },
+      "runner_report.json": {
+        "path": "/workspace/810e-gdn-pla/tools/gdn_contract/runner_report.json",
+        "sha256": "644ab02b270181aab6556ee3e326a86f99bb215b1b5bf3abc2c8ff069ed2640d"
+      }
+    },
+    "patch_verification": "applied to a clean copy of installed gdn_prefill.py; byte-identical to candidate; both checks rc=0 inside the patched tree"
+  },
+  "instruction_evidence": {
+    "available": false,
+    "observed_emitted_instruction": null,
+    "reason": "no nvcc (SDK 0700) and no device; nothing compiled or disassembled",
+    "source_excerpt": {
+      "kind": "source-level ISA string, NOT an emitted instruction",
+      "file": "flashinfer/data/include/flashinfer/attention/prefill.cuh:519",
+      "text": "ppu.mma.sync.aligned.m16n16k16.row.col.bf16.bf16.bf16.bf16"
+    },
+    "profile_counters": null
+  },
+  "correctness": {
+    "status": "PASS at contract level on the patched tree; kernel numerics NOT tested",
+    "three_way_pass": true,
+    "runner_rc": 0,
+    "v_case_isolated": true,
+    "summary": {
+      "total": 13,
+      "passed": 13,
+      "baseline_accepts": 13,
+      "candidate_rejects": 10,
+      "failures": []
+    },
+    "cases": [
+      {
+        "case": "valid_gqa_bf16",
+        "expect": "accept",
+        "baseline": "accept",
+        "candidate": "accept",
+        "candidate_detail": "{'T': 8, 'Hq': 8, 'Hkv': 2, 'Dk': 128, 'Dv': 128, 'H_sab': 8, 'N': 2, 'state_shape': (2, 8, 128, 128)}",
+        "pass": true
+      },
+      {
+        "case": "state_wrong_dtype_fp16",
+        "expect": "initial_state must be float32",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: initial_state must be float32, got float16",
+        "pass": true
+      },
+      {
+        "case": "state_shape_64x128",
+        "expect": "initial_state must be [N, H, V, K]",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: initial_state must be [N, H, V, K] = (2, 8, 128, 128), got (2, 8, 64, 128)",
+        "pass": true
+      },
+      {
+        "case": "state_transposed_vk",
+        "expect": "initial_state must be [N, H, V, K]",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: initial_state must be [N, H, V, K] = (2, 8, 128, 128), got (2, 8, 128, 64)",
+        "pass": true
+      },
+      {
+        "case": "g_dtype_bf16",
+        "expect": "g must be float32",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: g must be float32, got bfloat16",
+        "pass": true
+      },
+      {
+        "case": "beta_wrong_heads",
+        "expect": "beta must be",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: beta must be [T, 8] = (8, 8), got (8, 4)",
+        "pass": true
+      },
+      {
+        "case": "valid_gva_bf16",
+        "expect": "accept",
+        "baseline": "accept",
+        "candidate": "accept",
+        "candidate_detail": "{'T': 8, 'Hq': 2, 'Hkv': 2, 'Dk': 128, 'Dv': 128, 'H_sab': 8, 'N': 2, 'state_shape': (2, 8, 128, 128)}",
+        "pass": true
+      },
+      {
+        "case": "valid_gqa_4q_2kv",
+        "expect": "accept",
+        "baseline": "accept",
+        "candidate": "accept",
+        "candidate_detail": "{'T': 8, 'Hq': 4, 'Hkv': 2, 'Dk': 128, 'Dv': 128, 'H_sab': 4, 'N': 2, 'state_shape': (2, 4, 128, 128)}",
+        "pass": true
+      },
+      {
+        "case": "v_head_count_mismatch",
+        "expect": "GQA requires Hk == Hv",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: GQA requires Hk == Hv, got Hk=2, Hv=1 (launcher:90)",
+        "pass": true
+      },
+      {
+        "case": "v_head_dim_diff_64_vs_128",
+        "expect": "v head dim 64 must equal k head dim 128",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: v head dim 64 must equal k head dim 128 for the installed SM90 GDN kernel: gdn_prefill_launcher.cu:133-137 checks head_size == q/k/v.size(2) and a square state. This is an implementatio",
+        "pass": true
+      },
+      {
+        "case": "gva_bad_ratio",
+        "expect": "GVA requires Hv",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: GVA requires Hv=8 to be a multiple of Hq=3",
+        "pass": true
+      },
+      {
+        "case": "cu_seqlens_bad_total",
+        "expect": "cu_seqlens",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: cu_seqlens must be strictly increasing 0..8, got [0, 4, 7]",
+        "pass": true
+      },
+      {
+        "case": "cu_seqlens_not_int64",
+        "expect": "cu_seqlens must be 1D int64",
+        "baseline": "accept",
+        "candidate": "reject",
+        "candidate_detail": "GDNShapeError: cu_seqlens must be 1D int64, got (3,) int32",
+        "pass": true
+      }
+    ],
+    "not_tested": [
+      "kernel output vs a GDN recurrence reference",
+      "token/logit quality",
+      "device execution",
+      "timing"
+    ]
+  },
+  "pairs": [],
+  "limitations": [
+    "/dev/alixpu_ppu0 open(O_RDWR) -> ENODEV(19); identity, mapping and device-level occupancy unverified. pairs empty by design.",
+    "/usr/local/PPU_SDK is 0700 root:root: nvcc, ppu-smi and any PLA/SDK entry point are unreachable, so the SDK version is unverified.",
+    "torch cannot import and triton is absent; the dispatch trace is static source reading, not an observed runtime dispatch.",
+    "The GVA fix is validated against the launcher's source-level checks only, not kernel numerics.",
+    "One harness bug (outcome never calling fn) was found and fixed this run; the reported three-way result is from the fixed harness.",
+    "No opcode or speedup is claimed."
+  ],
+  "next_direction": [
+    "Platform owner: grant read access to PPU_SDK and attach the assigned card so open() stops returning ENODEV; run ppu-smi before any benchmark.",
+    "With torch importable, run ChunkGatedDeltaRule.forward_cuda on the same GVA shape and confirm at runtime that the flashinfer branch is taken.",
+    "Then compare output/final state against a GDN recurrence reference and time baseline vs candidate after warmup with synchronization, and interleaved."
+  ]
+}

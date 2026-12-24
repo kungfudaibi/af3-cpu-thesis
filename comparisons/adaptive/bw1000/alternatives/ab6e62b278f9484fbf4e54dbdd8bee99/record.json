@@ -1,0 +1,27 @@
+{
+  "id": "ab6e62b278f9484fbf4e54dbdd8bee99",
+  "created": "2026-11-20T04:30:50.501626+00:00",
+  "scope": "定位本机 RoPE 的布局转换和真实调用形状，构造正确性复现。",
+  "verified": false,
+  "evidence": {},
+  "agents": {
+    "planner": {
+      "role": "planner",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "backend": "company-deepseek",
+      "invocation_id": "6ab76fff741142449fa6d001fdd2ca73",
+      "completed_utc": "2026-11-20T02:46:06.630297+00:00"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "model": "Codex CLI configured GPT",
+      "backend": "gpt-codex",
+      "invocation_id": "158d3ee763cc4b92ba57099cdc57945f",
+      "completed_utc": "2026-11-20T03:16:41.223462+00:00"
+    },
+    "vendor_expert": {
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "tool_calls": 0
+    }
+  }
+}

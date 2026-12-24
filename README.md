@@ -1,8 +1,46 @@
 # 面向 CPU 平台的 AlphaFold 3 推理性能分析与优化
 
-本科毕业设计实验结果。当前记录两组独立实验：AMD EPYC 9K84 上的官方 JAX 全量候选输入首测，以及 ARM64 上的 xfold 长输入实测。
+本仓库归档 CPU 推理实验、阶段计时、算子采样、内存记录和自动优化系统。快照截至 2026-12-24 北京时间 15:08。负结果、超时及精度失败均保留。
 
-## 样本覆盖
+**最新结果**　海光 86 轮和鲲鹏 73 轮共 159 份算子研究回执，其中包含一次 FP64 诊断。按当前验收标准，两台机器均尚无通过整模型双配对的候选。早期 JAX 线程实验与这批 xfold 实验分开统计。
+
+[全部 159 轮 CSV](rounds.csv) · [研究迭代与回执](docs/研究迭代与回执.md) · [系统与复现说明](system/README.md) · [跨平台对照](comparisons/README.md)
+
+## 583 残基 1CF3 基线
+
+同一行的优化结果只和本机同配置对照。两台机器的性能差异同时受数学库、线程与平台环境影响。固定 8 核、FP32、5 份输出。
+
+| 平台 | 原版墙钟 | 峰值 RSS | 8 线程 FP32 MM | 逻辑复制带宽 | 原始记录 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 海光 x86_64 | 11864.36 s | 13.71 GiB | 148.57 GFLOP/s | 38.48 GB/s | [硬件与 Profile](results/hygon/study.json) · [阶段计时](results/hygon/study/profile/metrics/stage_times.json) · [算子](results/hygon/lab) |
+| 鲲鹏 aarch64 | 7352.77 s | 12.96 GiB | 412.23 GFLOP/s | 115.05 GB/s | [硬件与 Profile](results/kunpeng/study.json) · [整模型](results/kunpeng/explore/model) · [算子](results/kunpeng/lab) |
+
+硬件列为预热后七次测量的中位数，复制带宽按逻辑读写量计算。硬件测试结果不等于理论峰值。两个 study.json 包含 hardware、profile、baseline 和 plan。阶段计时可能嵌套，不能直接相加。
+
+### 有代表性的实验
+
+- **海光数学库**　[指令采样](results/diagnostics/dispatch.json) 与 [第 78 轮 FP64 参考对照](results/hygon/lab/round-00078.json) 表明，oneDNN 局部耗时可降低约 70%，但结果与默认 FP32 库有逐元素偏差，未进入整模型收益统计。
+- **鲲鹏 Softmax**　[第 53 轮](results/kunpeng/lab/round-00053.json) 的两个种子局部降幅均超过 43%。583 首对原版 7348.32 s、候选 7389.92 s，实际多用 41.60 s。预测节省 537.97 s，差额约 579.57 s。原估计使用单次回放的 CPU 自耗时占比，微基准与真实张量规模相差约 166 倍。[第 74 轮](results/kunpeng/pending/round-00074.plan.json) 是待执行的归因计划，未计入已有回执。
+- **内存与布局**　[鲲鹏复测](results/kunpeng/lab/round-00053.json) 中 receipt.investigation 保存了分块校验及非连续张量对照。局部验证额外峰值从 1661.31 MiB 降至 24.83 MiB。该数字不代表整模型节省量。[SiLU 第 3 轮](results/kunpeng/lab/round-00003.json) 与 [第 6 轮](results/kunpeng/lab/round-00006.json) 均未达到整模型性能门槛。
+- **官方 JAX 线程设置**　[1TCE 配对分析](experiments/research/README.md) 在固定主机、10 个物理核、六组热缓存配对中测得关闭 Eigen 多线程后端到端耗时降幅中位数 28.50%。结论限于该输入和配置。
+
+## 归档导航
+
+| 内容 | 位置 |
+| --- | --- |
+| 早期 CPU 环境、输入清单、资源记录 | [启动实验](experiments/early) · [学校环境](experiments/af3_school) |
+| JAX 与 PyTorch 阶段分析 | [双实现对照](experiments/research/dual-implementation) · [BW1100](experiments/af3_school/bw1100_v305_trial.md) |
+| 早期自动筛选 | [海光 6 轮](results/hygon/explore) · [鲲鹏 30 轮](results/kunpeng/explore) · [历史实验](results/legacy) |
+| 自动优化与验证 | [海光控制器](system/scnet) · [鲲鹏控制器](system/kunpeng) · [执行端](system/worker) · [海光生成的算子](results/hygon/generated) |
+| 历史加速卡对照 | [BI-V150 与 BW1100](results/historical) · [独立设备测试](comparisons) |
+
+在仓库根目录运行 `python verify.py` 即可离线校验索引、回执、JSON、压缩追踪文件和 SHA-256。建议使用 Python 3.10 或更高版本。公开版做过脱敏，原始实验里的文件摘要对应当时的运行环境，公开快照的摘要见 [SHA256SUMS](SHA256SUMS)。
+
+## 早期 AMD 与 ARM 实验
+
+以下为此前归档时的覆盖情况，和后续增量测量分开列示。
+
+### 样本覆盖
 
 12 例公开镜像候选输入中，已确认 **8 个不同输入**完成过结构预测，仓库内有 **7 例**的可核对结果。官方 JAX 完成 2JO9、1TCE、3DB6、1MUU。ARM64 xfold 完成 4XWK、1CF3、4A5S，另用 2JO9 做环境验证。7LZH 在 11 月 24 日的旧实例上完成，当时已核对校验摘要，原始 Profile 尚未找回。仍无完成记录的四例是 5L6H、1G9A、1T3T、5KIS。每个成功输入的 5 份结构是同一输入的独立扩散样本，均通过有限坐标和排名分数检查。结构准确度需要单独评估。
 

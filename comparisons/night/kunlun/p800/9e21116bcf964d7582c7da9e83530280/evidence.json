@@ -1,0 +1,36 @@
+{
+  "hardware": {
+    "mapping": "/dev/xpu0 single card",
+    "card0": "live service",
+    "device_work_submitted": false,
+    "device_open_calls": 0,
+    "identity": "unverified offline",
+    "occupancy": "not probed"
+  },
+  "framework": {
+    "installed_vllm": "0.24.0+flagos",
+    "trace_vllm": "0.32.0",
+    "build_mismatch": true
+  },
+  "sdk": {
+    "compiler": "KUNLUNXIN 4.0.0 / clang 22.1.8",
+    "target": "xpu3-baidu-none-gnu"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather + masked zero"
+  },
+  "reproduction": {
+    "first_observation": "UTC=2026-11-19T20:23:10Z\n--- REVIEW ITEM: 'PASSES=54 cannot be reconciled from the excerpt' ---\nrun_checks.sh emits free-text PASS lines; nothing maps a line to a script:\n54\npatch_applies_and_parses\nno_device_scalar_read\nbaseline_path_preserved\nspec_build_falls_back\nspec_audit_sites\nreplay_from_clean_copy\ncandidate_trace_is_earlier_fused_kernel\nlowering_routes\neach line is prose, so the total is not machine-checkable:\n29:echo \"PASS no_device_scalar_read\"\n32:echo \"PASS baseline_path_preserved\"\n34:echo \"PASS spec_build_falls_back\"\n39:echo \"PASS replay_from_clean_copy $(grep -c 'identical_to_v4=True' \"$HERE/artifacts/replay.log\")/2 files byte-identical\"\n--- carried artifacts ---\nfiles=22 artifacts=5\n"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "finding": "PASS lines are free text, so the suite total is not machine-reconcilable"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only."
+  ],
+  "next_direction": "Emit one machine-readable record per assertion and reconcile the total against it."
+}

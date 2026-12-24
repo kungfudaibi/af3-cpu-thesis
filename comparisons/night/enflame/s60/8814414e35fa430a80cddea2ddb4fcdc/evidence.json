@@ -1,0 +1,864 @@
+{
+  "hardware": {
+    "sdk_product_name": "ZIXIAO C200",
+    "pci_vendor_device": "0x1ea0/0x2a22",
+    "pci_slot": "0000:83:00.0",
+    "hbm_bytes": 45063602176,
+    "kmd": "1.10.6",
+    "container_nodes": [
+      "/dev/gcu0"
+    ],
+    "gcuctl_present": false,
+    "capeff": "0000000000000000",
+    "occupancy_raw": "Total GCU processes count 0  running_count = 0, waiting_count = 0  dev_request_mask = 0x0, dev_running_mask = 0x0",
+    "runtime_probe": "topsGetDeviceCount aborts rc=134: open gcuctl failed (No such file or directory); efsmi -L: driver not loaded"
+  },
+  "framework": {
+    "vllm": "0.24.0+flagos",
+    "flag_gems": "5.4.0",
+    "torch": "2.10.0+cpu",
+    "torch_gcu": "2.10.0+3.7.20260408",
+    "triton": "3.6.0",
+    "dispatch": "RMSNormFL.forward_oot -> CachedOp('rms_norm') -> gcu.yaml rms_norm: [flagos, vendor:gcu, reference] -> flag_gems/runtime/backend/_enflame/gcu300/ops/rms_norm.py::rms_norm_forward",
+    "installed_source_sha256": "6fae24d0a7cebb23ed8f287a3c40e942aadbdc74afaac9bc24cb68ab75da15a3",
+    "call_site": "vllm/model_executor/models/qwen3_next.py:355-361",
+    "config_grounding": {
+      "source": "installed vllm.transformers_utils.configs.qwen3_next.Qwen3NextConfig(), default arguments — no weights or downloads",
+      "num_attention_heads": 16,
+      "num_key_value_heads": 2,
+      "head_dim": 256,
+      "attn_output_gate": true,
+      "q_size": 4096,
+      "kv_size": 512,
+      "fused_qkv_width": 9216,
+      "q_shape": [
+        512,
+        16,
+        256
+      ],
+      "q_stride": [
+        9216,
+        256,
+        1
+      ],
+      "k_shape": [
+        512,
+        2,
+        256
+      ],
+      "k_stride": [
+        9216,
+        256,
+        1
+      ],
+      "dtype": "float32",
+      "materialisation_bytes_MiB": {
+        "q": 8.0,
+        "k": 1.0,
+        "total": 9.0
+      },
+      "status": "stride derived from the installed config's own projection width; not observed in a live run (runtime blocked)"
+    }
+  },
+  "sdk": {
+    "topscc": "TOPSCC Version: v1.9.10, Enflame compiler version 5.2.7",
+    "kmd": "1.10.6",
+    "tool_attribution": {
+      "ttir/llir/fatbin": "Triton gcu300 in-process backend during tools/tt_compile_real.py; NO external topscc compile was invoked",
+      "gcu300.o": "/opt/tops/llvm11/bin/clang-offload-bundler --unbundle --type=o --targets=tops-dtu-enflame-tops--gcu300",
+      "disassembly": "/opt/tops/llvm11/bin/llvm-objdump -d -mcpu=gcu300 (arch_major_version 3)",
+      "topscc_role": "only `topscc --version` was executed; a version string is not a compilation"
+    },
+    "target_check": "SDK device_ids.h has 0x1ea0 + DTU_DEVICE_ID_CAPE_SCORPIO_S60 0x2a22, matching the observed PCI id"
+  },
+  "operator": {
+    "name": "FlagGems gcu300 rms_norm_forward row addressing for non-contiguous Q/K-norm views",
+    "defect": "the reviewed candidate's rows_per_outer==1 branch used pid*x_stride_r even when rows live in separate outer blocks",
+    "fix": "row_start = (pid//rows_per_outer)*x_stride_outer + (pid%rows_per_outer)*x_stride_r if rows_per_outer>1; pid*x_stride_outer if rows_per_outer==1 and x_stride_outer!=0; else pid*x_stride_r",
+    "guard": "dim==2 and x.shape[-1]==N and x.stride(-1)==1 -> skip contiguous(); otherwise x.contiguous()",
+    "copy_is_measured": false
+  },
+  "reproduction": {
+    "project": "/workspace/projects/s60-op-night",
+    "baseline_src_sha256": "6fae24d0a7cebb23ed8f287a3c40e942aadbdc74afaac9bc24cb68ab75da15a3",
+    "candidate_src_sha256": "b6496776bb0b02585e0f2398e072557ca241816d29c9b442589b6fc844c00fe1",
+    "compile_cmd": "RMS_SRC=src/rms_norm_candidate.py PYTHONPATH=/opt/flagtree COMPILE_ARCH=gcu300 python3.12 src/tt_compile_real.py",
+    "compile_target": "GPUTarget('gcu','gcu300',12); arch_major_version 3 in the object",
+    "specialisations": {
+      "baseline": {
+        "constexprs": {
+          "y_stride_r": 256,
+          "y_stride_c": 1,
+          "x_stride_r": 256,
+          "x_stride_c": 1,
+          "N": 256,
+          "BLOCK_SIZE": 128,
+          "x_stride_outer": 0,
+          "rows_per_outer": 1
+        },
+        "ttir_len": 4786,
+        "llir_len": 38739,
+        "fatbin_bytes": 72694
+      },
+      "split_3d": {
+        "constexprs": {
+          "y_stride_r": 256,
+          "y_stride_c": 1,
+          "x_stride_r": 256,
+          "x_stride_c": 1,
+          "N": 256,
+          "BLOCK_SIZE": 128,
+          "x_stride_outer": 9216,
+          "rows_per_outer": 16
+        },
+        "ttir_len": 5656,
+        "llir_len": 39645,
+        "fatbin_bytes": 73718
+      },
+      "single_head": {
+        "constexprs": {
+          "y_stride_r": 256,
+          "y_stride_c": 1,
+          "x_stride_r": 256,
+          "x_stride_c": 1,
+          "N": 256,
+          "BLOCK_SIZE": 128,
+          "x_stride_outer": 8704,
+          "rows_per_outer": 1
+        },
+        "ttir_len": 4985,
+        "llir_len": 39064,
+        "fatbin_bytes": 72182
+      }
+    },
+    "checks": [
+      "tools/regression_addressing.py --impl after  -> rc 0, pass true",
+      "tools/regression_addressing.py --impl before -> rc 1, single_head_8199 row1=256 (wrong)",
+      "tools/check_row_addressing.py -> rc 0",
+      "tools/run_layout_ab.py -> offline_pass true, status blocked"
+    ],
+    "patch_verification": {
+      "dry_run_ok": true,
+      "applied_ok": true,
+      "patched_sha256_equals_candidate": true,
+      "files": 9,
+      "lines": 1278,
+      "bytes": 85786,
+      "rerun_from_patched_tree": {
+        "after_rc": 0,
+        "before_rc": 1,
+        "layout_ab_offline_pass": true
+      }
+    }
+  },
+  "instruction_evidence": {
+    "single_head_ttir": "%row_start = arith.muli %pid, %c8704_i32",
+    "single_head_llir": "%7 = llvm.mlir.constant 8704 : i32 ; %26 = llvm.mul(%25, %7)",
+    "single_head_before_fix_ttir": "%row_start = arith.muli %pid, %c256_i32  (identical source request, old branch: row 1 would read at 256)",
+    "split_3d_ttir": "%row_start = arith.divsi %pid, %c16_i32 ; %row_start_0 = arith.muli %row_start, %c9216_i32 ; %row_start_1 = arith.remsi %pid, %c16_i32 ; %row_start_2 = arith.muli %row_start_1, %c256_i32",
+    "sass_row_advance": "l.mula.s r8, r8, r9 (0x196a) with l.mula.s r5, r5, r7 (0x197a) — an integer multiply chain, not a folded immediate; the immediate does not appear as a literal word in the .o, so no opcode-level constant is claimed",
+    "static_counts": {
+      "baseline/baseline": {
+        "symbol_bytes": 37728,
+        "n_instr": 6927,
+        "global_ld_w": 44,
+        "global_st_w": 346
+      },
+      "before_fix/baseline": {
+        "symbol_bytes": 37728,
+        "n_instr": 6927,
+        "global_ld_w": 44,
+        "global_st_w": 346
+      },
+      "before_fix/single_head": {
+        "symbol_bytes": 37728,
+        "n_instr": 6927,
+        "global_ld_w": 44,
+        "global_st_w": 346
+      },
+      "before_fix/split_3d": {
+        "symbol_bytes": 38848,
+        "n_instr": 7123,
+        "global_ld_w": 44,
+        "global_st_w": 347
+      },
+      "candidate/baseline": {
+        "symbol_bytes": 37728,
+        "n_instr": 6927,
+        "global_ld_w": 44,
+        "global_st_w": 346
+      },
+      "candidate/single_head": {
+        "symbol_bytes": 37072,
+        "n_instr": 6785,
+        "global_ld_w": 44,
+        "global_st_w": 346
+      },
+      "candidate/split_3d": {
+        "symbol_bytes": 38848,
+        "n_instr": 7123,
+        "global_ld_w": 44,
+        "global_st_w": 347
+      }
+    },
+    "counts_note": "instruction counts and symbol byte sizes are separate properties of one compiled sample (M=8192, N=256, float32). candidate/single_head 6785 instr / 37072 B vs baseline 6927 / 37728 B; candidate/split_3d 7123 / 38848 B. These are compile artifacts, not runtime costs.",
+    "provenance": "each variant compiled and disassembled in its own pass; raw/<variant>.<spec>.{ttir,llir,fatbin,s} retained"
+  },
+  "correctness": {
+    "same_input_regression": {
+      "impl": "after",
+      "config_layout": {
+        "num_attention_heads": 16,
+        "num_key_value_heads": 2,
+        "head_dim": 256,
+        "attn_output_gate": 1,
+        "q_size": 4096,
+        "kv_size": 512,
+        "fused_width": 9216
+      },
+      "cases": {
+        "config_q_view": {
+          "case": "config_q_view",
+          "shape": [
+            8,
+            16,
+            256
+          ],
+          "stride": [
+            9216,
+            256,
+            1
+          ],
+          "N": 256,
+          "rows": 128,
+          "skips_copy": true,
+          "sr": 256,
+          "so": 9216,
+          "rpo": 16,
+          "row_offsets_first4": [
+            0,
+            256,
+            512,
+            768
+          ],
+          "row1_offset": 256,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "criterion": "row identity exact + reference",
+          "expected_skips_copy": true,
+          "branch_ok": true,
+          "ok": true
+        },
+        "config_k_view": {
+          "case": "config_k_view",
+          "shape": [
+            8,
+            2,
+            256
+          ],
+          "stride": [
+            9216,
+            256,
+            1
+          ],
+          "N": 256,
+          "rows": 16,
+          "skips_copy": true,
+          "sr": 256,
+          "so": 9216,
+          "rpo": 2,
+          "row_offsets_first4": [
+            0,
+            256,
+            9216,
+            9472
+          ],
+          "row1_offset": 256,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "criterion": "row identity exact + reference",
+          "expected_skips_copy": true,
+          "branch_ok": true,
+          "ok": true
+        },
+        "config_k_single_head": {
+          "case": "config_k_single_head",
+          "shape": [
+            8,
+            1,
+            256
+          ],
+          "stride": [
+            8704,
+            256,
+            1
+          ],
+          "N": 256,
+          "rows": 8,
+          "skips_copy": true,
+          "sr": 256,
+          "so": 8704,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            8704,
+            17408,
+            26112
+          ],
+          "row1_offset": 8704,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "criterion": "row identity exact + reference",
+          "expected_skips_copy": true,
+          "branch_ok": true,
+          "ok": true
+        },
+        "single_head_8199": {
+          "case": "single_head_8199",
+          "shape": [
+            8,
+            1,
+            256
+          ],
+          "stride": [
+            8199,
+            256,
+            1
+          ],
+          "N": 256,
+          "rows": 8,
+          "skips_copy": true,
+          "sr": 256,
+          "so": 8199,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            8199,
+            16398,
+            24597
+          ],
+          "row1_offset": 8199,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "criterion": "row identity exact + reference",
+          "expected_skips_copy": true,
+          "branch_ok": true,
+          "ok": true
+        },
+        "4d_fallback_exact": {
+          "case": "4d_fallback_exact",
+          "shape": [
+            2,
+            8,
+            4,
+            64
+          ],
+          "stride": [
+            2048,
+            256,
+            64,
+            1
+          ],
+          "N": 64,
+          "rows": 64,
+          "skips_copy": false,
+          "sr": 64,
+          "so": 0,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            64,
+            128,
+            192
+          ],
+          "row1_offset": 64,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "criterion": "row identity exact + reference",
+          "expected_skips_copy": false,
+          "branch_ok": true,
+          "ok": true
+        },
+        "4d_fallback_permuted": {
+          "case": "4d_fallback_permuted",
+          "shape": [
+            2,
+            8,
+            4,
+            64
+          ],
+          "stride": [
+            2048,
+            256,
+            64,
+            1
+          ],
+          "N": 64,
+          "rows": 64,
+          "skips_copy": false,
+          "sr": 64,
+          "so": 0,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            64,
+            128,
+            192
+          ],
+          "row1_offset": 64,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 21.0,
+          "max_abs_vs_reference": 1.1920928955078125e-07,
+          "criterion": "pointer agreement + reference only (rows are a permutation of the constants, so identity is not 0 by construction)",
+          "expected_skips_copy": false,
+          "branch_ok": true,
+          "ok": true
+        },
+        "4d_fallback_precopy_input": {
+          "case": "4d_fallback_precopy_input",
+          "shape": [
+            2,
+            8,
+            4,
+            64
+          ],
+          "stride": [
+            2048,
+            256,
+            64,
+            1
+          ],
+          "N": 64,
+          "rows": 64,
+          "skips_copy": false,
+          "sr": 64,
+          "so": 0,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            64,
+            128,
+            192
+          ],
+          "row1_offset": 64,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 21.0,
+          "max_abs_vs_reference": 1.1920928955078125e-07,
+          "criterion": "pointer agreement + reference only (rows are a permutation of the constants, so identity is not 0 by construction)",
+          "expected_skips_copy": false,
+          "branch_ok": true,
+          "ok": true
+        },
+        "4d_unit_last": {
+          "case": "4d_unit_last",
+          "shape": [
+            2,
+            4,
+            4,
+            64
+          ],
+          "stride": [
+            1024,
+            256,
+            64,
+            1
+          ],
+          "N": 64,
+          "rows": 32,
+          "skips_copy": false,
+          "sr": 64,
+          "so": 0,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            64,
+            128,
+            192
+          ],
+          "row1_offset": 64,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "criterion": "row identity exact + reference",
+          "expected_skips_copy": false,
+          "branch_ok": true,
+          "ok": true
+        }
+      },
+      "pass": true,
+      "row1_offsets": {
+        "config_q_view": 256,
+        "config_k_view": 256,
+        "config_k_single_head": 8704,
+        "single_head_8199": 8199,
+        "4d_fallback_exact": 64,
+        "4d_fallback_permuted": 64,
+        "4d_fallback_precopy_input": 64,
+        "4d_unit_last": 64
+      },
+      "tolerance": "reference 2e-5 absolute; row identity exact where applicable"
+    },
+    "old_implementation_same_checks": {
+      "impl": "before",
+      "config_layout": {
+        "num_attention_heads": 16,
+        "num_key_value_heads": 2,
+        "head_dim": 256,
+        "attn_output_gate": 1,
+        "q_size": 4096,
+        "kv_size": 512,
+        "fused_width": 9216
+      },
+      "cases": {
+        "config_q_view": {
+          "case": "config_q_view",
+          "shape": [
+            8,
+            16,
+            256
+          ],
+          "stride": [
+            9216,
+            256,
+            1
+          ],
+          "N": 256,
+          "rows": 128,
+          "skips_copy": true,
+          "sr": 256,
+          "so": 9216,
+          "rpo": 16,
+          "row_offsets_first4": [
+            0,
+            256,
+            512,
+            768
+          ],
+          "row1_offset": 256,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "criterion": "row identity exact + reference",
+          "expected_skips_copy": true,
+          "branch_ok": true,
+          "ok": true
+        },
+        "config_k_view": {
+          "case": "config_k_view",
+          "shape": [
+            8,
+            2,
+            256
+          ],
+          "stride": [
+            9216,
+            256,
+            1
+          ],
+          "N": 256,
+          "rows": 16,
+          "skips_copy": true,
+          "sr": 256,
+          "so": 9216,
+          "rpo": 2,
+          "row_offsets_first4": [
+            0,
+            256,
+            9216,
+            9472
+          ],
+          "row1_offset": 256,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "criterion": "row identity exact + reference",
+          "expected_skips_copy": true,
+          "branch_ok": true,
+          "ok": true
+        },
+        "config_k_single_head": {
+          "case": "config_k_single_head",
+          "shape": [
+            8,
+            1,
+            256
+          ],
+          "stride": [
+            8704,
+            256,
+            1
+          ],
+          "N": 256,
+          "rows": 8,
+          "skips_copy": true,
+          "sr": 256,
+          "so": 8704,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            256,
+            512,
+            768
+          ],
+          "row1_offset": 256,
+          "all_rows_match_tensor": false,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "criterion": "row identity exact + reference",
+          "expected_skips_copy": true,
+          "branch_ok": true,
+          "ok": false
+        },
+        "single_head_8199": {
+          "case": "single_head_8199",
+          "shape": [
+            8,
+            1,
+            256
+          ],
+          "stride": [
+            8199,
+            256,
+            1
+          ],
+          "N": 256,
+          "rows": 8,
+          "skips_copy": true,
+          "sr": 256,
+          "so": 8199,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            256,
+            512,
+            768
+          ],
+          "row1_offset": 256,
+          "all_rows_match_tensor": false,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "criterion": "row identity exact + reference",
+          "expected_skips_copy": true,
+          "branch_ok": true,
+          "ok": false
+        },
+        "4d_fallback_exact": {
+          "case": "4d_fallback_exact",
+          "shape": [
+            2,
+            8,
+            4,
+            64
+          ],
+          "stride": [
+            2048,
+            256,
+            64,
+            1
+          ],
+          "N": 64,
+          "rows": 64,
+          "skips_copy": false,
+          "sr": 64,
+          "so": 0,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            64,
+            128,
+            192
+          ],
+          "row1_offset": 64,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "criterion": "row identity exact + reference",
+          "expected_skips_copy": false,
+          "branch_ok": true,
+          "ok": true
+        },
+        "4d_fallback_permuted": {
+          "case": "4d_fallback_permuted",
+          "shape": [
+            2,
+            8,
+            4,
+            64
+          ],
+          "stride": [
+            2048,
+            256,
+            64,
+            1
+          ],
+          "N": 64,
+          "rows": 64,
+          "skips_copy": false,
+          "sr": 64,
+          "so": 0,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            64,
+            128,
+            192
+          ],
+          "row1_offset": 64,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 21.0,
+          "max_abs_vs_reference": 1.1920928955078125e-07,
+          "criterion": "pointer agreement + reference only (rows are a permutation of the constants, so identity is not 0 by construction)",
+          "expected_skips_copy": false,
+          "branch_ok": true,
+          "ok": true
+        },
+        "4d_fallback_precopy_input": {
+          "case": "4d_fallback_precopy_input",
+          "shape": [
+            2,
+            8,
+            4,
+            64
+          ],
+          "stride": [
+            2048,
+            256,
+            64,
+            1
+          ],
+          "N": 64,
+          "rows": 64,
+          "skips_copy": false,
+          "sr": 64,
+          "so": 0,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            64,
+            128,
+            192
+          ],
+          "row1_offset": 64,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 21.0,
+          "max_abs_vs_reference": 1.1920928955078125e-07,
+          "criterion": "pointer agreement + reference only (rows are a permutation of the constants, so identity is not 0 by construction)",
+          "expected_skips_copy": false,
+          "branch_ok": true,
+          "ok": true
+        },
+        "4d_unit_last": {
+          "case": "4d_unit_last",
+          "shape": [
+            2,
+            4,
+            4,
+            64
+          ],
+          "stride": [
+            1024,
+            256,
+            64,
+            1
+          ],
+          "N": 64,
+          "rows": 32,
+          "skips_copy": false,
+          "sr": 64,
+          "so": 0,
+          "rpo": 1,
+          "row_offsets_first4": [
+            0,
+            64,
+            128,
+            192
+          ],
+          "row1_offset": 64,
+          "all_rows_match_tensor": true,
+          "max_abs_row_identity": 0.0,
+          "max_abs_vs_reference": 0.0,
+          "criterion": "row identity exact + reference",
+          "expected_skips_copy": false,
+          "branch_ok": true,
+          "ok": true
+        }
+      },
+      "pass": false,
+      "row1_offsets": {
+        "config_q_view": 256,
+        "config_k_view": 256,
+        "config_k_single_head": 256,
+        "single_head_8199": 256,
+        "4d_fallback_exact": 64,
+        "4d_fallback_permuted": 64,
+        "4d_fallback_precopy_input": 64,
+        "4d_unit_last": 64
+      },
+      "tolerance": "reference 2e-5 absolute; row identity exact where applicable"
+    },
+    "pass": true,
+    "before_impl_pass": false,
+    "regression_proof": {
+      "single_head_8199": {
+        "before_row1_offset": 256,
+        "after_row1_offset": 8199,
+        "expected": 8199,
+        "before_ok": false,
+        "after_ok": true
+      },
+      "config_k_single_head": {
+        "before_row1_offset": 256,
+        "after_row1_offset": 8704,
+        "expected": 8704
+      }
+    },
+    "row_identity_explained": {
+      "prior_value_21.0": "the previous 4-D case placed constants in BASE order, so transpose+contiguous produced a permutation of rows; output mean(-1) was then a permuted rank, not the row index. That case now states its criterion explicitly as 'pointer agreement + reference only'.",
+      "exact_case": "4d_fallback_exact builds the constants in TRANSPOSED order, so the materialised copy has row i == i+1 and max_abs_row_identity is 0.0",
+      "current_values": {
+        "4d_fallback_exact": 0.0,
+        "4d_fallback_permuted": 21.0
+      }
+    },
+    "fallback_proof": {
+      "shape_before_contiguous": [
+        2,
+        8,
+        4,
+        64
+      ],
+      "stride_before_contiguous": [
+        2048,
+        64,
+        512,
+        1
+      ],
+      "is_contiguous_before": false,
+      "guard_dim": 3,
+      "guard_accepts": false,
+      "flat_view_without_copy": "RuntimeError: view size is not compatible with input tensor's size and stride (at least one dimension spans across two contiguous subspaces)",
+      "contiguous_allocates_new_buffer": true,
+      "bytes_materialised": 16384,
+      "leading_dims_mergeable_after_copy": true,
+      "note": "the transposed view cannot be flattened without a copy (stride (2048,64,512,1) is not collapsible), so this 4-D case genuinely materialises, unlike the earlier mergeable sample"
+    },
+    "tolerance": "reference agreement 2e-5 absolute; row identity exact (0.0) where rows are constant by construction",
+    "device_result_verified": false,
+    "scope": "CPU pointer/addressing checks plus compiler artifacts; no GCU kernel executed"
+  },
+  "pairs": [],
+  "limitations": [
+    "Device blocked: /dev/gcuctl unmapped and CapEff=0, so the runtime probe aborts rc=134 and nothing may be submitted; tools/run_layout_ab.py records status=blocked.",
+    "pairs is empty: no GCU kernel ran, no TOPS profiler counter, no device trace, no vLLM prefill/decode measurement, no token/logit comparison. No copy elimination or speedup is claimed.",
+    "Q/K strides (9216,256,1) are derived from the installed Qwen3NextConfig defaults and the module's qkv_proj width; no weights or live trace were loaded, so this is config-grounded, not observed dispatch.",
+    "8.0 MiB Q / 1.0 MiB K are payload sizes of a 512-token float32 materialisation, not measured copies.",
+    "Static instruction counts and symbol bytes describe one compiled sample shape, not runtime cost.",
+    "The literal 8704 is visible in TTIR/LLIR; the SASS performs an integer multiply chain and the constant is not a literal word in the object, so the report cites the IR constant and the multiply opcode separately rather than claiming an opcode encoding."
+  ],
+  "next_direction": "Map /dev/gcuctl (238,0), re-check identity, single-card mapping and running_count, then run tools/run_layout_ab.py in its device branch unchanged: same-input output comparison, warmup+synchronise, interleaved {baseline_us,candidate_us} pairs, and a TOPS profiler copy event/byte count to test whether the 8.0 MiB Q and 1.0 MiB K materialisations disappear. Only after vLLM is observed taking the candidate path, measure prefill and decode and compare token/logit output. A distinct cheap step meanwhile: load the model's real config.json (no weights) to replace the default-derived 16 heads / head_dim 256 with the deployed values."
+}

@@ -1,0 +1,10 @@
+{
+  "program": "chunk32",
+  "calls": 1184,
+  "axes": {
+    "False": 592,
+    "True": 592
+  },
+  "fallback": 0,
+  "outside_scope": 176
+}

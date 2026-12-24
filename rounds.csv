@@ -1,0 +1,160 @@
+platform,round,id,target,mode,formula,status,source,full_rows,first_pair_gain_pct,receipt
+hygon,1,c1d662418cbf17c8,layout,both,none,rejected_quality,author,0,,results/hygon/lab/round-00001.json
+hygon,2,a03a4aa1a287f36a,softmax,reuse,x exp,rejected,author,0,,results/hygon/lab/round-00002.json
+hygon,3,7cbb09504ba0f3ea,sigmoid,static,1 1 x neg exp + /,rejected,fallback,0,,results/hygon/lab/round-00003.json
+hygon,4,07b42942e661c93d,silu,static,x 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00004.json
+hygon,5,5cc0026ee86d7d6a,layout,left,none,rejected_quality,author,0,,results/hygon/lab/round-00005.json
+hygon,6,f06a1c1caac683e0,softmax,reuse,x exp,rejected,fallback,0,,results/hygon/lab/round-00006.json
+hygon,7,e9f74b46e4024944,silu,static,x 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00007.json
+hygon,8,e953e5167ee520a3,layout,right,none,rejected_quality,fallback,0,,results/hygon/lab/round-00008.json
+hygon,9,852626f5195b0185,softmax,reuse,x exp,rejected,author,0,,results/hygon/lab/round-00009.json
+hygon,10,895cf13775e5a329,sigmoid,static,1 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00010.json
+hygon,11,3c44ed8b955d647d,layout,view,none,rejected_quality,fallback,0,,results/hygon/lab/round-00011.json
+hygon,12,de74a5863ae710b0,silu,dynamic,x 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00012.json
+hygon,13,5b40d6bb25c7ba1a,softmax,recompute,x exp,rejected,fallback,0,,results/hygon/lab/round-00013.json
+hygon,14,a11a938be30280ff,sigmoid,static,1 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00014.json
+hygon,15,3946df340fd57124,silu,dynamic,x 1 x neg exp + /,rejected,fallback,0,,results/hygon/lab/round-00015.json
+hygon,16,054f5df548eae874,softmax,reuse,x exp,rejected,fallback,0,,results/hygon/lab/round-00016.json
+hygon,17,d29bcf82b47fc2ab,sigmoid,dynamic,1 1 x neg exp + /,rejected,fallback,0,,results/hygon/lab/round-00017.json
+hygon,18,85923c74ed0c9b7f,silu,static,x 1 x neg exp + /,rejected,fallback,0,,results/hygon/lab/round-00018.json
+hygon,19,105da6b6e4beda83,softmax,recompute,x exp,rejected,fallback,0,,results/hygon/lab/round-00019.json
+hygon,20,7a6e73af659d2206,sigmoid,static,1 1 x neg exp + /,rejected,fallback,0,,results/hygon/lab/round-00020.json
+hygon,21,9b83a68541b2eac8,silu,dynamic,x 1 x neg exp + /,rejected,fallback,0,,results/hygon/lab/round-00021.json
+hygon,22,b14820ed8fb431da,softmax,reuse,x exp,rejected,fallback,0,,results/hygon/lab/round-00022.json
+hygon,23,727cd751b9ad132e,sigmoid,dynamic,1 1 x neg exp + /,rejected,fallback,0,,results/hygon/lab/round-00023.json
+hygon,24,da1d79c645fc2f5b,silu,static,x 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00024.json
+hygon,25,f3d2e0d978fc2d03,softmax,recompute,x exp,rejected,fallback,0,,results/hygon/lab/round-00025.json
+hygon,26,3e7ac3ea09347e36,sigmoid,static,1 1 x neg exp + /,rejected,fallback,0,,results/hygon/lab/round-00026.json
+hygon,27,8ec8c26ee6851f05,silu,static,x 1 x neg exp + /,rejected,fallback,0,,results/hygon/lab/round-00027.json
+hygon,28,13f2af1db0c24a55,softmax,reuse,x exp,rejected,fallback,0,,results/hygon/lab/round-00028.json
+hygon,29,0658be0f4b632cc2,gemm,onednn,none,rejected_quality,author,0,,results/hygon/lab/round-00029.json
+hygon,30,6349b5f6eb1d04a2,bmm,onednn,none,rejected_quality,author,0,,results/hygon/lab/round-00030.json
+hygon,31,99f6a1ab6c4d92fc,gemm,openblas,none,rejected_quality,author,0,,results/hygon/lab/round-00031.json
+hygon,32,cc94e03d1c70fdcc,bmm,simd,none,rejected_quality,author,0,,results/hygon/lab/round-00032.json
+hygon,33,ff04830ba207692a,softmax,recompute,x exp,rejected,author,0,,results/hygon/lab/round-00033.json
+hygon,34,3f47ceb11536fcd5,gemm,openblas,none,rejected_quality,author,0,,results/hygon/lab/round-00034.json
+hygon,35,fdd83de7e1a50727,bmm,openblas,none,rejected_quality,author,0,,results/hygon/lab/round-00035.json
+hygon,36,5e3ba3bc974edfbe,softmax,reuse,x exp,rejected,author,0,,results/hygon/lab/round-00036.json
+hygon,37,ba5b962e5940373e,gemm,openblas,none,rejected_quality,author,0,,results/hygon/lab/round-00037.json
+hygon,38,97e3ec81b11a7253,bmm,simd,none,rejected_quality,author,0,,results/hygon/lab/round-00038.json
+hygon,39,f4ae8343fbcdfeb6,softmax,recompute,x exp,rejected,revised,0,,results/hygon/lab/round-00039.json
+hygon,40,7cd583407f20c3db,gemm,simd,none,rejected_quality,author,0,,results/hygon/lab/round-00040.json
+hygon,41,c07b0b6beebf0a72,bmm,openblas,none,rejected_quality,author,0,,results/hygon/lab/round-00041.json
+hygon,42,42abe39961dab886,softmax,reuse,x exp,rejected,author,0,,results/hygon/lab/round-00042.json
+hygon,43,772fcc26dfb18984,gemm,simd,none,rejected_quality,author,0,,results/hygon/lab/round-00043.json
+hygon,44,f9f56fb090dbf973,bmm,simd,none,rejected_quality,author,0,,results/hygon/lab/round-00044.json
+hygon,45,f20164f58ae15666,softmax,recompute,x exp,rejected,author,0,,results/hygon/lab/round-00045.json
+hygon,46,b582c4ec04abafaf,gemm,simd,none,rejected_quality,author,0,,results/hygon/lab/round-00046.json
+hygon,47,d1b9316f56ecbe5e,bmm,openblas,none,rejected_quality,author,0,,results/hygon/lab/round-00047.json
+hygon,48,66f7cd63c493ec3b,softmax,recompute,x exp,rejected,author,0,,results/hygon/lab/round-00048.json
+hygon,49,d84cce544272d2a9,silu,dynamic,x 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00049.json
+hygon,50,3a679d70a19730a8,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00050.json
+hygon,51,580839b9f5a586b7,softmax,recompute,x exp,rejected,revised,0,,results/hygon/lab/round-00051.json
+hygon,52,38818bfdbd5c4f0c,silu,static,x 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00052.json
+hygon,53,8c2ce596afed1b7a,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00053.json
+hygon,54,3e77ce8619f3f7e4,softmax,reuse,x exp,rejected,author,0,,results/hygon/lab/round-00054.json
+hygon,55,7852bde5586bbf7c,silu,static,x 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00055.json
+hygon,56,dbe9e531856d37e2,sigmoid,static,1 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00056.json
+hygon,57,c024e0bdf4a9025f,softmax,reuse,x exp,rejected,author,0,,results/hygon/lab/round-00057.json
+hygon,58,981296efd7338824,silu,dynamic,x 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00058.json
+hygon,59,7a5aa2cde59ad4ad,sigmoid,static,1 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00059.json
+hygon,60,fc3db6aa64021587,softmax,reuse,x exp,rejected,author,0,,results/hygon/lab/round-00060.json
+hygon,61,8664943b21e34cc5,silu,dynamic,x 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00061.json
+hygon,62,0778e37795544d82,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00062.json
+hygon,63,0e2e4edfcec6c0a4,softmax,recompute,x exp,rejected,author,0,,results/hygon/lab/round-00063.json
+hygon,64,c2649f5793160314,silu,static,x 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00064.json
+hygon,65,c69aace455ab5b47,sigmoid,static,1 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00065.json
+hygon,66,b06289cb6a2a6aa0,softmax,recompute,x exp,rejected,author,0,,results/hygon/lab/round-00066.json
+hygon,67,da294c7dd42b2a28,silu,dynamic,x 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00067.json
+hygon,68,54d8696159d29372,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00068.json
+hygon,69,4b77c07029db1a27,softmax,recompute,x exp,rejected,author,0,,results/hygon/lab/round-00069.json
+hygon,70,63c5b3f2ac695bf2,silu,static,x 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00070.json
+hygon,71,b54da5e09d2c9eb0,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00071.json
+hygon,72,84f5d6f89b421932,softmax,reuse,x exp,rejected,author,0,,results/hygon/lab/round-00072.json
+hygon,73,a3116abdd9416d75,silu,static,x 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00073.json
+hygon,74,02fd13a7de7b7042,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00074.json
+hygon,75,6d5b770fc7031b92,softmax,recompute,x exp,rejected,author,0,,results/hygon/lab/round-00075.json
+hygon,76,4cd48b267a8d9c70,silu,dynamic,x 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00076.json
+hygon,77,5e9351f439997ede,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/hygon/lab/round-00077.json
+hygon,78,7debfbf0dbd43a3b,gemm,audit,fp64,diagnosed,diagnostic,0,,results/hygon/lab/round-00078.json
+hygon,79,e6df4c56f2975a58,gemm,compose,k32 pack transpose onednn,rejected_quality,independent,0,,results/hygon/lab/round-00079.json
+hygon,80,af2151dc6044a636,gemm,compose,k64 onednn,rejected_quality,independent,0,,results/hygon/lab/round-00080.json
+hygon,81,f31f6a3561304812,gemm,compose,pack onednn,rejected_quality,independent,0,,results/hygon/lab/round-00081.json
+hygon,82,e59086280bb49667,gemm,compose,rows onednn,rejected_quality,independent,0,,results/hygon/lab/round-00082.json
+hygon,83,90d4ac72a6ea82d6,gemm,compose,cols openblas,rejected_quality,independent,0,,results/hygon/lab/round-00083.json
+hygon,84,64b86da116a5edf8,gemm,compose,residual simd,rejected_quality,independent,0,,results/hygon/lab/round-00084.json
+hygon,85,9940ffa8066f2a2d,gemm,compose,wide aten,rejected_quality,independent,0,,results/hygon/lab/round-00085.json
+hygon,86,41f85ffd69c70a86,gemm,compose,transpose simd,rejected_quality,independent,0,,results/hygon/lab/round-00086.json
+kunpeng,1,a03a4aa1a287f36a,softmax,reuse,x exp,failed,author,1,,results/kunpeng/lab/round-00001.json
+kunpeng,2,a11a938be30280ff,sigmoid,static,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00002.json
+kunpeng,3,de74a5863ae710b0,silu,dynamic,x 1 x neg exp + /,rejected_full,author,2,-13.5158,results/kunpeng/lab/round-00003.json
+kunpeng,4,580839b9f5a586b7,softmax,recompute,x exp,rejected,author,0,,results/kunpeng/lab/round-00004.json
+kunpeng,5,5cc0026ee86d7d6a,layout,left,none,rejected,fallback,0,,results/kunpeng/lab/round-00005.json
+kunpeng,6,e9f74b46e4024944,silu,static,x 1 x neg exp + /,rejected_full,fallback,2,-0.4727,results/kunpeng/lab/round-00006.json
+kunpeng,7,c1d662418cbf17c8,layout,both,none,rejected,author,0,,results/kunpeng/lab/round-00007.json
+kunpeng,8,f06a1c1caac683e0,softmax,reuse,x exp,failed,fallback,1,,results/kunpeng/lab/round-00008.json
+kunpeng,9,7cbb09504ba0f3ea,sigmoid,static,1 1 x neg exp + /,rejected,fallback,0,,results/kunpeng/lab/round-00009.json
+kunpeng,10,da1d79c645fc2f5b,silu,static,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00010.json
+kunpeng,11,5b40d6bb25c7ba1a,softmax,recompute,x exp,rejected,fallback,0,,results/kunpeng/lab/round-00011.json
+kunpeng,12,e953e5167ee520a3,layout,right,none,rejected,fallback,0,,results/kunpeng/lab/round-00012.json
+kunpeng,13,c1d79e855ddcf4f8,silu,dynamic,x 1 1 x neg exp + / *,rejected,author,0,,results/kunpeng/lab/round-00013.json
+kunpeng,14,054f5df548eae874,softmax,reuse,x exp,rejected,fallback,0,,results/kunpeng/lab/round-00014.json
+kunpeng,15,3c44ed8b955d647d,layout,view,none,rejected,fallback,0,,results/kunpeng/lab/round-00015.json
+kunpeng,16,d29bcf82b47fc2ab,sigmoid,dynamic,1 1 x neg exp + /,rejected_full,fallback,2,-4.2438,results/kunpeng/lab/round-00016.json
+kunpeng,17,b14820ed8fb431da,softmax,reuse,x exp,rejected,author,0,,results/kunpeng/lab/round-00017.json
+kunpeng,18,8ec8c26ee6851f05,silu,static,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00018.json
+kunpeng,19,7a6e73af659d2206,sigmoid,static,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00019.json
+kunpeng,20,f4ae8343fbcdfeb6,softmax,recompute,x exp,rejected,author,0,,results/kunpeng/lab/round-00020.json
+kunpeng,21,3946df340fd57124,silu,dynamic,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00021.json
+kunpeng,22,02fd13a7de7b7042,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00022.json
+kunpeng,23,5e3ba3bc974edfbe,softmax,reuse,x exp,rejected,author,0,,results/kunpeng/lab/round-00023.json
+kunpeng,24,a3116abdd9416d75,silu,static,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00024.json
+kunpeng,25,dbe9e531856d37e2,sigmoid,static,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00025.json
+kunpeng,26,f3d2e0d978fc2d03,softmax,recompute,x exp,rejected,author,0,,results/kunpeng/lab/round-00026.json
+kunpeng,27,8664943b21e34cc5,silu,dynamic,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00027.json
+kunpeng,28,b54da5e09d2c9eb0,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00028.json
+kunpeng,29,c024e0bdf4a9025f,softmax,reuse,x exp,rejected,author,0,,results/kunpeng/lab/round-00029.json
+kunpeng,30,d84cce544272d2a9,silu,dynamic,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00030.json
+kunpeng,31,e20f65d69d16b26b,sigmoid,static,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00031.json
+kunpeng,32,42abe39961dab886,softmax,reuse,x exp,rejected,author,0,,results/kunpeng/lab/round-00032.json
+kunpeng,33,c2649f5793160314,silu,static,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00033.json
+kunpeng,34,3a679d70a19730a8,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00034.json
+kunpeng,35,f20164f58ae15666,softmax,recompute,x exp,rejected,author,0,,results/kunpeng/lab/round-00035.json
+kunpeng,36,9b83a68541b2eac8,silu,dynamic,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00036.json
+kunpeng,37,5e9351f439997ede,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00037.json
+kunpeng,38,4b77c07029db1a27,softmax,recompute,x exp,rejected,author,0,,results/kunpeng/lab/round-00038.json
+kunpeng,39,38818bfdbd5c4f0c,silu,static,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00039.json
+kunpeng,40,f82d61fda4f3e72c,sigmoid,static,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00040.json
+kunpeng,41,66f7cd63c493ec3b,softmax,recompute,x exp,rejected,author,0,,results/kunpeng/lab/round-00041.json
+kunpeng,42,981296efd7338824,silu,dynamic,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00042.json
+kunpeng,43,c69aace455ab5b47,sigmoid,static,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00043.json
+kunpeng,44,852626f5195b0185,softmax,reuse,x exp,rejected,author,0,,results/kunpeng/lab/round-00044.json
+kunpeng,45,152e966f6b2f433d,silu,static,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00045.json
+kunpeng,46,0778e37795544d82,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00046.json
+kunpeng,47,3e77ce8619f3f7e4,softmax,reuse,x exp,rejected,author,0,,results/kunpeng/lab/round-00047.json
+kunpeng,48,07b42942e661c93d,silu,static,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00048.json
+kunpeng,49,54d8696159d29372,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00049.json
+kunpeng,50,ff04830ba207692a,softmax,recompute,x exp,rejected,author,0,,results/kunpeng/lab/round-00050.json
+kunpeng,51,da294c7dd42b2a28,silu,dynamic,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00051.json
+kunpeng,52,895cf13775e5a329,sigmoid,static,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00052.json
+kunpeng,53,13f2af1db0c24a55,softmax,reuse,x exp,rejected_full,author,2,-0.5662,results/kunpeng/lab/round-00053.json
+kunpeng,54,7852bde5586bbf7c,silu,static,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00054.json
+kunpeng,55,e4c7c9568c42d0cd,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00055.json
+kunpeng,56,fc3db6aa64021587,softmax,reuse,x exp,rejected,author,0,,results/kunpeng/lab/round-00056.json
+kunpeng,57,63c5b3f2ac695bf2,silu,static,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00057.json
+kunpeng,58,8a235225f81bba22,sigmoid,static,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00058.json
+kunpeng,59,0e2e4edfcec6c0a4,softmax,recompute,x exp,rejected,author,0,,results/kunpeng/lab/round-00059.json
+kunpeng,60,4cd48b267a8d9c70,silu,dynamic,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00060.json
+kunpeng,61,2029dba79f9f7b4a,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00061.json
+kunpeng,62,b06289cb6a2a6aa0,softmax,recompute,x exp,rejected,author,0,,results/kunpeng/lab/round-00062.json
+kunpeng,63,2f2f9c749fafaadb,silu,dynamic,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00063.json
+kunpeng,64,04ce49ec2f5b9df0,sigmoid,static,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00064.json
+kunpeng,65,84f5d6f89b421932,softmax,reuse,x exp,rejected,author,0,,results/kunpeng/lab/round-00065.json
+kunpeng,66,f6e60dbf9607650e,silu,dynamic,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00066.json
+kunpeng,67,8c2ce596afed1b7a,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00067.json
+kunpeng,68,6d5b770fc7031b92,softmax,recompute,x exp,rejected,author,0,,results/kunpeng/lab/round-00068.json
+kunpeng,69,fd3e6a8b5b7d0fe3,silu,dynamic,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00069.json
+kunpeng,70,7a5aa2cde59ad4ad,sigmoid,static,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00070.json
+kunpeng,71,105da6b6e4beda83,softmax,recompute,x exp,rejected,author,0,,results/kunpeng/lab/round-00071.json
+kunpeng,72,90c0873f68bb1ce7,silu,static,x 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00072.json
+kunpeng,73,727cd751b9ad132e,sigmoid,dynamic,1 1 x neg exp + /,rejected,author,0,,results/kunpeng/lab/round-00073.json

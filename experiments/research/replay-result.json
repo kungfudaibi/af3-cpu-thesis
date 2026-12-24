@@ -1,0 +1,126 @@
+{
+  "scope": "synthetic protocol replay",
+  "checks": {
+    "duplicate_accepts": true,
+    "overlapping_slot_allocations": true,
+    "lost_accepted_checkpoints": true,
+    "both_tasks_finish": true
+  },
+  "naive": {
+    "duplicate_accepts": 3,
+    "overlapping_slot_allocations": 2,
+    "lost_accepted_checkpoints": 1,
+    "accepted_tasks": [
+      "a",
+      "b"
+    ],
+    "trace": [
+      [
+        "start",
+        "a",
+        "a1"
+      ],
+      [
+        "start",
+        "a",
+        "a2"
+      ],
+      [
+        "accept",
+        "a",
+        "a1"
+      ],
+      [
+        "accept",
+        "a",
+        "a2"
+      ],
+      [
+        "start",
+        "a",
+        "a3"
+      ],
+      [
+        "accept",
+        "a",
+        "a3"
+      ],
+      [
+        "start",
+        "b",
+        "b1"
+      ],
+      [
+        "start",
+        "b",
+        "b2"
+      ],
+      [
+        "accept",
+        "b",
+        "b1"
+      ],
+      [
+        "accept",
+        "b",
+        "b2"
+      ]
+    ]
+  },
+  "recoverable": {
+    "duplicate_accepts": 0,
+    "overlapping_slot_allocations": 0,
+    "lost_accepted_checkpoints": 0,
+    "accepted_tasks": [
+      "a",
+      "b"
+    ],
+    "trace": [
+      [
+        "start",
+        "a",
+        "a1"
+      ],
+      [
+        "skip",
+        "a",
+        "a2"
+      ],
+      [
+        "accept",
+        "a",
+        "a1"
+      ],
+      [
+        "skip",
+        "a",
+        "a3"
+      ],
+      [
+        "start",
+        "b",
+        "b1"
+      ],
+      [
+        "skip",
+        "b",
+        "b2"
+      ],
+      [
+        "discard",
+        "b",
+        "b1"
+      ],
+      [
+        "start",
+        "b",
+        "b2"
+      ],
+      [
+        "accept",
+        "b",
+        "b2"
+      ]
+    ]
+  }
+}

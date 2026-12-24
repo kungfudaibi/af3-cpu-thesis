@@ -1,0 +1,37 @@
+{
+  "hardware": {
+    "mapping": "/dev/xpu0 single card",
+    "card0": "live service; no device work submitted",
+    "device_work_submitted": false,
+    "device_open_calls": 0,
+    "identity": "unverified offline",
+    "occupancy": "not queried by opening device"
+  },
+  "framework": {
+    "installed_vllm": "0.24.0+flagos",
+    "trace_vllm": "0.32.0",
+    "build_mismatch": true
+  },
+  "sdk": {
+    "compiler": "KUNLUNXIN 4.0.0 / clang 22.1.8",
+    "target": "xpu3-baidu-none-gnu"
+  },
+  "operator": {
+    "name": "GDN prefill initial-state gather + masked zero",
+    "call_site": "vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py:1513-1514"
+  },
+  "reproduction": {
+    "first_observation": "UTC=2026-11-19T16:33:27Z\n--- carried-forward artifacts from the interrupted run ---\n4096 .\n4096 ..\n51 __pycache__\n3648 analyze_reference_quality.py\n201 artifacts\n7477 attrib-decode-gaps.json\n4432 attrib-flow.json\n2734 build_trace_provenance.py\n5192 change.patch\n2685 check_alignment.out.json\n5053 check_alignment.py\n369 check_kernel_source.out.json\n1446 check_kernel_source.py\n784 check_patch_scope.out.json\n3676 check_patch_scope.py\n20 check_runner_logic.out.json\n3988 check_runner_logic.py\n1207 check_semantics.out.json\n1163 check_semantics.py\n1067 check_spec_audit.out.json\n1806 check_spec_audit.py\n48562 events.ndjson\n24219 evidence.json\n2635 generated_index_kernel.py\n10859 parity_runner.py\n2009 parity_status.json\n4122 quality-analysis.json\n2527620 result.json\n3912 run_checks.sh\n--- carried evidence size/sha ---\nf015427de309927cf6ecbe85059599f8b8696cce141a8753763281f7b004ed9f  /workspace/jobs/39d1c421d42a4d0daaac5245bb44566a/evidence.json\ne5be516bbbb8e728077eb3ae6bf04486efd6b6d961fa1ac0bc38eff7ecaa815f  /workspace/jobs/39d1c421d42a4d0daaac5245bb44566a/change.patch\n--- last suite result recorded there ---\nPASS device_runner_refused_offline\nRUNNER_OK\n"
+  },
+  "instruction_evidence": {
+    "status": "pending"
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "Initial observation only; prior run ended without a report."
+  ],
+  "next_direction": "Verify the carried artifacts end-to-end and complete the report."
+}

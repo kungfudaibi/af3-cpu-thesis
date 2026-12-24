@@ -1,0 +1,17 @@
+{
+  "status": "agent_failed",
+  "finished": "2026-11-20T02:11:43.481735+00:00",
+  "feedback": {
+    "assessment": "本次运行仅能确认执行器退出码为0、8次工具调用均返回completed，且evidence.json存在；但包内没有记录任何实际命令、观察值、正确性对比结果、配对计时数据或覆盖矩阵内容。因此无法断言fused_q_kv_rmsnorm的数值正确性、分派行为、非连续行步长/尾部/零token覆盖情况，也无法确认任何加速比。final_report_present为false且worker_report_excerpt为空，进一步限制了可复核结论。",
+    "limitations": "该压缩包缺少实际记录的证据：无命令与输出、无参考实现与fused结果的逐项对比、无覆盖矩阵条目、无配对计时（reported_count=0）、无设备门控记录、无编译产物或trace。工具状态completed与exit_code=0不能证明候选算子正确或分派符合预期。方法描述与计划属于意图，不是已执行事实。此压缩包不足以确立任何正确性或性能声明，但不能据此断定原始完整工件中不存在这些证据。",
+    "next_direction": "在核对空闲的单卡上重跑并落盘可复核证据：对行步长（连续/非连续）、尾部长度、零token三类组合逐一记录输入形状、参考CPU FP32→bf16结果与fused输出的逐元素误差（max/mean）、分派到的kernel名称与launch参数、以及每组合的配对计时原始样本；将命令、stdout/stderr、trace与覆盖矩阵写入evidence.json，并对未覆盖组合显式标注阻塞原因。"
+  },
+  "agent": {
+    "role": "reviewer",
+    "backend": "company-deepseek",
+    "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "invocation_id": "cae6e61e095f4ce1bf381fcae6cbf704",
+    "completed_utc": "2026-11-20T02:11:43.481530+00:00",
+    "input_sha256": "4103a8bff69f26c8b36a5d7947022ec64ebb69f57325c6e1568a8b01a13784cf"
+  }
+}

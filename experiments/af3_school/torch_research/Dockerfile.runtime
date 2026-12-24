@@ -1,0 +1,14 @@
+FROM researcher/af3-v305-cpu:78618da
+
+ENV UV_NO_PROGRESS=1 \
+    UV_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/ \
+    UV_HTTP_TIMEOUT=120 \
+    JAX_PLATFORMS=cpu \
+    CUDA_VISIBLE_DEVICES=-1 \
+    HIP_VISIBLE_DEVICES=-1
+
+RUN uv venv --python /opt/af3-venv/bin/python /opt/xfold-venv && \
+    uv pip install --python /opt/xfold-venv/bin/python \
+      'https://download.pytorch.org/whl/cpu/torch-2.5.1%2Bcpu-cp312-cp312-linux_x86_64.whl' \
+      einops==0.8.0 && \
+    /opt/xfold-venv/bin/python -c 'import torch; assert torch.__version__ == "2.5.1+cpu" and not torch.cuda.is_available()'

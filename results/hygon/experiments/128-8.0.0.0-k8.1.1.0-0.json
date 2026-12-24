@@ -1,0 +1,310 @@
+{
+  "pid": 2225,
+  "start": "2026-12-22T10:27:55.363368+08:00",
+  "status": "complete",
+  "scope": "synthetic CPU SDPA",
+  "history": [
+    {
+      "length": 128,
+      "seed": 245,
+      "order": "alternating",
+      "base_ms": [
+        6.06711208820343,
+        5.678563378751278,
+        5.586912855505943,
+        5.636552348732948,
+        5.765445530414581,
+        5.651123821735382,
+        5.586522631347179,
+        5.6411828845739365,
+        6.015751510858536,
+        5.659222602844238,
+        5.58148231357336,
+        5.644013173878193
+      ],
+      "candidate_ms": [
+        8.922124281525612,
+        8.905074559152126,
+        9.431805461645126,
+        8.877184242010117,
+        9.034737013280392,
+        8.900774642825127,
+        8.887464180588722,
+        9.3377735465765,
+        8.915764279663563,
+        10.947208851575851,
+        9.3773752450943,
+        8.958934806287289
+      ],
+      "base_max_error": 0.0,
+      "base_profile": [
+        [
+          "aten::_scaled_dot_product_flash_attention_for_cpu",
+          6.365988000000001,
+          1
+        ],
+        [
+          "aten::empty_strided",
+          0.03370100000000002,
+          1
+        ],
+        [
+          "aten::scaled_dot_product_attention",
+          0.02477099999999973,
+          1
+        ],
+        [
+          "aten::transpose",
+          0.018271000000000072,
+          6
+        ],
+        [
+          "aten::as_strided",
+          0.01382000000000005,
+          7
+        ],
+        [
+          "aten::empty_like",
+          0.01193999999999997,
+          1
+        ]
+      ],
+      "base_hardware": {
+        "pmu": {
+          "unavailable": "Permission denied",
+          "event": 0
+        },
+        "cpu_seconds_per_wall": 7.288243192636895,
+        "diagnostic_ms": 5.936192969481151,
+        "qk_pv_gflops": 90.44027287524733,
+        "minimum_io_gbps": 2.8704188168413456
+      },
+      "candidate_max_error": 1.3709068298339844e-06,
+      "candidate_profile": [
+        [
+          "scnet::native_sdpa",
+          9.066968000000003,
+          1
+        ],
+        [
+          "aten::empty_strided",
+          0.013919999999999958,
+          1
+        ],
+        [
+          "aten::transpose",
+          0.010869999999998527,
+          4
+        ],
+        [
+          "aten::as_strided",
+          0.00741000000000031,
+          4
+        ],
+        [
+          "aten::empty_like",
+          0.004889999999999986,
+          1
+        ]
+      ],
+      "candidate_hardware": {
+        "pmu": {
+          "unavailable": "Permission denied",
+          "event": 0
+        },
+        "cpu_seconds_per_wall": 8.178650043900737,
+        "diagnostic_ms": 9.099078364670277,
+        "qk_pv_gflops": 59.0027792358127,
+        "minimum_io_gbps": 1.8726468019178837
+      },
+      "correct": true
+    },
+    {
+      "length": 128,
+      "seed": 907,
+      "order": "alternating",
+      "base_ms": [
+        5.613412708044052,
+        5.94932958483696,
+        5.544520914554596,
+        5.855537950992584,
+        5.644563585519791,
+        5.598332732915878,
+        5.549781024456024,
+        5.824067629873753,
+        5.5627403780817986,
+        6.097183562815189,
+        5.536911077797413,
+        5.566582083702087
+      ],
+      "candidate_ms": [
+        9.394114837050438,
+        8.882643654942513,
+        8.886774070560932,
+        8.907483890652657,
+        8.887973614037037,
+        8.868523873388767,
+        9.384075179696083,
+        8.88107344508171,
+        9.380804374814034,
+        8.870573714375496,
+        8.891403675079346,
+        8.900744840502739
+      ],
+      "base_max_error": 0.0,
+      "base_profile": [
+        [
+          "aten::_scaled_dot_product_flash_attention_for_cpu",
+          5.746914,
+          1
+        ],
+        [
+          "aten::empty_strided",
+          0.02492100000000002,
+          1
+        ],
+        [
+          "aten::scaled_dot_product_attention",
+          0.014010000000000218,
+          1
+        ],
+        [
+          "aten::transpose",
+          0.011919999999999988,
+          6
+        ],
+        [
+          "aten::as_strided",
+          0.00820999999999978,
+          7
+        ],
+        [
+          "aten::empty",
+          0.006260000000000019,
+          3
+        ]
+      ],
+      "base_hardware": {
+        "pmu": {
+          "unavailable": "Permission denied",
+          "event": 0
+        },
+        "cpu_seconds_per_wall": 7.597423055044136,
+        "diagnostic_ms": 5.646916727224986,
+        "qk_pv_gflops": 95.07328298496616,
+        "minimum_io_gbps": 3.017462594737695
+      },
+      "candidate_max_error": 1.7881393432617188e-06,
+      "candidate_profile": [
+        [
+          "scnet::native_sdpa",
+          8.997106,
+          1
+        ],
+        [
+          "aten::empty_strided",
+          0.011769999999999982,
+          1
+        ],
+        [
+          "aten::transpose",
+          0.010331000000000272,
+          4
+        ],
+        [
+          "aten::as_strided",
+          0.0070599999999996325,
+          4
+        ],
+        [
+          "aten::empty_like",
+          0.003611000000000047,
+          1
+        ]
+      ],
+      "candidate_hardware": {
+        "pmu": {
+          "unavailable": "Permission denied",
+          "event": 0
+        },
+        "cpu_seconds_per_wall": 8.134096054744509,
+        "diagnostic_ms": 9.157453042765459,
+        "qk_pv_gflops": 58.626662838761376,
+        "minimum_io_gbps": 1.8607095139255319
+      },
+      "correct": true
+    }
+  ],
+  "experiment": "128-8.0.0.0-k8.1.1.0-0",
+  "updated": "2026-12-22T10:28:02.647672+08:00",
+  "cores": [
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+  ],
+  "torch": "2.11.0",
+  "calibration": {
+    "copy_gbps": 34.580036147051615,
+    "copy_ms": [
+      7.769349962472916,
+      7.762729190289974,
+      7.776140235364437,
+      7.758809253573418,
+      7.7445292845368385
+    ],
+    "isa": "AVX512",
+    "cache": {
+      "index2": "512K",
+      "index0": "32K",
+      "index3": "16384K",
+      "index1": "32K"
+    }
+  },
+  "native": {
+    "code": "k8.1.1.0",
+    "sha256": "965f15e0429e49ba3aa8d70ac0981dc8f9d937e5865ab58a2e9f4c55def74eb8",
+    "compiler": "11.4.0",
+    "flags": [
+      "-O3",
+      "-fPIC",
+      "-shared",
+      "-fopenmp",
+      "-march=native",
+      "-fno-math-errno",
+      "-fopt-info-vec-optimized"
+    ],
+    "vectorized": [
+      "runs/20261222-102755/965f15e0429e49ba3aa8d70ac0981dc8f9d937e5865ab58a2e9f4c55def74eb8.cpp:32:33: optimized: loop vectorized using 64 byte vectors",
+      "runs/20261222-102755/965f15e0429e49ba3aa8d70ac0981dc8f9d937e5865ab58a2e9f4c55def74eb8.cpp:32:33: optimized: loop vectorized using 64 byte vectors",
+      "runs/20261222-102755/965f15e0429e49ba3aa8d70ac0981dc8f9d937e5865ab58a2e9f4c55def74eb8.cpp:28:17: optimized: loop vectorized using 64 byte vectors",
+      "runs/20261222-102755/965f15e0429e49ba3aa8d70ac0981dc8f9d937e5865ab58a2e9f4c55def74eb8.cpp:28:17: optimized: loop vectorized using 32 byte vectors",
+      "runs/20261222-102755/965f15e0429e49ba3aa8d70ac0981dc8f9d937e5865ab58a2e9f4c55def74eb8.cpp:26:12: optimized: loop vectorized using 64 byte vectors",
+      "runs/20261222-102755/965f15e0429e49ba3aa8d70ac0981dc8f9d937e5865ab58a2e9f4c55def74eb8.cpp:26:12: optimized: loop vectorized using 32 byte vectors",
+      "runs/20261222-102755/965f15e0429e49ba3aa8d70ac0981dc8f9d937e5865ab58a2e9f4c55def74eb8.cpp:18:13: optimized: loop vectorized using 64 byte vectors",
+      "runs/20261222-102755/965f15e0429e49ba3aa8d70ac0981dc8f9d937e5865ab58a2e9f4c55def74eb8.cpp:18:13: optimized: loop vectorized using 32 byte vectors",
+      "runs/20261222-102755/965f15e0429e49ba3aa8d70ac0981dc8f9d937e5865ab58a2e9f4c55def74eb8.cpp:19:46: optimized: loop vectorized using 64 byte vectors",
+      "runs/20261222-102755/965f15e0429e49ba3aa8d70ac0981dc8f9d937e5865ab58a2e9f4c55def74eb8.cpp:8:10: optimized: basic block part vectorized using 64 byte vectors",
+      "runs/20261222-102755/965f15e0429e49ba3aa8d70ac0981dc8f9d937e5865ab58a2e9f4c55def74eb8.cpp:8:10: optimized: basic block part vectorized using 64 byte vectors",
+      "runs/20261222-102755/965f15e0429e49ba3aa8d70ac0981dc8f9d937e5865ab58a2e9f4c55def74eb8.cpp:8:10: optimized: basic block part vectorized using 64 byte vectors"
+    ],
+    "simd_register_mentions": {
+      "xmm": 192,
+      "ymm": 12,
+      "zmm": 38
+    },
+    "calls": 42,
+    "smoke": [
+      1.1920928955078125e-06,
+      1.0728836059570312e-06,
+      1.0728836059570312e-06,
+      9.5367431640625e-07,
+      9.5367431640625e-07,
+      9.5367431640625e-07
+    ]
+  }
+}

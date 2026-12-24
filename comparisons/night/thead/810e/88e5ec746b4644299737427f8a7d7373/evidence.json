@@ -1,0 +1,44 @@
+{
+  "hardware": {
+    "node": "810e",
+    "assigned_device": "/dev/alixpu_ppu0",
+    "device_open": {
+      "open": "error",
+      "errno": 19,
+      "strerror": "No such device"
+    },
+    "identity_status": "UNVERIFIED - open() ENODEV"
+  },
+  "framework": {
+    "vllm": "0.24.0+empty",
+    "triton": null
+  },
+  "sdk": {
+    "path": "/usr/local/PPU_SDK",
+    "readable": false,
+    "vendor_documentation_available": false
+  },
+  "operator": {
+    "name": "GDN prefill",
+    "status": "auditing the prior run's supposedly final artifacts"
+  },
+  "reproduction": {
+    "project": "/workspace/810e-gdn-pla",
+    "prior_artifact": "/workspace/jobs/6bba66036a7e4b4ba080e6f6fbc017f5"
+  },
+  "instruction_evidence": {
+    "available": false
+  },
+  "correctness": {
+    "status": "pending"
+  },
+  "pairs": [],
+  "limitations": [
+    "/dev/alixpu_ppu0 ENODEV(19)",
+    "PPU_SDK 0700",
+    "torch/triton unusable"
+  ],
+  "next_direction": [
+    "Determine whether the prior patch is real and appliable; rebuild if not"
+  ]
+}

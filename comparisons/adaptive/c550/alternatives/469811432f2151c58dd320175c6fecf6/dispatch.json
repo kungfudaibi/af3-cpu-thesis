@@ -1,0 +1,12 @@
+{
+  "topic": "FlagGemsW8A8Experts 会将非单位路由权重传给 GEMM2 的输出计算，在写出各专家结果时完成加权。",
+  "selection": {
+    "key": "w8a8-router-weight-before-second-gemm",
+    "hypothesis": "FlagGemsW8A8Experts 会将非单位路由权重传给 GEMM2 的输出计算，在写出各专家结果时完成加权。",
+    "basis": "810bf0268eb54208a694ab5338d8aabc 将 W8A8 框架路径追到 FlagGemsW8A8Experts；7bb719f385e244c1b3165378afecf9bb 已区分 GEMM2，但未记录路由权重的消费位置。",
+    "experiment": "在原容器静态追踪 FlagGemsW8A8Experts 前向到最终专家归约。用单 token、top-k=2、路由权重分别为 0.25 和 0.75 的符号输入，沿真实调用链核对两个权重首次参与乘法的位置，记录调用实参及对应源码行。",
+    "stop": "找到 GEMM2 写回前的加权表达式即支持假设；若权重首次参与乘法发生在 GEMM2 之前或之后，即推翻假设。若调用边界后的本地实现不可读，记录该边界后停止。"
+  },
+  "created": "2026-11-20T06:00:35.334681+00:00",
+  "source": "gpt-backlog"
+}

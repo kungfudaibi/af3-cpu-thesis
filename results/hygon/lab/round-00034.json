@@ -1,0 +1,1167 @@
+{
+  "id": "3f47ceb11536fcd5",
+  "spec": {
+    "target": "gemm",
+    "formula": "none",
+    "block": 1,
+    "threads": 6,
+    "mode": "openblas"
+  },
+  "source": "author",
+  "agents": [
+    {
+      "role": "math",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "target": "gemm",
+        "reason": "已试过 gemm 的 onednn/openblas(8线程) 与 bmm 的 onednn/simd，均因 FP32 数值不匹配被拒；silu/sigmoid 已覆盖 4/6/8 线程与 static/dynamic 组合。唯一未试的矩阵后端组合是 menu 4/5 的 openblas 6/4 线程。证据显示 aten::mm 在 conditioning 占 76.3%、attention 占 20.2%，近似墙钟 11.5%，但这是采样估计而非实测整模型；Amdahl 上限约 11.5%，且 openblas 8 线程已因 max_abs≈1e-4、close=false 被拒，说明该后端与 torch 参考在 FP32 归约顺序上存在差异，6/4 线程很可能同样不满足精度门。选 4（openblas, 6 线程）作为新实验，用于验证线程数变化能否在保持 FP32 一致性的同时带来端到端收益。",
+        "prediction": "可测结果：在全新 worker 中运行 menu 4，记录 gemm 局部耗时与 max_abs/close；若 max_abs 仍 >1e-5 或 close=false，则按质量门直接否决，不进入端到端计时。若精度通过，则要求 10/12 次局部胜出、加权收益≥2%，且整模型墙钟收益≥1%（Amdahl 上限约 11.5%）。否决标准：任一精度不匹配、局部收益<2%、或整模型收益<1% 即判失败；不得用算子峰值 GFLOPS 替代端到端结论。"
+      }
+    },
+    {
+      "role": "compiler",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "target": "gemm",
+        "reason": "已试过的 gemm 后端为 onednn(8线程) 和 openblas(8线程)，均因 FP32 数值不匹配被拒；silu/sigmoid 已覆盖 4/6/8 线程及 static/dynamic 多种 block。menu 中尚未试过的是 gemm 的 6 线程与 4 线程配置，其中 #4 为 openblas 6 线程、#5 为 openblas 4 线程。证据显示 conditioning 作用域中 aten::mm 占该作用域 76.27%、约整机 11.5%，是当前最大可优化算子；但 OpenBLAS 8 线程实测 520.15 GFLOPS、onednn 553.99 GFLOPS，均高于 torch 149.43 GFLOPS，说明矩阵后端峰值潜力大，而端到端收益受 FP32 精度门槛和线程交互限制。硬件表显示 4 线程 75.16 GFLOPS、8 线程 148.57 GFLOPS，线程扩展接近线性，6 线程可能落在中间；但 OpenBLAS 在 8 线程下已出现 FP32 不匹配，降低线程数不保证修复数值差异。选择 #4（openblas, 6 线程）作为新实验，是因为它同时覆盖未试的 6 线程与 openblas 组合，且比 4 线程更可能保留吞吐。假设：OpenBLAS 6 线程在 gemm 上相对 torch 默认后端有局部加速，且 FP32 误差可通过更严格的容差或不同归约顺序解释；若仍出现 max_abs 超阈值或局部收益不足 2%，则否决。缺少该配置汇编，先假设其使用 Zen sgemm_kernel 的 AVX2/FMA 路径，但需实测确认。",
+        "prediction": "可测结果：在 fresh worker 中运行 menu #4（gemm, openblas, 6 线程），记录 gemm 局部耗时、max_abs、close 标志及整模型 wall time。预期局部 gemm 相对 torch 默认后端提升约 2%–8%，整模型收益约 0.2%–0.9%（按 conditioning 中 mm 约 11.5% 整机占比折算）。否决标准：若 max_abs 超过当前 FP32 容差或 close=false 且无法用归约顺序解释，则判为精度失败；若局部收益 <2% 或 10/12 次重复未稳定胜出，则判为无收益；若整模型加权收益 <2% 且无其他作用域补偿，则不推荐进入端到端。",
+        "pick": 4
+      }
+    },
+    {
+      "role": "author",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "response": {
+        "pick": "4",
+        "hypothesis": "OpenBLAS 6线程在gemm上可能保留接近8线程的吞吐，同时改变归约顺序以通过FP32精度门；若max_abs仍超阈值或close=false则否决。可证伪预测：局部gemm相对torch默认后端收益≥2%且10/12次胜出，整模型墙钟收益≥1%；否则失败。"
+      }
+    }
+  ],
+  "facts": {
+    "allowed": [
+      "gemm",
+      "silu",
+      "sigmoid"
+    ],
+    "arch": "x86_64",
+    "torch": "2.5.1+cpu",
+    "hardware": [
+      [
+        1,
+        18.871108826818123,
+        20.843126341734912
+      ],
+      [
+        2,
+        38.2739334754672,
+        30.896104163666955
+      ],
+      [
+        4,
+        75.16214029490436,
+        39.49097734173441
+      ],
+      [
+        8,
+        148.57248201344748,
+        38.48404585361938
+      ]
+    ],
+    "units": "threads / GFLOPS FP32 / GBps logical copy",
+    "ridge": 3.762188024058721,
+    "time_s": 11864.36344941426,
+    "rss_gib": 13.706329345703125,
+    "limit": 59.0,
+    "evidence": {
+      "softmax": {
+        "scope": "attention",
+        "op": "aten::_softmax",
+        "sampled_pct": 19.02591859425132,
+        "scope_pct": 23.926254311819783,
+        "approx_wall_pct": 4.552189668020378
+      },
+      "sigmoid": {
+        "scope": "multiplication",
+        "op": "aten::sigmoid",
+        "sampled_pct": 4.3780853460626785,
+        "scope_pct": 14.493384763764272,
+        "approx_wall_pct": 0.6345327544908446
+      },
+      "silu": {
+        "scope": "conditioning",
+        "op": "aten::silu",
+        "sampled_pct": 5.031167011914834,
+        "scope_pct": 15.078340461840797,
+        "approx_wall_pct": 0.758616491260341
+      },
+      "layout": {
+        "scope": "multiplication",
+        "op": "aten::copy_",
+        "sampled_pct": 21.86828711702357,
+        "scope_pct": 14.493384763764272,
+        "approx_wall_pct": 3.169454993114919
+      },
+      "gemm": {
+        "scope": "conditioning",
+        "op": "aten::mm",
+        "sampled_pct": 76.2677644852684,
+        "scope_pct": 15.078340461840797,
+        "approx_wall_pct": 11.499913191723671
+      },
+      "bmm": {
+        "scope": "attention",
+        "op": "aten::bmm",
+        "sampled_pct": 47.27696579527202,
+        "scope_pct": 23.926254311819783,
+        "approx_wall_pct": 11.311607067088836
+      }
+    },
+    "menu": {
+      "1": {
+        "target": "gemm",
+        "formula": "none",
+        "block": 1,
+        "threads": 8,
+        "mode": "simd"
+      },
+      "2": {
+        "target": "gemm",
+        "formula": "none",
+        "block": 1,
+        "threads": 6,
+        "mode": "simd"
+      },
+      "3": {
+        "target": "gemm",
+        "formula": "none",
+        "block": 1,
+        "threads": 4,
+        "mode": "simd"
+      },
+      "4": {
+        "target": "gemm",
+        "formula": "none",
+        "block": 1,
+        "threads": 6,
+        "mode": "openblas"
+      },
+      "5": {
+        "target": "gemm",
+        "formula": "none",
+        "block": 1,
+        "threads": 4,
+        "mode": "openblas"
+      },
+      "6": {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 6,
+        "mode": "dynamic",
+        "block": 1
+      },
+      "7": {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 8,
+        "mode": "static",
+        "block": 4
+      },
+      "8": {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 8,
+        "mode": "dynamic",
+        "block": 4
+      },
+      "9": {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 4,
+        "mode": "static",
+        "block": 4
+      },
+      "10": {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 4,
+        "mode": "dynamic",
+        "block": 4
+      },
+      "11": {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 6,
+        "mode": "static",
+        "block": 4
+      },
+      "12": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 6,
+        "mode": "dynamic",
+        "block": 1
+      },
+      "13": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 8,
+        "mode": "static",
+        "block": 4
+      },
+      "14": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 8,
+        "mode": "dynamic",
+        "block": 4
+      },
+      "15": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 4,
+        "mode": "static",
+        "block": 4
+      },
+      "16": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 4,
+        "mode": "dynamic",
+        "block": 4
+      },
+      "17": {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 6,
+        "mode": "static",
+        "block": 4
+      }
+    },
+    "used": [
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 8,
+        "mode": "static",
+        "block": 1
+      },
+      {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "mode": "static",
+        "threads": 8,
+        "block": 64
+      },
+      {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "mode": "static",
+        "threads": 8,
+        "block": 1
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "mode": "static",
+        "threads": 8,
+        "block": 64
+      },
+      {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "mode": "dynamic",
+        "threads": 8,
+        "block": 16
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "mode": "static",
+        "threads": 8,
+        "block": 16
+      },
+      {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 8,
+        "mode": "dynamic",
+        "block": 1
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 8,
+        "mode": "dynamic",
+        "block": 1
+      },
+      {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 4,
+        "mode": "static",
+        "block": 1
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 4,
+        "mode": "static",
+        "block": 1
+      },
+      {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 4,
+        "mode": "dynamic",
+        "block": 1
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 4,
+        "mode": "dynamic",
+        "block": 1
+      },
+      {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "mode": "static",
+        "threads": 8,
+        "block": 16
+      },
+      {
+        "target": "sigmoid",
+        "formula": "1 1 x neg exp + /",
+        "threads": 6,
+        "mode": "static",
+        "block": 1
+      },
+      {
+        "target": "silu",
+        "formula": "x 1 x neg exp + /",
+        "threads": 6,
+        "mode": "static",
+        "block": 1
+      },
+      {
+        "target": "gemm",
+        "formula": "none",
+        "block": 1,
+        "threads": 8,
+        "mode": "onednn"
+      },
+      {
+        "target": "gemm",
+        "formula": "none",
+        "block": 1,
+        "threads": 8,
+        "mode": "openblas"
+      }
+    ],
+    "runtime": {
+      "arch": "x86_64",
+      "dispatch": {
+        "torch": {
+          "gflops": 149.43,
+          "meta": {
+            "max_abs": 0.0,
+            "close": true
+          },
+          "instructions": [
+            "mulps  %xmm0,%xmm1",
+            "addps  %xmm1,%xmm12"
+          ],
+          "symbols": [
+            [
+              "?",
+              298
+            ],
+            [
+              "mkl_blas_def_sgemm_copyan",
+              5
+            ],
+            [
+              "mkl_blas_def_sgemm_copybn",
+              1
+            ]
+          ]
+        },
+        "openblas": {
+          "gflops": 520.15,
+          "meta": {
+            "backend": "openblas",
+            "config": "OpenBLAS 0.3.20 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64",
+            "cpu": "Zen",
+            "threads": 8,
+            "max_abs": 0.0001068115234375,
+            "close": false
+          },
+          "instructions": [
+            "vfmadd231ps %ymm2,%ymm3,%ymm9",
+            "vfmadd231ps %ymm2,%ymm3,%ymm9"
+          ],
+          "symbols": [
+            [
+              "sgemm_kernel_ZEN",
+              216
+            ],
+            [
+              "sgemm_oncopy_ZEN",
+              12
+            ],
+            [
+              "sgemm_beta_ZEN",
+              5
+            ]
+          ]
+        },
+        "onednn": {
+          "gflops": 553.99,
+          "meta": {
+            "backend": "onednn",
+            "threads": 8,
+            "max_abs": 0.0001392364501953125,
+            "close": false
+          },
+          "instructions": [],
+          "symbols": [
+            [
+              "?",
+              10
+            ]
+          ]
+        },
+        "bmm": {
+          "gflops": 158.23,
+          "meta": {},
+          "instructions": [
+            "addps  %xmm1,%xmm4",
+            "addps  %xmm1,%xmm12"
+          ],
+          "symbols": [
+            [
+              "?",
+              266
+            ],
+            [
+              "mkl_blas_def_sgemm_pst",
+              9
+            ],
+            [
+              "mkl_blas_def_sgemm_copyan",
+              2
+            ]
+          ]
+        }
+      },
+      "shapes": {
+        "gemm_onednn_0": {
+          "max_abs": 2.288818359375e-05,
+          "ok": false,
+          "ms": [
+            7.152731530368328,
+            2.177317626774311
+          ]
+        },
+        "gemm_onednn_1": {
+          "max_abs": 5.7220458984375e-05,
+          "ok": false,
+          "ms": [
+            4.0181828662753105,
+            1.118939369916916
+          ]
+        },
+        "gemm_openblas_0": {
+          "max_abs": 2.288818359375e-05,
+          "ok": false,
+          "ms": [
+            29.381042812019587,
+            8.099421858787537
+          ]
+        },
+        "gemm_openblas_1": {
+          "max_abs": 5.7220458984375e-05,
+          "ok": false,
+          "ms": [
+            24.014190770685673,
+            4.980059806257486
+          ]
+        },
+        "gemm_simd_0": {
+          "max_abs": 1.52587890625e-05,
+          "ok": false,
+          "ms": [
+            7.120735943317413,
+            5.324891302734613
+          ]
+        },
+        "gemm_simd_1": {
+          "max_abs": 4.9591064453125e-05,
+          "ok": false,
+          "ms": [
+            4.0088533423841,
+            2.663188613951206
+          ]
+        },
+        "bmm_onednn_0": {
+          "max_abs": 7.62939453125e-06,
+          "ok": false,
+          "ms": [
+            1.0888781398534775,
+            1.2411423958837986
+          ]
+        },
+        "bmm_onednn_1": {
+          "max_abs": 6.103515625e-05,
+          "ok": false,
+          "ms": [
+            1.5935194678604603,
+            0.850088894367218
+          ]
+        },
+        "bmm_openblas_0": {
+          "max_abs": 7.62939453125e-06,
+          "ok": false,
+          "ms": [
+            14.262637123465538,
+            134.5052793622017
+          ]
+        },
+        "bmm_openblas_1": {
+          "max_abs": 6.103515625e-05,
+          "ok": false,
+          "ms": [
+            6.787058897316456,
+            8.197274524718523
+          ]
+        },
+        "bmm_simd_0": {
+          "max_abs": 6.198883056640625e-06,
+          "ok": true,
+          "ms": [
+            1.0743485763669014,
+            1.7624981701374054
+          ]
+        },
+        "bmm_simd_1": {
+          "max_abs": 9.1552734375e-05,
+          "ok": false,
+          "ms": [
+            1.5756790526211262,
+            1.1261049658060074
+          ]
+        }
+      },
+      "caution": "Diagnostic only. Reject FP32 mismatches. Core threads/backend interaction may affect times. Matmul K128 and K267, BMM K32 and K583. OpenBLAS changes thread behavior; compare in fresh workers."
+    },
+    "micro_gate": "both groups >=2%, 10/12 wins, weighted benefit >=2%, same precision",
+    "samples": {
+      "multiplication": [
+        {
+          "op": "aten::bmm",
+          "self_pct": 36.34797183749694,
+          "calls": 1,
+          "net_bytes": -87011584
+        },
+        {
+          "op": "aten::mm",
+          "self_pct": 27.523466734433896,
+          "calls": 4,
+          "net_bytes": 522069504
+        },
+        {
+          "op": "aten::copy_",
+          "self_pct": 21.86828711702357,
+          "calls": 129,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::sigmoid",
+          "self_pct": 4.3780853460626785,
+          "calls": 2,
+          "net_bytes": 261034752
+        },
+        {
+          "op": "aten::native_layer_norm",
+          "self_pct": 4.174659609439421,
+          "calls": 2,
+          "net_bytes": -87011584
+        }
+      ],
+      "attention": [
+        {
+          "op": "aten::bmm",
+          "self_pct": 47.27696579527202,
+          "calls": 2,
+          "net_bytes": 3344507760
+        },
+        {
+          "op": "aten::mm",
+          "self_pct": 20.163453680011635,
+          "calls": 6,
+          "net_bytes": 875554064
+        },
+        {
+          "op": "aten::_softmax",
+          "self_pct": 19.02591859425132,
+          "calls": 1,
+          "net_bytes": 3170484592
+        },
+        {
+          "op": "aten::add_",
+          "self_pct": 5.22766232453206,
+          "calls": 1,
+          "net_bytes": 0
+        },
+        {
+          "op": "aten::copy_",
+          "self_pct": 2.5544379246984725,
+          "calls": 6,
+          "net_bytes": 0
+        }
+      ],
+      "conditioning": [
+        {
+          "op": "aten::mm",
+          "self_pct": 76.2677644852684,
+          "calls": 11,
+          "net_bytes": 1924106752
+        },
+        {
+          "op": "aten::mul",
+          "self_pct": 5.118018401749453,
+          "calls": 12,
+          "net_bytes": 878673972
+        },
+        {
+          "op": "aten::silu",
+          "self_pct": 5.031167011914834,
+          "calls": 4,
+          "net_bytes": 699674624
+        },
+        {
+          "op": "aten::cat",
+          "self_pct": 4.9365843009735375,
+          "calls": 3,
+          "net_bytes": 742895912
+        },
+        {
+          "op": "aten::native_layer_norm",
+          "self_pct": 4.374494110583853,
+          "calls": 7,
+          "net_bytes": 0
+        }
+      ]
+    },
+    "rejected_or_tested": [
+      {
+        "code": "tile128",
+        "scope": "attention",
+        "covered_pct": 23.926254311819783,
+        "local_pct": -0.13168664362240845,
+        "copy_reference_s": null,
+        "forecast_wall_s_saved": -3.7381858177216087,
+        "forecast_time_pct": -0.03150768124779726,
+        "rss_proxy_gib": 0.3393788346361549,
+        "score": 0.3215,
+        "eligible": false
+      },
+      {
+        "code": "tile64",
+        "scope": "attention",
+        "covered_pct": 23.926254311819783,
+        "local_pct": -0.6973815062041422,
+        "copy_reference_s": null,
+        "forecast_wall_s_saved": -19.79655327467127,
+        "forecast_time_pct": -0.16685727269800232,
+        "rss_proxy_gib": 0.38711563774981184,
+        "score": 0.2358,
+        "eligible": false
+      }
+    ],
+    "legacy_sdpa_trials": 6,
+    "examples": {
+      "gemm": "none",
+      "bmm": "none",
+      "softmax": "x exp",
+      "sigmoid": "1 1 x neg exp + /",
+      "silu": "x 1 x neg exp + /",
+      "layout": "none"
+    },
+    "recent": [
+      {
+        "spec": {
+          "target": "softmax",
+          "formula": "x exp",
+          "threads": 8,
+          "mode": "reuse",
+          "block": 4
+        },
+        "status": "rejected",
+        "result": {
+          "local_change": [
+            -3.3481701229172995
+          ],
+          "estimated_wall_saving_pct": -15.24150544031865
+        },
+        "compiler": {
+          "sha256": "9540b30d2af2c4dc1b784781d1f13f6ee0f51bee28bf0db5d42901805c5cc39c",
+          "binary": "a526e7a47b15be69801183160d343774f6eb259adcb3bd99b3073d62b8b430fc",
+          "flags": [
+            "-O3",
+            "-fopenmp",
+            "-fPIC",
+            "-shared",
+            "-fno-math-errno",
+            "-ffp-contract=off",
+            "-march=native"
+          ],
+          "version": "11.4.0",
+          "vectorized": [
+            "op.cpp:13:33: optimized: loop vectorized using 64 byte vectors",
+            "op.cpp:13:33: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:10:9: optimized: loop vectorized using 64 byte vectors",
+            "op.cpp:10:9: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 64 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 32 byte vectors"
+          ],
+          "opcodes": {
+            "sve": 0,
+            "neon": 0,
+            "avx512": 23,
+            "avx2_width": 11,
+            "exp_symbol": 3
+          }
+        },
+        "reason": null
+      },
+      {
+        "spec": {
+          "target": "gemm",
+          "formula": "none",
+          "block": 1,
+          "threads": 8,
+          "mode": "onednn"
+        },
+        "status": "rejected_quality",
+        "result": {
+          "local_change": [
+            0.6986197030031975
+          ],
+          "estimated_wall_saving_pct": 8.034065938564545
+        },
+        "compiler": {
+          "backend": "onednn",
+          "threads": 8
+        },
+        "reason": "FP32 mismatch; timings not eligible"
+      },
+      {
+        "spec": {
+          "target": "bmm",
+          "formula": "none",
+          "block": 1,
+          "threads": 8,
+          "mode": "onednn"
+        },
+        "status": "rejected_quality",
+        "result": {
+          "local_change": [
+            0.2012930455377605
+          ],
+          "estimated_wall_saving_pct": 2.2769478364607667
+        },
+        "compiler": {
+          "backend": "onednn",
+          "threads": 8
+        },
+        "reason": "FP32 mismatch; timings not eligible"
+      },
+      {
+        "spec": {
+          "target": "gemm",
+          "formula": "none",
+          "block": 1,
+          "threads": 8,
+          "mode": "openblas"
+        },
+        "status": "rejected_quality",
+        "result": {
+          "local_change": [
+            0.693541007571831
+          ],
+          "estimated_wall_saving_pct": 7.975661381976626
+        },
+        "compiler": {
+          "backend": "openblas",
+          "config": "OpenBLAS 0.3.20 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64",
+          "cpu": "Zen",
+          "threads": 8
+        },
+        "reason": "FP32 mismatch; timings not eligible"
+      },
+      {
+        "spec": {
+          "target": "bmm",
+          "formula": "none",
+          "block": 1,
+          "threads": 8,
+          "mode": "simd"
+        },
+        "status": "rejected_quality",
+        "result": {
+          "local_change": [
+            -0.17830267491999208
+          ],
+          "estimated_wall_saving_pct": -2.0168897977058258
+        },
+        "compiler": {
+          "backend": "simd",
+          "threads": 8,
+          "binary": "a8b936e0be5e59330df141c28f68ec87b70326e9abddf9b76af97d907f1127e8"
+        },
+        "reason": "FP32 mismatch; timings not eligible"
+      },
+      {
+        "spec": {
+          "target": "softmax",
+          "formula": "x exp",
+          "threads": 6,
+          "mode": "recompute",
+          "block": 4
+        },
+        "status": "rejected",
+        "result": {
+          "local_change": [
+            -6.07041840316737
+          ],
+          "estimated_wall_saving_pct": -27.63369593545926
+        },
+        "compiler": {
+          "sha256": "ff9cf8f798ac5485970710b296f4490b004b36d8c744ee8fffdb481ed565587c",
+          "binary": "9e98cdfe3b6faae33d4032ca8277d249e9ddfce446b9db576217e5766ac56f17",
+          "flags": [
+            "-O3",
+            "-fopenmp",
+            "-fPIC",
+            "-shared",
+            "-fno-math-errno",
+            "-ffp-contract=off",
+            "-march=native"
+          ],
+          "version": "11.4.0",
+          "vectorized": [
+            "op.cpp:10:9: optimized: loop vectorized using 64 byte vectors",
+            "op.cpp:10:9: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 64 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 32 byte vectors",
+            "op.cpp:9:41: optimized: loop vectorized using 64 byte vectors",
+            "op.cpp:8:9: optimized: loop vectorized using 64 byte vectors"
+          ],
+          "opcodes": {
+            "sve": 0,
+            "neon": 0,
+            "avx512": 15,
+            "avx2_width": 5,
+            "exp_symbol": 4
+          }
+        },
+        "reason": null
+      }
+    ]
+  },
+  "repair_errors": [],
+  "study": "chunk32-20261222T055536Z",
+  "arch": "x86_64",
+  "created": 1797992035.8650992,
+  "round": 34,
+  "wire": {
+    "id": "3f47ceb11536fcd5",
+    "study": "chunk32-20261222T055536Z",
+    "spec": {
+      "target": "gemm",
+      "formula": "none",
+      "block": 1,
+      "threads": 6,
+      "mode": "openblas"
+    },
+    "arch": "x86_64"
+  },
+  "status": "rejected_quality",
+  "receipt": {
+    "id": "3f47ceb11536fcd5",
+    "arch": "x86_64",
+    "study": "chunk32-20261222T055536Z",
+    "status": "done",
+    "cores": [
+      29,
+      20,
+      26,
+      24,
+      30,
+      18,
+      25,
+      28
+    ],
+    "started": 1797992049.2318003,
+    "scripts": {
+      "design.py": "04eccee3c2b0fd24ae4a6cf5e6813428dd0c4728b0f9a729e6be7a9021696af0",
+      "node_lab.py": "7108d5d34ae624e7d1024e7d7afafcaf7b28cbb6660d61c95df5f425f4b4b2c9",
+      "checks.py": "a6a5780d7029c695f3fe3efbf563eda951885741057d26bc0b2c04c485eb8951",
+      "lower2.py": "8925e48667be35c475bd83e35bdfcc90ebc2fe51ee8d0913e6c1f9c27fd879e9",
+      "kernels2.py": "4748ff02f67b24bfb221856370535cffeabc834643110502ff0b8268cfcfa8d5",
+      "lower.py": "2ebbe8eb9e8eaf3418a268f9fd223ed1477f1f67b4be480984396f18e6084589",
+      "kernels.py": "2d36ff004444dcf169a0afc8b752edf148c50d4475af07d5e32f0d8dde11b78d",
+      "matrix.py": "6fe43c4b2f81b69e6f4412e9d27b2dd1e6ea0c59abb44ef65d8295ae228773a0",
+      "dispatch.py": "888e08e4ae65e21cc6bf07996693377ac268084352b70957dee50a8da4781aca",
+      "replay.py": "c0aa1aec8c527c340a86eb0afd3fffdb4463b4bd12c34e76317a8d991393f0b1"
+    },
+    "micro": {
+      "groups": [
+        {
+          "seed": 173,
+          "pairs": [
+            [
+              30.58019,
+              16.89102
+            ],
+            [
+              33.954015,
+              5.135682
+            ],
+            [
+              35.995859,
+              12.630946
+            ],
+            [
+              23.112856,
+              8.258901
+            ],
+            [
+              31.96426,
+              9.721353
+            ],
+            [
+              25.213662,
+              9.048759
+            ],
+            [
+              22.574395,
+              7.532424
+            ],
+            [
+              14.711822,
+              3.401695
+            ],
+            [
+              30.025518,
+              7.33161
+            ],
+            [
+              14.881746,
+              5.788897
+            ],
+            [
+              23.978235,
+              6.913872
+            ],
+            [
+              20.675194,
+              12.420092
+            ]
+          ],
+          "by_path": [
+            [
+              [
+                30.58019,
+                16.89102
+              ],
+              [
+                33.954015,
+                5.135682
+              ],
+              [
+                35.995859,
+                12.630946
+              ],
+              [
+                23.112856,
+                8.258901
+              ],
+              [
+                31.96426,
+                9.721353
+              ],
+              [
+                25.213662,
+                9.048759
+              ]
+            ],
+            [
+              [
+                22.574395,
+                7.532424
+              ],
+              [
+                14.711822,
+                3.401695
+              ],
+              [
+                30.025518,
+                7.33161
+              ],
+              [
+                14.881746,
+                5.788897
+              ],
+              [
+                23.978235,
+                6.913872
+              ],
+              [
+                20.675194,
+                12.420092
+              ]
+            ]
+          ],
+          "quality": false,
+          "max_abs": 6.103515625e-05
+        },
+        {
+          "seed": 409,
+          "pairs": [
+            [
+              19.962707,
+              12.071274
+            ],
+            [
+              30.499269,
+              5.467889
+            ],
+            [
+              35.940487,
+              9.971899
+            ],
+            [
+              36.896908,
+              5.120382
+            ],
+            [
+              31.983631,
+              12.040023
+            ],
+            [
+              24.948906,
+              5.542292
+            ],
+            [
+              22.426512,
+              8.329092
+            ],
+            [
+              14.659542,
+              6.084913
+            ],
+            [
+              38.894352,
+              8.67124
+            ],
+            [
+              18.136488,
+              5.202044
+            ],
+            [
+              15.97414,
+              9.224582
+            ],
+            [
+              35.954787,
+              6.824089
+            ]
+          ],
+          "by_path": [
+            [
+              [
+                19.962707,
+                12.071274
+              ],
+              [
+                30.499269,
+                5.467889
+              ],
+              [
+                35.940487,
+                9.971899
+              ],
+              [
+                36.896908,
+                5.120382
+              ],
+              [
+                31.983631,
+                12.040023
+              ],
+              [
+                24.948906,
+                5.542292
+              ]
+            ],
+            [
+              [
+                22.426512,
+                8.329092
+              ],
+              [
+                14.659542,
+                6.084913
+              ],
+              [
+                38.894352,
+                8.67124
+              ],
+              [
+                18.136488,
+                5.202044
+              ],
+              [
+                15.97414,
+                9.224582
+              ],
+              [
+                35.954787,
+                6.824089
+              ]
+            ]
+          ],
+          "quality": false,
+          "max_abs": 6.866455078125e-05
+        }
+      ],
+      "torch": "2.5.1+cpu",
+      "unit": "ms",
+      "version": 2,
+      "peak_kib": 412972
+    },
+    "error": "elementwise mismatch",
+    "compiler": {
+      "backend": "openblas",
+      "config": "OpenBLAS 0.3.20 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64",
+      "cpu": "Zen",
+      "threads": 6
+    },
+    "ended": 1797992055.2805328
+  },
+  "compiler": {
+    "backend": "openblas",
+    "config": "OpenBLAS 0.3.20 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64",
+    "cpu": "Zen",
+    "threads": 6
+  },
+  "reason": "FP32 mismatch; timings not eligible",
+  "outcome": {
+    "local_change": [
+      0.6577144453574881
+    ],
+    "estimated_wall_saving_pct": 7.563659026553795
+  }
+}
